@@ -1,0 +1,75 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: pamsimas-mysql
+    environment:
+      MYSQL_DATABASE: sistem_pamsimas
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_USER: pamsimas
+      MYSQL_PASSWORD: secret
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: ./be
+      dockerfile: Dockerfile
+    container_name: pamsimas-app
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:8000
+      FRONTEND_URL: http://localhost:5173
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: sistem_pamsimas
+      DB_USERNAME: pamsimas
+      DB_PASSWORD: secret
+      BROADCAST_DRIVER: reverb
+      REVERB_HOST: reverb
+      REVERB_PORT: 8080
+      REVERB_SCHEME: http
+    ports:
+      - "8000:8000"
+      - "5173:5173"
+    volumes:
+      - ./be:/var/www/html
+      - ./fe:/var/www/html/fe
+    depends_on:
+      mysql:
+        condition: service_healthy
+      reverb:
+        condition: service_started
+    working_dir: /var/www/html
+    command: >
+      sh -c "composer install --no-interaction --optimize-autoloader &&
+             php artisan key:generate --force &&
+             php artisan migrate --force --seed &&
+             php artisan serve --host=0.0.0.0 --port=8000"
+
+  reverb:
+    image: php:8.4-cli
+    container_name: pamsimas-reverb
+    working_dir: /var/www/html
+    volumes:
+      - ./be:/var/www/html
+    command: >
+      sh -c "composer install --no-interaction --optimize-autoloader &&
+             php artisan reverb:start --host=0.0.0.0 --port=8080"
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql
+
+volumes:
+  mysql_data:
