@@ -55,6 +55,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/regions', [RegionController::class, 'store']);
         Route::apiResource('/officers', OfficerController::class);
         Route::get('/receipts', [ReceiptController::class, 'index']);
+        Route::post('/receipts/cancel', [ReceiptController::class, 'cancelReceipt'])->middleware('idempotent');
         Route::patch('/meter-readings/{meterReading}', [ReceiptController::class, 'updateMeterReading']);
         Route::post('/receipts/batch-print', [ReceiptController::class, 'store'])->middleware('idempotent');
         Route::post('/receipts/batches', [ReceiptController::class, 'store'])->middleware('idempotent');

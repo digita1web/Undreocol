@@ -85,6 +85,35 @@ export const receiptRealRepository = {
     return apiRequestBlob(`/admin/receipts/batches/${batchId}/pdf`)
   },
 
+  async cancelReceipt(receiptId: string): Promise<Receipt> {
+    const response = await apiRequest<{ data: { customer_id: number; customer_name: string; id: number; meter_reading_id: number | null; officer_id: number; officer_name: string; period: string; printed: boolean; receipt_number: string; status: string } }>('/admin/receipts/cancel', {
+      body: JSON.stringify({ receipt_id: Number(receiptId) }),
+      method: 'POST',
+    })
+    const d = response.data
+    const [year, month] = d.period.split('-').map(Number)
+    return {
+      address: '',
+      admin_fee: 0,
+      current_meter: 0,
+      customer_id: String(d.customer_id),
+      customer_name: d.customer_name,
+      id: String(d.id),
+      meter_reading_id: d.meter_reading_id ?? undefined,
+      officer_id: d.officer_id,
+      officer_name: d.officer_name,
+      period: d.period,
+      period_label: `${MONTHS[(month || 1) - 1]} ${year}`,
+      previous_meter: 0,
+      printed: false,
+      printed_at: null,
+      receipt_number: d.receipt_number,
+      total_amount: 0,
+      usage: 0,
+      water_rate: 2500,
+    }
+  },
+
   async updateReceiptMeter(customerId: string, period: string, previousMeter: number, currentMeter: number): Promise<Receipt> {
     const receipt = (await this.listReceipts(period)).find((item) => item.customer_id === customerId)
     if (!receipt?.meter_reading_id) throw new Error('Meter belum diinput petugas dan belum dapat dikoreksi admin.')

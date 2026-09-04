@@ -91,6 +91,21 @@ class ReceiptController extends Controller
         ]);
     }
 
+    public function cancelReceipt(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'receipt_id' => ['required', 'integer', 'exists:receipts,id'],
+        ]);
+
+        $receipt = $this->receiptService->cancelPrintedReceipt($validated['receipt_id']);
+        RealtimeNotifier::updated(['receipts', 'field', 'dashboard'], 'admin.receipt.cancelled');
+
+        return response()->json([
+            'data' => $receipt,
+            'message' => 'Kwitansi berhasil dibatalkan dan dikembalikan ke status belum dicetak.',
+        ]);
+    }
+
     public function updateMeterReading(Request $request, MeterReading $meterReading): JsonResponse
     {
         $validated = $request->validate([

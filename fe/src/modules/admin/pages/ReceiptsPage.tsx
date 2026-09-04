@@ -139,6 +139,16 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
     }
   }
 
+  async function cancelReceipt(row: Receipt) {
+    try {
+      const updated = await receiptRepository.cancelReceipt(row.id)
+      setReceipts((current) => current.map((r) => r.customer_id === updated.customer_id ? updated : r))
+      notify('Kwitansi berhasil dibatalkan dan dikembalikan ke status belum dicetak.')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Pembatalan cetak gagal.')
+    }
+  }
+
   return (
     <>
       <PageHeader
@@ -241,7 +251,13 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
               <td>{formatMoney(row.admin_fee)}</td>
               <td><strong>{formatMoney(row.total_amount)}</strong></td>
               <td><Badge status={row.printed ? 'Sudah Dicetak' : 'Belum Dicetak'} /></td>
-              <td><button className="ghost small" onClick={() => openMeterEditor(row)}><Icon name="edit" /> Edit Meter</button></td>
+              <td>
+                {row.printed ? (
+                  <button className="ghost small danger" onClick={() => void cancelReceipt(row)}><Icon name="close" /> Batalkan Cetak</button>
+                ) : (
+                  <button className="ghost small" onClick={() => openMeterEditor(row)}><Icon name="edit" /> Edit Meter</button>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

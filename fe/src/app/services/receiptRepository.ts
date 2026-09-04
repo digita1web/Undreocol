@@ -16,5 +16,8 @@ export const receiptRepository = appEnvironment.useMockApi ? {
   async downloadBatchPdf(): Promise<Blob> {
     throw new Error('PDF kwitansi server tidak tersedia di mode mock.')
   },
+  async cancelReceipt(receiptId: string) {
+    return mock.cancelReceipt(receiptId)
+  },
   async updateReceiptMeter(customerId: string, period: string, previousMeter: number, currentMeter: number) { return mock.updateReceiptMeter(customerId, period, previousMeter, currentMeter) },
 } : receiptRealRepository

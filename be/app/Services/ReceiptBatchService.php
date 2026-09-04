@@ -125,6 +125,48 @@ class ReceiptBatchService
         return $batch;
     }
 
+    public function cancelPrintedReceipt(int $receiptId): array
+    {
+        $receipt = Receipt::query()->with(['bill', 'customer', 'officer'])->findOrFail($receiptId);
+
+        if ($receipt->status !== 'printed') {
+            throw new BusinessRuleException('Hanya kwitansi yang sudah dicetak yang dapat dibatalkan.');
+        }
+
+        DB::transaction(function () use ($receipt) {
+            $receipt->update([
+                'printed_at' => null,
+                'printed_by' => null,
+                'receipt_batch_id' => null,
+                'status' => 'queued',
+                'template_snapshot' => null,
+            ]);
+
+            if ($receipt->bill) {
+                $receipt->bill->update(['print_status' => 'belum_dicetak']);
+            }
+        });
+
+        $this->auditLogger->write(
+            $receipt->officer,
+            'receipt.cancelled',
+            "Kwitansi {$receipt->receipt_number} dibatalkan dari status cetak."
+        );
+
+        return [
+            'customer_id' => $receipt->customer_id,
+            'customer_name' => $receipt->customer_name_snapshot,
+            'id' => $receipt->id,
+            'meter_reading_id' => $receipt->bill?->meter_reading_id,
+            'officer_id' => $receipt->officer_id,
+            'officer_name' => $receipt->officer?->name,
+            'period' => sprintf('%04d-%02d', $receipt->period_year, $receipt->period_month),
+            'printed' => false,
+            'receipt_number' => $receipt->receipt_number,
+            'status' => 'queued',
+        ];
+    }
+
     public function regeneratePdf(ReceiptBatch $batch): ReceiptBatch
     {
         $batch->update(['file_path' => $this->pdfService->generateForBatch($batch)]);

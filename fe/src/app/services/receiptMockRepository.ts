@@ -266,6 +266,24 @@ export function updateReceiptMeter(customerId: string, period: string, previousM
   return receipt
 }
 
+export function cancelReceipt(receiptId: string): Receipt {
+  const statuses = read<Record<string, StoredReceiptStatus>>(RECEIPTS_KEY, {})
+  const entry = statuses[receiptId]
+  if (!entry) throw new Error('Kwitansi tidak ditemukan.')
+  if (!entry.printed) throw new Error('Hanya kwitansi yang sudah dicetak yang dapat dibatalkan.')
+
+  statuses[receiptId] = { ...entry, printed: false, printedAt: null }
+  write(RECEIPTS_KEY, statuses)
+
+  // Rebuild receipt from stored data
+  const parts = receiptId.split('-')
+  const period = parts.slice(1).join('-')
+  const receipts = listReceipts(period)
+  const receipt = receipts.find((item) => item.id === receiptId)
+  if (!receipt) throw new Error('Kwitansi tidak ditemukan setelah pembatalan.')
+  return receipt
+}
+
 export function listOfficerNames(): string[] {
   return Array.from(new Set(mockOfficerRepository.list().map((officer) => officer.name)))
 }
