@@ -31,7 +31,7 @@
 
   .content-table { width: 100%; border-collapse: collapse; }
   .content-table > tr > td { border: 0; padding: 0; vertical-align: top; }
-  .main-col { width: 158mm; }
+  .main-col { width: 150mm; }
   .aside-col { width: 32mm; padding-left: 3mm !important; }
 
   /* Column widths mirror docs/template/KWITANSI PAM SIMAS versi excel.xlsx
@@ -42,7 +42,7 @@
   .col-value { width: 26%; }
   .col-meter { width: 13.5%; }
   .col-total-meter { width: 14%; }
-  .col-admin { width: 20.5%; }
+  .col-admin { width: 20%; }
 
   .title-bar {
     border: 1.75pt solid #111111;
