@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Icon } from '../../../components/Icon'
-import heroImage from '../../../assets/images/pamsimas-water-forest.webp'
+import heroImage from '../../../assets/pamsimas-water-forest.jpg'
 import type { Customer } from '../../../types'
 import { getPublicTransparency } from '../../../app/services/transparencyRepository'
 import { appEnvironment } from '../../../app/config/environment'

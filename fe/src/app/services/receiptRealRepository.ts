@@ -1,4 +1,4 @@
-import { apiRequest, createIdempotencyKey, type LaravelPaginator } from './apiClient'
+import { apiRequest, apiRequestBlob, createIdempotencyKey, type LaravelPaginator } from './apiClient'
 import type { Receipt } from './receiptMockRepository'
 
 type LaravelOfficer = { id: number; name: string }
@@ -25,6 +25,7 @@ type LaravelReceipt = {
 
 type ReceiptBatch = {
   empty_slots: number
+  has_pdf: boolean
   id: number
   page_count: number
   receipt_count: number
@@ -50,8 +51,8 @@ export const receiptRealRepository = {
     return receipts.map(mapReceipt)
   },
 
-  async markPrinted(receipts: Receipt[], period: string): Promise<Receipt[]> {
-    if (receipts.length === 0) return []
+  async markPrinted(receipts: Receipt[], period: string): Promise<{ batchId: number | null; receipts: Receipt[] }> {
+    if (receipts.length === 0) return { batchId: null, receipts: [] }
     const officerId = receipts[0]?.officer_id
     if (!officerId || receipts.some((receipt) => receipt.officer_id !== officerId)) {
       throw new Error('Satu batch cetak hanya boleh berisi kwitansi dari satu petugas.')
@@ -69,7 +70,19 @@ export const receiptRealRepository = {
       method: 'POST',
     })
 
-    return response.data.receipts.map(mapReceipt)
+    return {
+      batchId: response.data.has_pdf ? response.data.id : null,
+      receipts: response.data.receipts.map(mapReceipt),
+    }
+  },
+
+  // PDF is served through an authenticated endpoint, not a public storage
+  // URL (see ReceiptController::downloadPdf) — it carries every receipt's
+  // name, address and billing amount for the batch. The auth is a per-request
+  // Bearer token, so this fetches the bytes with that header rather than
+  // pointing the browser straight at the API URL.
+  async downloadBatchPdf(batchId: number): Promise<Blob> {
+    return apiRequestBlob(`/admin/receipts/batches/${batchId}/pdf`)
   },
 
   async updateReceiptMeter(customerId: string, period: string, previousMeter: number, currentMeter: number): Promise<Receipt> {

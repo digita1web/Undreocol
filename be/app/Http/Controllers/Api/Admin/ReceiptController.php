@@ -12,6 +12,8 @@ use App\Support\RealtimeNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReceiptController extends Controller
 {
@@ -55,6 +57,40 @@ class ReceiptController extends Controller
         ]);
     }
 
+    public function downloadPdf(ReceiptBatch $batch): StreamedResponse|JsonResponse
+    {
+        // Served through this authenticated route (auth:sanctum + role:admin,
+        // same as the rest of /admin) rather than a public storage URL —
+        // batch_number is sequential and guessable, and the PDF carries
+        // every receipt's name, address and billing amount for the batch.
+        // See the comment in ReceiptPdfService::generateForBatch().
+        if (! $batch->file_path || ! Storage::disk('local')->exists($batch->file_path)) {
+            return response()->json(['message' => 'PDF kwitansi belum tersedia untuk batch ini.'], 404);
+        }
+
+        return Storage::disk('local')->response($batch->file_path, "{$batch->batch_number}.pdf", [
+            'Content-Type' => 'application/pdf',
+        ]);
+    }
+
+    public function regeneratePdf(ReceiptBatch $batch): JsonResponse
+    {
+        try {
+            $batch = $this->receiptService->regeneratePdf($batch->load(['receipts.customer', 'receipts.bill.meterReading']));
+        } catch (\Throwable $exception) {
+            // Full detail (dompdf/Blade error, may include local paths) goes
+            // to the log only — an admin's browser doesn't need that surface.
+            report($exception);
+
+            return response()->json(['message' => 'Gagal membuat PDF kwitansi. Coba lagi, atau hubungi teknis jika terus gagal.'], 500);
+        }
+
+        return response()->json([
+            'data' => $this->batchPayload($batch->load(['officer', 'printer', 'receipts.customer', 'receipts.bill.meterReading'])),
+            'message' => 'PDF kwitansi berhasil dibuat ulang.',
+        ]);
+    }
+
     public function updateMeterReading(Request $request, MeterReading $meterReading): JsonResponse
     {
         $validated = $request->validate([
@@ -65,9 +101,6 @@ class ReceiptController extends Controller
         $usage = $validated['current_meter'] - $validated['previous_meter'];
 
         DB::transaction(function () use ($meterReading, $validated, $usage) {
-            $receipt = $meterReading->bill?->receipts()->first();
-            abort_if($receipt?->status === 'printed', 422, 'Meter tidak dapat dikoreksi setelah kwitansi dicetak. Batalkan proses cetak terlebih dahulu.');
-
             $meterReading->update([...$validated, 'usage' => $usage]);
             $bill = $meterReading->bill;
 
@@ -76,9 +109,27 @@ class ReceiptController extends Controller
             }
 
             $bill->update([
+                'print_status' => 'belum_dicetak',
                 'total_amount' => ($usage * (float) $bill->water_rate) + (float) $bill->admin_fee,
                 'usage' => $usage,
             ]);
+
+            // A correction after the kwitansi was already printed invalidates
+            // the physical copy that was handed out — reset it to queued so
+            // it shows as "Belum Dicetak" again and the corrected numbers can
+            // be selected into a fresh print batch. queueForBill() below only
+            // refreshes a receipt's snapshot when it's queued, so this must
+            // happen before that call.
+            $receipt = $bill->receipts()->first();
+            if ($receipt && $receipt->status === 'printed') {
+                $receipt->update([
+                    'printed_at' => null,
+                    'printed_by' => null,
+                    'receipt_batch_id' => null,
+                    'status' => 'queued',
+                ]);
+            }
+
             $this->receiptService->queueForBill($bill->fresh(['customer', 'meterReading.officer']));
         });
 
@@ -92,7 +143,7 @@ class ReceiptController extends Controller
         return [
             'batch_number' => $batch->batch_number,
             'empty_slots' => $batch->empty_slots,
-            'file_url' => $batch->file_path ? asset('storage/'.$batch->file_path) : null,
+            'has_pdf' => (bool) $batch->file_path,
             'id' => $batch->id,
             'officer_id' => $batch->officer_id,
             'officer_name' => $batch->officer?->name,

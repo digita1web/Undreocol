@@ -65,6 +65,43 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   return await response.json() as T
 }
 
+/**
+ * Fetches a binary file (e.g. a generated PDF) from an authenticated
+ * endpoint. Kept separate from apiRequest() because that always parses the
+ * response as JSON — a PDF response would fail there. Auth is a Bearer
+ * token attached per-request (not a cookie session), so a plain <a href> or
+ * window.open() straight at the API can't carry it; the caller must fetch
+ * the bytes here first and open/print the resulting blob URL instead.
+ */
+export async function apiRequestBlob(path: string): Promise<Blob> {
+  const token = getSession()?.token ?? window.localStorage.getItem('pamsimas.admin.token')
+  if (!token || token.startsWith('mock-token-')) {
+    throw new Error('Sesi login backend tidak tersedia. Silakan login kembali.')
+  }
+
+  let response: Response
+  try {
+    response = await fetch(`${appEnvironment.apiBaseUrl}${path}`, {
+      headers: { Accept: 'application/pdf', Authorization: `Bearer ${token}` },
+    })
+  } catch {
+    throw new Error('Backend tidak dapat dihubungi. Pastikan Laravel aktif atau gunakan VITE_USE_MOCK_API=true.')
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    logout()
+    const message = response.status === 401
+      ? 'Sesi Anda telah berakhir. Silakan login kembali.'
+      : 'Sesi login ini tidak memiliki akses ke fitur ini atau sudah tidak berlaku. Silakan login ulang.'
+    window.dispatchEvent(new CustomEvent('pamsimas:session-invalid', { detail: message }))
+    throw new Error(message)
+  }
+
+  if (!response.ok) throw new Error(await readApiError(response))
+
+  return await response.blob()
+}
+
 export function createIdempotencyKey(scope: string) {
   const suffix = typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()

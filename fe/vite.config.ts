@@ -116,8 +116,6 @@ export default defineConfig({
     }),
   ],
   build: {
-    cssCodeSplit: true,
-    assetsInlineLimit: 4096,
     chunkSizeWarningLimit: 900,
     rolldownOptions: {
       checks: {

@@ -6,8 +6,9 @@ Panduan fullstack yang mencakup SPA rewrite, build PWA, backup upload, smoke tes
 
 - PHP `8.2` atau lebih baru; versi lokal proyek: PHP `8.4`.
 - MySQL `8.0` atau lebih baru.
-- Ekstensi PHP: `bcmath`, `ctype`, `curl`, `fileinfo`, `json`, `mbstring`, `openssl`, `pdo_mysql`, `tokenizer`, dan `xml`.
+- Ekstensi PHP: `bcmath`, `ctype`, `curl`, `dom`, `fileinfo`, `gd`, `json`, `mbstring`, `openssl`, `pdo_mysql`, `tokenizer`, `xml`.
 - Composer 2.
+- Tidak ada dependensi binary eksternal untuk cetak kwitansi — PDF dirender langsung di PHP lewat `barryvdh/laravel-dompdf` (`ReceiptPdfService`), jadi jalan di shared hosting/cPanel biasa tanpa perlu memasang LibreOffice atau proses tambahan apa pun.
 - Document root domain API wajib diarahkan ke folder `be/public`, bukan folder `be`.
 
 ## 2. Konfigurasi Backend

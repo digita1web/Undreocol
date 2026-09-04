@@ -1,7 +1,9 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState, type FormEvent } from 'react'
 import { Badge } from '../../../components/Badge'
 import { Icon } from '../../../components/Icon'
 import { PageHeader } from '../../../components/PageHeader'
+import { PhotoCropModal } from '../../../components/PhotoCropModal'
+import { PhotoPicker } from '../../../components/PhotoPicker'
 import { StatCard } from '../../../components/StatCard'
 import { TableCard } from '../../../components/TableCard'
 import type { Officer, SetPage } from '../../../types'
@@ -52,14 +54,13 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
   const [regions, setRegions] = useState<ApiRegion[]>([])
   const [apiError, setApiError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
-  const [photoDraft, setPhotoDraft] = useState<CropState | null>(null)
+  const [photoDraftUrl, setPhotoDraftUrl] = useState<string | null>(null)
   const [croppedPhoto, setCroppedPhoto] = useState<Blob | null>(null)
   const [selectedDusun, setSelectedDusun] = useState('')
   const [selectedRw, setSelectedRw] = useState('')
   const [selectedRtId, setSelectedRtId] = useState('')
   const [pageNumber, setPageNumber] = useState(1)
   const pageSize = 15
-  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const regionSource = regions.length
     ? regions.filter((region) => region.households > 0 || form.regionIds.includes(region.id))
     : areaUnits.map((unit, index) => ({
@@ -123,19 +124,11 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
     return () => controller.abort()
   }, [])
 
-  useEffect(() => {
-    if (!photoDraft || !previewCanvasRef.current) {
-      return
-    }
-
-    renderCrop(photoDraft, previewCanvasRef.current)
-  }, [photoDraft])
-
   function openCreateModal() {
     setIsModalOpen(true)
     setEditingOfficerId(null)
     setCroppedPhoto(null)
-    setPhotoDraft(null)
+    setPhotoDraftUrl(null)
     setForm({ ...defaultOfficerForm, regionIds: [] })
     setSelectedDusun('')
     setSelectedRw('')
@@ -146,7 +139,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
     setIsModalOpen(true)
     setEditingOfficerId(officer.id)
     setCroppedPhoto(null)
-    setPhotoDraft(null)
+    setPhotoDraftUrl(null)
     setForm({
       backendId: officer.backendId,
       id: officer.id,
@@ -231,7 +224,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
     }
   }
 
-  async function handlePhotoSelected(file?: File) {
+  function handlePhotoSelected(file?: File) {
     if (!file) {
       return
     }
@@ -241,26 +234,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
       return
     }
 
-    const imageUrl = URL.createObjectURL(file)
-    setPhotoDraft({ imageUrl, offsetX: 0, offsetY: 0, scale: 1 })
-  }
-
-  async function applyCroppedPhoto() {
-    if (!photoDraft) {
-      return
-    }
-
-    const canvas = document.createElement('canvas')
-    await renderCrop(photoDraft, canvas)
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        return
-      }
-
-      setCroppedPhoto(blob)
-      updateField('photoUrl', URL.createObjectURL(blob))
-      setPhotoDraft(null)
-    }, 'image/png')
+    setPhotoDraftUrl(URL.createObjectURL(file))
   }
 
   return (
@@ -351,11 +325,14 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
                   <option>Nonaktif</option>
                 </select>
               </label>
-              <label>
-                Foto Petugas
-                <input accept="image/*" onChange={(event) => void handlePhotoSelected(event.target.files?.[0])} type="file" />
-                {form.photoUrl && <img alt="Preview foto petugas" className="photo-crop-preview" src={form.photoUrl} />}
-              </label>
+              <PhotoPicker
+                hint="JPG/PNG, maks 2MB"
+                id="officer-photo"
+                label="Foto Petugas"
+                onSelect={(file) => void handlePhotoSelected(file)}
+                placeholder={form.name.slice(0, 2).toUpperCase() || 'PT'}
+                previewSrc={form.photoUrl}
+              />
               <div className="assignment-preview assignment-checklist">
                 <b>Wilayah Penugasan</b>
                 <div className="assignment-picker">
@@ -413,36 +390,21 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
           </form>
         </div>
       )}
-      {photoDraft && (
-        <div className="modal-backdrop" role="presentation">
-          <div className="modal compact-modal crop-modal">
-            <div className="modal-head">
-              <div>
-                <h2>Crop Foto Petugas</h2>
-                <p>Atur posisi dan zoom agar foto petugas rapi di avatar.</p>
-              </div>
-              <button className="icon-btn" onClick={() => setPhotoDraft(null)} type="button"><Icon name="close" /></button>
-            </div>
-            <canvas className="crop-canvas" height={220} ref={previewCanvasRef} width={220} />
-            <label>Zoom<input max="2.2" min="0.7" onChange={(event) => setPhotoDraft({ ...photoDraft, scale: Number(event.target.value) })} step="0.05" type="range" value={photoDraft.scale} /></label>
-            <label>Geser X<input max="80" min="-80" onChange={(event) => setPhotoDraft({ ...photoDraft, offsetX: Number(event.target.value) })} step="1" type="range" value={photoDraft.offsetX} /></label>
-            <label>Geser Y<input max="80" min="-80" onChange={(event) => setPhotoDraft({ ...photoDraft, offsetY: Number(event.target.value) })} step="1" type="range" value={photoDraft.offsetY} /></label>
-            <div className="modal-foot">
-              <button className="ghost" onClick={() => setPhotoDraft(null)} type="button">Batal</button>
-              <button className="primary" onClick={() => void applyCroppedPhoto()} type="button">Gunakan Foto</button>
-            </div>
-          </div>
-        </div>
+      {photoDraftUrl && (
+        <PhotoCropModal
+          description="Geser foto petugas untuk atur posisi, scroll untuk perbesar/perkecil."
+          imageUrl={photoDraftUrl}
+          onApply={({ blob, dataUrl }) => {
+            setCroppedPhoto(blob)
+            updateField('photoUrl', dataUrl)
+            setPhotoDraftUrl(null)
+          }}
+          onCancel={() => setPhotoDraftUrl(null)}
+          title="Crop Foto Petugas"
+        />
       )}
     </>
   )
-}
-
-type CropState = {
-  imageUrl: string
-  offsetX: number
-  offsetY: number
-  scale: number
 }
 
 function collectAssignedRegionIds(officers: Officer[], editingOfficerId: string | null) {
@@ -457,40 +419,4 @@ function collectAssignedRegionIds(officers: Officer[], editingOfficerId: string 
 
 function formatRegionArea(region: ApiRegion) {
   return `${region.dusun} / ${region.rw} / ${region.rt} - ${region.kampung}`
-}
-
-async function renderCrop(crop: CropState, canvas: HTMLCanvasElement) {
-  const image = await loadImage(crop.imageUrl)
-  const context = canvas.getContext('2d')
-  const size = Math.min(canvas.width, canvas.height)
-
-  if (!context) {
-    return
-  }
-
-  context.clearRect(0, 0, canvas.width, canvas.height)
-  context.save()
-  context.beginPath()
-  context.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2)
-  context.clip()
-  context.fillStyle = '#e9f4fb'
-  context.fillRect(0, 0, size, size)
-
-  const baseSize = Math.max(size, size * (image.height / image.width)) * crop.scale
-  const drawWidth = image.width >= image.height ? baseSize * (image.width / image.height) : baseSize
-  const drawHeight = image.height > image.width ? baseSize * (image.height / image.width) : baseSize
-  const x = (size - drawWidth) / 2 + crop.offsetX
-  const y = (size - drawHeight) / 2 + crop.offsetY
-
-  context.drawImage(image, x, y, drawWidth, drawHeight)
-  context.restore()
-}
-
-function loadImage(src: string) {
-  return new Promise<HTMLImageElement>((resolve, reject) => {
-    const image = new Image()
-    image.onload = () => resolve(image)
-    image.onerror = reject
-    image.src = src
-  })
 }

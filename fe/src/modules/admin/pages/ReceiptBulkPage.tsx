@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Icon } from '../../../components/Icon'
 import { PageHeader } from '../../../components/PageHeader'
+import { appEnvironment } from '../../../app/config/environment'
 import { receiptRepository, type Receipt } from '../../../app/services/receiptRepository'
 import { getSystemSettings } from '../services/adminApi'
 import type { SetPage } from '../../../types'
@@ -35,17 +36,11 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
   const officerLabel = receipts[0]?.officer ?? '-'
   const monthLabel = getMonthLabel(receipts)
   const [isPrinted, setIsPrinted] = useState(false)
-  const [showPrintConfirmation, setShowPrintConfirmation] = useState(false)
+  const [isPrinting, setIsPrinting] = useState(false)
   const [dueDay, setDueDay] = useState(25)
   const [lateFee, setLateFee] = useState(2000)
   const [signatoryName, setSignatoryName] = useState('ADE SOPIAN')
   const [signatoryTitle, setSignatoryTitle] = useState('Ketua KPSPAMS TIRTA SARI')
-
-  useEffect(() => {
-    const handleAfterPrint = () => setShowPrintConfirmation(true)
-    window.addEventListener('afterprint', handleAfterPrint)
-    return () => window.removeEventListener('afterprint', handleAfterPrint)
-  }, [])
 
   useEffect(() => {
     void getSystemSettings().then((settings) => {
@@ -56,25 +51,49 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
     }).catch(() => undefined)
   }, [])
 
-  function handlePrint() {
+  // Kwitansi is rendered server-side straight from a Blade view via dompdf
+  // (pure PHP, no external process — see ReceiptPdfService on the backend)
+  // and handed back as a real PDF file, so it renders identically regardless
+  // of the officer's browser, OS, or printer. The preview below stays on
+  // screen only as a reference — it's not what gets printed. Mock mode has
+  // no backend to render that PDF at all, so it intentionally falls back to
+  // window.print() of this preview; in real mode, a missing PDF means
+  // generation genuinely failed and must be surfaced, not silently
+  // downgraded to that same fallback (which is known to be unreliable —
+  // blank pages / wrong paper size on some print pipelines).
+  async function handlePrint() {
     if (receipts.length === 0) {
       notify('Tidak ada kwitansi fisik yang siap dicetak.')
       return
     }
 
-    window.print()
-  }
-
-  async function confirmPrinted() {
     const period = receipts[0]?.period
     if (!period) return
+
+    setIsPrinting(true)
     try {
-      await receiptRepository.markPrinted(receipts.map((receipt) => receipt.source), period)
+      const { batchId } = await receiptRepository.markPrinted(receipts.map((receipt) => receipt.source), period)
       setIsPrinted(true)
-      setShowPrintConfirmation(false)
-      notify(`${receipts.length} kwitansi ditandai sudah dicetak.`)
+
+      if (batchId) {
+        // The PDF endpoint requires the same Bearer-token auth as every
+        // other API call, so it's fetched as a blob (not window.open'd
+        // directly at the API URL, which can't carry that header) and
+        // opened from an in-memory object URL instead.
+        const blob = await receiptRepository.downloadBatchPdf(batchId)
+        const objectUrl = URL.createObjectURL(blob)
+        window.open(objectUrl, '_blank', 'noopener')
+        notify(`${receipts.length} kwitansi dicetak. PDF dibuka di tab baru untuk dicetak.`)
+      } else if (appEnvironment.useMockApi) {
+        window.print()
+        notify(`${receipts.length} kwitansi ditandai sudah dicetak.`)
+      } else {
+        notify('Kwitansi tercatat sudah dicetak, tapi PDF gagal dibuat di server. Coba cetak ulang dari daftar kwitansi, atau hubungi teknis jika terus gagal.')
+      }
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Status cetak kwitansi gagal disimpan.')
+      notify(error instanceof Error ? error.message : 'Kwitansi gagal dicetak.')
+    } finally {
+      setIsPrinting(false)
     }
   }
 
@@ -87,13 +106,13 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
               <Icon name="back" />
               Kembali
             </button>
-            <button className="primary" disabled={receipts.length === 0} onClick={handlePrint}>
+            <button className="primary" disabled={receipts.length === 0 || isPrinting || isPrinted} onClick={handlePrint}>
               <Icon name="print" />
-              Cetak Sekarang
+              {isPrinting ? 'Membuat PDF...' : isPrinted ? 'Sudah Dicetak' : 'Cetak Sekarang'}
             </button>
           </div>
         )}
-        subtitle="Periksa data meter dan nominal pada template. Status berubah setelah hasil cetak dikonfirmasi."
+        subtitle="Periksa data meter dan nominal pada template. PDF kwitansi dibuat di server dari template Excel asli, lalu dibuka di tab baru untuk dicetak."
         title="Cetak Kwitansi Fisik"
       />
 
@@ -154,22 +173,6 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
             ))}
           </section>
 
-          {showPrintConfirmation && !isPrinted && (
-            <div className="modal-backdrop print-confirmation-backdrop" role="presentation">
-              <section className="modal compact-modal print-confirmation-modal">
-                <div className="modal-head">
-                  <div>
-                    <h2>Konfirmasi Hasil Cetak</h2>
-                    <p>Apakah seluruh {receipts.length} kwitansi sudah benar-benar dicetak atau disimpan sebagai PDF?</p>
-                  </div>
-                </div>
-                <div className="modal-foot">
-                  <button className="ghost" onClick={() => setShowPrintConfirmation(false)} type="button">Belum, jangan ubah status</button>
-                  <button className="primary" onClick={confirmPrinted} type="button">Ya, sudah dicetak</button>
-                </div>
-              </section>
-            </div>
-          )}
         </>
       )}
     </>
@@ -221,13 +224,17 @@ function ReceiptSlip({
           <div className="receipt-slip__title">TAGIHAN REKENING AIR MINUM</div>
 
           <table className="receipt-slip__table">
+            {/* Mirrors docs/template/KWITANSI PAM SIMAS versi excel.xlsx's own
+                column widths (and be/resources/views/receipts/_slot.blade.php,
+                the server PDF template) rather than an independent guess, so
+                this preview and the printed PDF stay proportioned alike. */}
             <colgroup>
-              <col style={{ width: '11.4%' }} />
-              <col style={{ width: '29.2%' }} />
-              <col style={{ width: '10.9%' }} />
-              <col style={{ width: '10.9%' }} />
-              <col style={{ width: '15%' }} />
-              <col style={{ width: '22.6%' }} />
+              <col style={{ width: '13%' }} />
+              <col style={{ width: '26%' }} />
+              <col style={{ width: '13.5%' }} />
+              <col style={{ width: '13.5%' }} />
+              <col style={{ width: '14%' }} />
+              <col style={{ width: '20%' }} />
             </colgroup>
             <tbody>
               <tr>
@@ -269,7 +276,7 @@ function ReceiptSlip({
 
         <aside className="receipt-slip__side">
           <div className="receipt-slip__stamp-box">
-            <span>BUKTI CAP</span>
+            <span>Bukti Cap</span>
           </div>
           <div className="receipt-slip__sign-block">
             <div className="receipt-slip__sign-date">Tanjungsari, {month}</div>

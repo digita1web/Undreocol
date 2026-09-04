@@ -1,4 +1,13 @@
-export type ReportRow = Array<string | number>
+export type ReportCell = string | number | { colSpan?: number; content: string | number }
+export type ReportRow = ReportCell[]
+
+function cellHtml(cell: ReportCell) {
+  if (typeof cell === 'object') {
+    return `<td${cell.colSpan ? ` colspan="${cell.colSpan}"` : ''}>${cell.content}</td>`
+  }
+
+  return `<td>${cell}</td>`
+}
 
 export function downloadWordReport({
   fileName,
@@ -12,7 +21,7 @@ export function downloadWordReport({
   title: string
 }) {
   const tableRows = rows
-    .map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`)
+    .map((row) => `<tr>${row.map(cellHtml).join('')}</tr>`)
     .join('')
   const metaRows = meta.map((item) => `<p>${item}</p>`).join('')
   const html = `
@@ -118,8 +127,6 @@ export async function downloadPdfReport({
       document.setFont('times', 'normal')
       document.setTextColor(17, 24, 39)
       document.setFontSize(11)
-      document.text('Sisa Uang', 18, pageHeight - 34)
-      document.text('Jika pertahun harus ada', 18, pageHeight - 22)
       document.text('Demikian laporan ini disusun untuk diketahui dan dipergunakan sebagaimana mestinya.', 18, pageHeight - 16)
       document.setTextColor(17, 24, 39)
       document.setFontSize(9)

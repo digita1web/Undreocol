@@ -59,6 +59,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/receipts/batch-print', [ReceiptController::class, 'store'])->middleware('idempotent');
         Route::post('/receipts/batches', [ReceiptController::class, 'store'])->middleware('idempotent');
         Route::get('/receipts/batches/{batch}', [ReceiptController::class, 'showBatch']);
+        Route::get('/receipts/batches/{batch}/pdf', [ReceiptController::class, 'downloadPdf']);
+        Route::post('/receipts/batches/{batch}/pdf', [ReceiptController::class, 'regeneratePdf']);
         Route::get('/deposits', [DepositController::class, 'index']);
         Route::get('/deposits/stats', [DepositController::class, 'stats']);
         Route::get('/deposits/{deposit}', [DepositController::class, 'show']);

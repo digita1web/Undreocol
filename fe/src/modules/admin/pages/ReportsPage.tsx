@@ -4,7 +4,7 @@ import { PageHeader } from '../../../components/PageHeader'
 import { StatCard } from '../../../components/StatCard'
 import { TableCard } from '../../../components/TableCard'
 import { financeRepository, type MonthlyReport } from '../../../app/services/financeRepository'
-import { downloadPdfReport, downloadWordReport } from '../services/reportExport'
+import { downloadPdfReport, downloadWordReport, type ReportRow } from '../services/reportExport'
 import { writePrintReport } from '../services/reportPrintState'
 import type { SetPage } from '../../../types'
 
@@ -63,25 +63,44 @@ export function ReportsPage({ notify, setPage }: { notify: (message: string) => 
     const isClosingNegative = report.closing_balance < 0
 
     return [
-      ...report.income_rows.map((row) => [formatDate(row.date), 'Pemasukan', row.description, formatMoney(row.amount), '-']),
-      ...report.expense_rows.map((row) => [formatDate(row.date), 'Pengeluaran', row.description, '-', formatMoney(row.amount)]),
-      [
-        'TOTAL MUTASI',
-        '',
-        'Total pemasukan dan pengeluaran',
-        report.income_total > 0 ? formatMoney(report.income_total) : '-',
-        report.expense_total > 0 ? formatMoney(report.expense_total) : '-',
-      ],
-      [
-        'Nominal Total Akhir',
-        '',
-        'Saldo akhir periode',
-        isClosingNegative ? '-' : formatMoney(report.closing_balance),
-        isClosingNegative ? formatMoney(Math.abs(report.closing_balance)) : '-',
-      ],
+      ...report.income_rows.map((row) => ({ date: formatDate(row.date), description: row.description, expense: '-', income: formatMoney(row.amount), kind: 'transaction' as const, type: 'Pemasukan' })),
+      ...report.expense_rows.map((row) => ({ date: formatDate(row.date), description: row.description, expense: formatMoney(row.amount), income: '-', kind: 'transaction' as const, type: 'Pengeluaran' })),
+      {
+        expense: report.expense_total > 0 ? formatMoney(report.expense_total) : '-',
+        income: report.income_total > 0 ? formatMoney(report.income_total) : '-',
+        kind: 'total' as const,
+        label: 'TOTAL MUTASI',
+      },
+      {
+        expense: isClosingNegative ? formatMoney(Math.abs(report.closing_balance)) : '-',
+        income: isClosingNegative ? '-' : formatMoney(report.closing_balance),
+        kind: 'total' as const,
+        label: 'Nominal Total Akhir',
+      },
     ]
   }, [report])
-  const exportRows = [['Tanggal', 'Jenis Mutasi', 'Uraian Keterangan', 'Debit/Pemasukan (Rp)', 'Kredit/Pengeluaran (Rp)'], ...combinedRows]
+  const exportRows: ReportRow[] = [
+    ['Tanggal', 'Jenis Mutasi', 'Uraian Keterangan', 'Debit/Pemasukan (Rp)', 'Kredit/Pengeluaran (Rp)'],
+    ...combinedRows.map((row) => row.kind === 'total'
+      ? [{ colSpan: 3, content: row.label }, row.income, row.expense]
+      : [row.date, row.type, row.description, row.income, row.expense]),
+  ]
+
+  function downloadReport(kind: 'pdf' | 'word') {
+    if (!hasReportRows) {
+      notify(`Belum ada transaksi untuk ${periodLabel}, tidak ada yang bisa diunduh.`)
+      return
+    }
+
+    const payload = { fileName: `laporan-pamsimas-${month}-${year}.${kind === 'pdf' ? 'pdf' : 'doc'}`, meta: ['PAMSIMAS Desa Tanjungsari', `Periode: ${periodLabel}`, 'Template: Template_Laporan_Formal_PAMSIMAS_Desa', 'Mode tabel: Mutasi campur'], rows: exportRows, title: 'Laporan Formal PAMSIMAS Desa' }
+
+    if (kind === 'pdf') {
+      void downloadPdfReport(payload).then(() => notify('Laporan PDF formal berhasil dibuat.'))
+    } else {
+      downloadWordReport(payload)
+      notify('Laporan Word berhasil dibuat.')
+    }
+  }
 
   function printFormalReport() {
     writePrintReport({
@@ -105,8 +124,8 @@ export function ReportsPage({ notify, setPage }: { notify: (message: string) => 
         action={(
           <div className="button-group">
             <button className="ghost" onClick={printFormalReport}><Icon name="print" />Cetak Laporan Formal</button>
-            <button className="ghost" onClick={() => downloadPdfReport({ fileName: `laporan-pamsimas-${month}-${year}.pdf`, meta: ['PAMSIMAS Desa Tanjungsari', `Periode: ${periodLabel}`, 'Template: Template_Laporan_Formal_PAMSIMAS_Desa', 'Mode tabel: Mutasi campur'], rows: exportRows, title: 'Laporan Formal PAMSIMAS Desa' }).then(() => notify('Laporan PDF formal berhasil dibuat.'))}><Icon name="download" />PDF</button>
-            <button className="primary" onClick={() => { downloadWordReport({ fileName: `laporan-pamsimas-${month}-${year}.doc`, meta: ['PAMSIMAS Desa Tanjungsari', `Periode: ${periodLabel}`, 'Template: Template_Laporan_Formal_PAMSIMAS_Desa', 'Mode tabel: Mutasi campur'], rows: exportRows, title: 'Laporan Formal PAMSIMAS Desa' }); notify('Laporan Word berhasil dibuat.') }}><Icon name="download" />Word</button>
+            <button className="ghost" onClick={() => downloadReport('pdf')}><Icon name="download" />PDF</button>
+            <button className="primary" onClick={() => downloadReport('word')}><Icon name="download" />Word</button>
           </div>
         )}
         title="Laporan Bulanan"
@@ -139,13 +158,19 @@ export function ReportsPage({ notify, setPage }: { notify: (message: string) => 
         <TableCard title="Mutasi Pemasukan & Pengeluaran">
           <thead><tr><th>Tanggal</th><th>Jenis Mutasi</th><th>Keterangan</th><th>Pemasukan</th><th>Pengeluaran</th></tr></thead>
           <tbody>
-            {combinedRows.map((row, index) => (
-              <tr className={index >= combinedRows.length - 2 ? 'mutation-total-row' : undefined} key={`${row[0]}-${row[2]}-${index}`}>
-                <td>{row[0]}</td>
-                <td>{row[1]}</td>
-                <td>{row[2]}</td>
-                <td className={row[3] !== '-' ? 'text-credit' : undefined}>{row[3]}</td>
-                <td className={row[4] !== '-' ? 'text-debit' : undefined}>{row[4]}</td>
+            {combinedRows.map((row, index) => row.kind === 'total' ? (
+              <tr className="mutation-total-row" key={`total-${row.label}-${index}`}>
+                <td colSpan={3}>{row.label}</td>
+                <td className={row.income !== '-' ? 'text-credit' : undefined}>{row.income}</td>
+                <td className={row.expense !== '-' ? 'text-debit' : undefined}>{row.expense}</td>
+              </tr>
+            ) : (
+              <tr key={`${row.date}-${row.description}-${index}`}>
+                <td>{row.date}</td>
+                <td>{row.type}</td>
+                <td>{row.description}</td>
+                <td className={row.income !== '-' ? 'text-credit' : undefined}>{row.income}</td>
+                <td className={row.expense !== '-' ? 'text-debit' : undefined}>{row.expense}</td>
               </tr>
             ))}
           </tbody>

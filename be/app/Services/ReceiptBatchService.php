@@ -10,12 +10,16 @@ use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ReceiptBatchService
 {
     public const SLOTS_PER_PAGE = 3;
 
-    public function __construct(private readonly AuditLogger $auditLogger) {}
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+        private readonly ReceiptPdfService $pdfService,
+    ) {}
 
     public function list(array $filters): LengthAwarePaginator
     {
@@ -35,7 +39,7 @@ class ReceiptBatchService
 
     public function createBatch(array $payload, User $admin): ReceiptBatch
     {
-        return DB::transaction(function () use ($payload, $admin) {
+        $batch = DB::transaction(function () use ($payload, $admin) {
             [$month, $year] = $this->resolvePeriod($payload['period']);
             $receipts = Receipt::query()
                 ->with(['customer', 'officer', 'bill.meterReading'])
@@ -95,10 +99,37 @@ class ReceiptBatchService
                 $receipt->bill?->update(['print_status' => 'sudah_dicetak']);
             }
 
+            $batch = $batch->load(['officer', 'printer', 'receipts.customer', 'receipts.bill.meterReading']);
+
+            // dompdf renders in-process (no external binary to shell out to,
+            // unlike the old LibreOffice pipeline this replaced), so it's
+            // safe to render inside this same transaction. That matters:
+            // if it fails, the whole print attempt rolls back and every
+            // receipt stays 'queued' — retryable by simply printing again —
+            // instead of being left marked 'printed' with no usable PDF,
+            // which the "already printed" guard above would then block from
+            // ever being re-batched.
+            try {
+                $batch->update(['file_path' => $this->pdfService->generateForBatch($batch)]);
+            } catch (\Throwable $exception) {
+                Log::error('Gagal membuat PDF kwitansi untuk batch '.$batch->batch_number.': '.$exception->getMessage());
+
+                throw new BusinessRuleException('Gagal membuat PDF kwitansi. Coba lagi, atau hubungi teknis jika terus gagal.');
+            }
+
             $this->auditLogger->write($admin, 'receipt.batch_printed', "Batch {$batch->batch_number} berisi {$receiptCount} kwitansi dicetak.");
 
-            return $batch->load(['officer', 'printer', 'receipts.customer', 'receipts.bill.meterReading']);
+            return $batch;
         });
+
+        return $batch;
+    }
+
+    public function regeneratePdf(ReceiptBatch $batch): ReceiptBatch
+    {
+        $batch->update(['file_path' => $this->pdfService->generateForBatch($batch)]);
+
+        return $batch;
     }
 
     public function ensureQueuedReceipts(int $month, int $year, ?int $officerId = null): void
