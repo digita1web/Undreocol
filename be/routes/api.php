@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\DepositController;
 use App\Http\Controllers\Api\Admin\ExpenseController;
 use App\Http\Controllers\Api\Admin\OfficerController;
+use App\Http\Controllers\Api\Admin\PeriodController;
 use App\Http\Controllers\Api\Admin\ProfileController;
 use App\Http\Controllers\Api\Admin\PublicMapController;
 use App\Http\Controllers\Api\Admin\ReceiptController;
@@ -62,6 +63,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/receipts/batches/{batch}', [ReceiptController::class, 'showBatch']);
         Route::get('/receipts/batches/{batch}/pdf', [ReceiptController::class, 'downloadPdf']);
         Route::post('/receipts/batches/{batch}/pdf', [ReceiptController::class, 'regeneratePdf']);
+        Route::get('/periods', PeriodController::class);
         Route::get('/deposits', [DepositController::class, 'index']);
         Route::get('/deposits/stats', [DepositController::class, 'stats']);
         Route::get('/deposits/{deposit}', [DepositController::class, 'show']);

@@ -5,6 +5,7 @@ import { PageHeader } from '../../../components/PageHeader'
 import type { SetPage } from '../../../types'
 import type { FieldCustomer } from '../data/petugasData'
 import { formatRupiah, getFieldBillingSettings } from '../data/petugasData'
+import { buildPeriodOptions, formatPeriodLabel, toPeriodValue } from '../../../utils/periods'
 
 type FieldMeterPageProps = {
   activePeriod?: string
@@ -50,8 +51,9 @@ export function FieldMeterPage({ activePeriod, billing, customers, isLoading = f
 }
 
 function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selectedCustomerId, setPage }: FieldMeterPageProps) {
-  const periodOptions = buildPeriodOptions(activePeriod)
-  const defaultPeriod = activePeriod && /^\d{4}-\d{2}$/.test(activePeriod) ? activePeriod : formatPeriodValue(new Date())
+  const knownPeriods = customers.flatMap((customer) => customer.meterHistory?.map((reading) => reading.period) ?? [])
+  const periodOptions = buildPeriodOptions({ anchorPeriod: activePeriod, includeKnown: knownPeriods })
+  const defaultPeriod = activePeriod && /^\d{4}-\d{2}$/.test(activePeriod) ? activePeriod : toPeriodValue(new Date())
   const [billingPeriod, setBillingPeriod] = useState(defaultPeriod)
   const billingMonth = formatPeriodLabel(billingPeriod)
   const firstAvailableCustomer = customers.find((customer) =>
@@ -223,34 +225,4 @@ function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selecte
       </div>
     </>
   )
-}
-
-function buildPeriodOptions(activePeriod?: string) {
-  const baseDate = activePeriod && /^\d{4}-\d{2}$/.test(activePeriod)
-    ? new Date(`${activePeriod}-01T00:00:00`)
-    : new Date()
-
-  // Allow catching up on missed months (e.g. a new customer's backlog) as
-  // well as pre-billing the next period, instead of locking petugas to the
-  // single active month.
-  const monthsBack = 24
-  const monthsForward = 1
-
-  return Array.from({ length: monthsBack + monthsForward + 1 }, (_, index) => index - monthsBack).map((offset) => {
-    const date = new Date(baseDate.getFullYear(), baseDate.getMonth() + offset, 1)
-    const value = formatPeriodValue(date)
-
-    return { label: formatPeriodLabel(value), value }
-  })
-}
-
-function formatPeriodValue(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
-}
-
-function formatPeriodLabel(period: string) {
-  const [year, month] = period.split('-').map(Number)
-  const date = new Date(year, (month || 1) - 1, 1)
-
-  return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(date)
 }

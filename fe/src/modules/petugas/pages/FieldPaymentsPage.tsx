@@ -7,6 +7,7 @@ import type { SetPage } from '../../../types'
 import type { FieldCustomer, FieldPaymentStatus } from '../data/petugasData'
 import { formatRupiah, getFieldBillingSettings } from '../data/petugasData'
 import { buildPaginationSummary } from '../../../utils/pagination'
+import { buildPeriodOptions, currentPeriod, formatPeriodLabel } from '../../../utils/periods'
 import type { PaymentProof } from '../../../app/services/fieldRepository'
 
 type FieldPaymentsPageProps = {
@@ -101,7 +102,7 @@ function deriveStatus(billStatus: string | undefined, meterRecorded: boolean, bi
 
 export function FieldPaymentsPage({ activePeriod, billing, customers, onEditPaymentProof, onPayCustomer, onSelectMeterCustomer, setPage }: FieldPaymentsPageProps) {
   const [query, setQuery] = useState('')
-  const [billingPeriod, setBillingPeriod] = useState(activePeriod ?? formatCurrentPeriod())
+  const [billingPeriod, setBillingPeriod] = useState(activePeriod ?? currentPeriod())
   const [filters, setFilters] = useState({ rt: '', status: '' })
   const [draftFilters, setDraftFilters] = useState(filters)
   const [selectedCustomer, setSelectedCustomer] = useState<FieldCustomer | null>(null)
@@ -109,6 +110,10 @@ export function FieldPaymentsPage({ activePeriod, billing, customers, onEditPaym
   const [isEditingProof, setIsEditingProof] = useState(false)
   const [pageNumber, setPageNumber] = useState(1)
   const pageSize = 15
+  const periodOptions = buildPeriodOptions({
+    anchorPeriod: activePeriod,
+    includeKnown: customers.flatMap((customer) => customer.meterHistory?.map((reading) => reading.period) ?? []),
+  })
   // Adopt the active period once it arrives asynchronously, but only before
   // the petugas has picked a month themselves — otherwise this would snap
   // their selection back to the current period on every change, locking the
@@ -159,7 +164,7 @@ export function FieldPaymentsPage({ activePeriod, billing, customers, onEditPaym
       </section>
       <section className="filter-bar compact-filter split-filter">
         <select className="input-select compact-select" onChange={(event) => { setBillingPeriod(event.target.value); setPageNumber(1) }} value={billingPeriod}>
-          {buildPeriodOptions().map((period) => <option key={period.value} value={period.value}>{period.label}</option>)}
+          {periodOptions.map((period) => <option key={period.value} value={period.value}>{period.label}</option>)}
         </select>
         <select className="input-select compact-select" onChange={(event) => setDraftFilters({ ...draftFilters, rt: event.target.value })} value={draftFilters.rt}>
           <option value="">Semua RT</option>
@@ -231,30 +236,6 @@ export function FieldPaymentsPage({ activePeriod, billing, customers, onEditPaym
       )}
     </>
   )
-}
-
-function formatCurrentPeriod() {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-}
-
-function buildPeriodOptions() {
-  const now = new Date()
-  const monthsBack = 24
-  const monthsForward = 1
-
-  return Array.from({ length: monthsBack + monthsForward + 1 }, (_, index) => index - monthsBack).map((offset) => {
-    const date = new Date(now.getFullYear(), now.getMonth() + offset, 1)
-    const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
-
-    return { label: formatPeriodLabel(value), value }
-  })
-}
-
-function formatPeriodLabel(period: string) {
-  const [year, month] = period.split('-').map(Number)
-  const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
-  return `${months[(month || 1) - 1] ?? 'Bulan'} ${year}`
 }
 
 function getDueDateRangeFor(period: string, billing?: { dueDay: number; lateFee: number } | null) {

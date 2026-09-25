@@ -79,7 +79,53 @@ Tidak ada bug duplicate-key atau lazy-loading yang hilang — sudah diverifikasi
 | `docs/tutorial/ALUR-PENGGUNAAN-APLIKASI.md` | **Baru** | Skema penggunaan aplikasi berurutan: setup Admin → input meter Petugas → cetak kwitansi → pembayaran → setoran → verifikasi → kas/pengeluaran → laporan → transparansi publik. |
 | `docs/keadaan-saat-ini/RIWAYAT-PERUBAHAN.md` | **Baru** | Dokumen ini. |
 
+## 8. Perbaikan Periode Bulan (Agustus 2026) Muncul di Semua Fitur
+
+**Gejala yang dilaporkan:** di Verifikasi Setoran Admin, dropdown Periode hanya menampilkan bulan berjalan sehingga bulan Agustus 2026 (yang sudah diinput) tidak bisa dipilih/diverifikasi.
+
+**Akar masalah:** dropdown periode dibangun hanya dari setoran yang kebetulan tampil di halaman aktif, bukan dari seluruh periode yang pernah dipakai di database.
+
+**Perbaikan:** diperkenalkan sumber tunggal daftar periode dari backend + helper bersama frontend agar **setiap fitur berperiode** menampilkan mulai `2026-08` (bulan mulai beroperasi) sampai bulan berjalan (+1 untuk pre-billing), plus periode lain yang pernah ada di data riil.
+
+| File | Jenis | Perubahan |
+|---|---|---|
+| `be/app/Http/Controllers/Api/Admin/PeriodController.php` | **Baru** | Endpoint `GET /admin/periods` — menggabungkan `billing_period` aktif + periode riil dari `bills`, `meter_readings`, `officer_deposits`, unik & urut menurun. |
+| `be/routes/api.php` | Diedit | Daftar route `GET /admin/periods` (grup admin, middleware role:admin). |
+| `be/tests/Feature/PeriodEndpointTest.php` | **Baru** | 3 test: periode aktif selalu muncul walau kosong setoran; periode riil lama (mis. 2024-11) tetap ikut tanpa duplikat; route butuh role admin. |
+| `fe/src/utils/periods.ts` | **Baru** | Helper bersama: `DEFAULT_MIN_PERIOD='2026-08'`, `currentPeriod()`, `parsePeriod()`, `formatPeriodLabel()`, `buildPeriodOptions()` (rentang min..berjalan+1 + `includeKnown`). |
+| `fe/src/app/services/periodRepository.ts` | **Baru** | Dispatcher `listPeriods()` (mock/real). |
+| `fe/src/app/services/periodRealRepository.ts` | **Baru** | Ambil daftar periode dari `/admin/periods`. |
+| `fe/src/app/services/periodMockRepository.ts` | **Baru** | Versi mock: periode dari setoran + tagihan/meter mock. |
+| `fe/src/modules/admin/pages/VerificationPage.tsx` | Diedit | Dropdown Periode dibangun dari `buildPeriodOptions({ includeKnown: knownPeriods })` hasil `listPeriods()`. |
+| `fe/src/modules/admin/pages/ReceiptsPage.tsx` | Diedit | Dropdown Bulan+Tahun Cetak Kwitansi memakai tahun dari `listPeriods()` (tidak hanya tahun berjalan). |
+| `fe/src/modules/admin/pages/ReportsPage.tsx` | Diedit | Dropdown Laporan memakai `listPeriods()`; default ke periode terbaru yang berisi data (bukan hardcode). |
+| `fe/src/modules/admin/pages/TransparencyPage.tsx` | Diedit | Dropdown tahun Transparansi memakai data riil (tidak hanya tahun berjalan). |
+| `fe/src/modules/petugas/pages/FieldMeterPage.tsx` | Diedit | Dropdown Bulan Tagihan Input Meter memakai `buildPeriodOptions` + periode dari riwayat meter. |
+| `fe/src/modules/petugas/pages/FieldPaymentsPage.tsx` | Diedit | Dropdown periode Pelanggan Bayar memakai `buildPeriodOptions` + periode dari riwayat meter. |
+| `be/app/Models/Bill.php` | Diedit | Tetap konsisten dengan `period_year`/`period_month`. |
+| `be/app/Models/Setting.php` | Diedit | Tetap konsisten dengan `billing_period` aktif. |
+
+**Validasi:** test backend `PeriodEndpointTest` (3 kasus) + test yang sudah ada lainnya. Deploy ulang FE (build) dan BE (commit/routes) dibutuhkan agar muncul di aplikasi yang sedang dipakai.
+
 ## Status Pengujian Setelah Seluruh Perubahan di Atas
 
-- Backend: `php artisan test` → **26/26 lolos**.
-- Frontend: `npx tsc -b` (type-check) → **lolos tanpa error**; `npm run build` → **berhasil**.
+- Backend: `php artisan test` → **32/32 lolos (231 assertions)** — termasuk 3 test periode baru (`PeriodEndpointTest`) dan seluruh `ReceiptWorkflowTest` cetak kwitansi tetap aman.
+- Frontend: `npx tsc -b` (type-check) → **lolos tanpa error**; `npm run build` → **berhasil** (dist/ terbaru, PWA generateSW 51 entries).
+- Uji aplikasi berjalan (localhost): login admin sukses → **Verifikasi Setoran** dropdown Periode menampilkan Oktober 2026, September 2026, dan **Agustus 2026** ✅; **Cetak Kwitansi** & **Laporan Bulanan** dropdown memakai data periode riil ✅.
+
+## 9. Catatan Deploy ke cPanel
+
+**Backend (be/):**
+1. Unggah seluruh folder `be/` ke server cPanel (mis. `public_html/` atau subfolder + document root diarahkan ke `public/`).
+2. Di server: `composer install --no-dev --optimize-autoloader` lalu `php artisan migrate --force` (atau import `sistem_pamsimas.sql`).
+3. Set `.env` produksi: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` domain, DB kredensial cPanel.
+4. `php artisan config:cache && php artisan route:cache`.
+
+**Frontend (fe/):**
+1. Build dilakukan (sudah): `fe/dist/` berisi hasil build produksi terbaru.
+2. Salin isi `fe/dist/*` (index.html + assets/ + sw.js) ke dir yang sama dengan `be/public` di server — atau ke `public_html/` jika Laravel dipasang di subfolder.
+3. Pastikan rewrite Apache/Nginx mengarahkan request non-file ke `index.php` (Laravel) & SPA fallback ke `index.html`.
+
+**Verifikasi pasca-deploy:**
+- `GET /api/admin/periods` (login admin) harus mengembalikan daftar periode termasuk `2026-08`.
+- Halaman Verifikasi Setoran harus menampilkan Agustus 2026 di dropdown Periode.

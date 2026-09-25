@@ -64,7 +64,7 @@ class Bill extends Model
             return Carbon::parse($this->due_date);
         }
 
-        $billingSettings = Setting::where('key', 'billing_period')->value('value') ?? [];
+        $billingSettings = Setting::remember('billing_period') ?? [];
         $dueDay = (int) ($billingSettings['due_day'] ?? 25);
         $daysInMonth = Carbon::create($this->period_year, $this->period_month, 1)->daysInMonth;
 
@@ -87,7 +87,7 @@ class Bill extends Model
             return 0.0;
         }
 
-        $lateFee = Setting::where('key', 'late_fee')->value('value');
+        $lateFee = Setting::remember('late_fee');
 
         return max((float) ($lateFee ?? 2000), 0.0);
     }

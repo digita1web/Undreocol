@@ -6,6 +6,8 @@ import { TableCard } from '../../../components/TableCard'
 import { financeRepository, type MonthlyReport } from '../../../app/services/financeRepository'
 import { downloadPdfReport, downloadWordReport, type ReportRow } from '../services/reportExport'
 import { writePrintReport } from '../services/reportPrintState'
+import { listPeriods } from '../../../app/services/periodRepository'
+import { currentPeriod, parsePeriod, toPeriodValue } from '../../../utils/periods'
 import type { SetPage } from '../../../types'
 
 const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
@@ -41,9 +43,32 @@ const EMPTY_REPORT: Omit<MonthlyReport, 'period'> = {
 }
 
 export function ReportsPage({ notify, setPage }: { notify: (message: string) => void; setPage: SetPage }) {
-  const [month, setMonth] = useState('Agustus')
-  const [year, setYear] = useState('2026')
+  const [availablePeriods, setAvailablePeriods] = useState<string[]>([])
+  const [month, setMonth] = useState(() => formatMonth(currentPeriod()))
+  const [year, setYear] = useState(() => String(new Date().getFullYear()))
   const [report, setReport] = useState(EMPTY_REPORT)
+
+  useEffect(() => {
+    let active = true
+    void listPeriods()
+      .then((periods) => {
+        if (!active) return
+        setAvailablePeriods(periods)
+        // Default melihat periode terbaru yang punya data (bukan hardcode Agustus).
+        const latest = periods[0]
+        if (latest) {
+          const current = currentPeriod()
+          const target = latest <= current ? latest : current
+          const parsed = parsePeriod(target)
+          if (parsed) {
+            setMonth(formatMonth(toPeriodValue(parsed)))
+            setYear(String(parsed.getFullYear()))
+          }
+        }
+      })
+      .catch(() => { /* tetap pakai default bulan/tahun berjalan. */ })
+    return () => { active = false }
+  }, [])
 
   const periodLabel = `${month} ${year}`
   const requestedPeriods = useMemo(() => [toPeriod(year, month)], [month, year])
@@ -134,7 +159,9 @@ export function ReportsPage({ notify, setPage }: { notify: (message: string) => 
         <select className="input-select compact-select" onChange={(event) => setMonth(event.target.value)} value={month}>
           {MONTHS.map((monthName) => <option key={monthName}>{monthName}</option>)}
         </select>
-        <select className="input-select compact-select" onChange={(event) => setYear(event.target.value)} value={year}><option>2026</option><option>2025</option></select>
+        <select className="input-select compact-select" onChange={(event) => setYear(event.target.value)} value={year}>
+          {availablePeriodYears(availablePeriods).map((yearItem) => <option key={yearItem}>{yearItem}</option>)}
+        </select>
         <button className="primary small" onClick={() => notify(`Filter laporan ${periodLabel} diterapkan.`)}>Terapkan Filter</button>
       </section>
       <section className="stat-grid four compact-summary-cards">
@@ -186,4 +213,19 @@ function formatDate(iso: string) {
 
 function formatMoney(value: number) {
   return `Rp ${value.toLocaleString('id-ID')}`
+}
+
+/** Tahun-tahun yang tersedia untuk dipilih di filter laporan, dari data riil + tahun berjalan. */
+function availablePeriodYears(periods: string[]): string[] {
+  const years = new Set<string>([String(new Date().getFullYear())])
+  periods.forEach((period) => {
+    const split = period.split('-')
+    if (split[0] && /^\d{4}$/.test(split[0])) years.add(split[0])
+  })
+  return Array.from(years).sort((left, right) => Number(right) - Number(left))
+}
+
+function formatMonth(period: string) {
+  const date = parsePeriod(period)
+  return date ? new Intl.DateTimeFormat('id-ID', { month: 'long' }).format(date) : MONTHS[new Date().getMonth()]
 }

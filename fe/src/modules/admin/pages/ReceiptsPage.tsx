@@ -6,6 +6,8 @@ import { StatCard } from '../../../components/StatCard'
 import { TableCard } from '../../../components/TableCard'
 import { buildPaginationSummary } from '../../../utils/pagination'
 import { receiptRepository, type Receipt } from '../../../app/services/receiptRepository'
+import { getSystemSettings } from '../services/adminApi'
+import { listPeriods } from '../../../app/services/periodRepository'
 import type { SetPage } from '../../../types'
 
 type ReceiptsPageProps = {
@@ -26,10 +28,17 @@ function currentMonthYear() {
   return { month: MONTHS[now.getMonth()], year: String(now.getFullYear()) }
 }
 
+function toPeriodLabel(settings: { activeMonth: string; activeYear: string }) {
+  return { month: settings.activeMonth, year: settings.activeYear }
+}
+
+
 export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
-  const initialMonthYear = currentMonthYear()
+  const [initialMonthYear] = useState(currentMonthYear)
   const [month, setMonth] = useState(initialMonthYear.month)
   const [year, setYear] = useState(initialMonthYear.year)
+  const [availableYears, setAvailableYears] = useState<string[]>([initialMonthYear.year])
+
   const period = toPeriod(year, month)
   const [officerOptions, setOfficerOptions] = useState<string[]>([])
   const [officerFilter, setOfficerFilter] = useState('')
@@ -50,14 +59,29 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
 
   const loadInitialReceipts = useEffectEvent(() => {
     let active = true
-    void receiptRepository.listOfficerNames()
-      .then(async (names) => {
+    void Promise.all([receiptRepository.listOfficerNames(), getSystemSettings(), listPeriods()])
+      .then(async ([names, settings, periods]) => {
         if (!active) return
         setOfficerOptions(names)
         const selectedOfficer = names.includes('Budi Santoso') ? 'Budi Santoso' : names[0] ?? ''
         setOfficerFilter(selectedOfficer)
         setAppliedOfficer(selectedOfficer)
-        if (selectedOfficer) setReceipts(await receiptRepository.listReceipts(period, selectedOfficer))
+        // Default ke periode tagihan aktif, bukan bulan kalender.
+        const billingLabel = toPeriodLabel(settings)
+        if (MONTHS.includes(billingLabel.month)) {
+          setMonth(billingLabel.month)
+          setYear(billingLabel.year)
+        }
+        // Tahun yang muncul di dropdown mengikuti data riil + tahun dari
+        // interval Agustus..bulan berjalan, bukan hanya tahun ini kemarin.
+        const years = new Set<string>([initialMonthYear.year, billingLabel.year])
+        periods.forEach((item) => {
+          const split = item.split('-')
+          if (split[0] && /^\d{4}$/.test(split[0])) years.add(split[0])
+        })
+        setAvailableYears(Array.from(years).sort((left, right) => Number(right) - Number(left)))
+        const billingPeriod = toPeriod(billingLabel.year, billingLabel.month)
+        if (selectedOfficer) setReceipts(await receiptRepository.listReceipts(billingPeriod, selectedOfficer))
       })
       .catch((error) => notify(error instanceof Error ? error.message : 'Data petugas kwitansi gagal dimuat.'))
 
@@ -174,8 +198,7 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
         <label>
           Tahun
           <select className="input-select compact-select" onChange={(event) => setYear(event.target.value)} value={year}>
-            <option>{initialMonthYear.year}</option>
-            <option>{String(Number(initialMonthYear.year) - 1)}</option>
+            {availableYears.map((yearItem) => <option key={yearItem}>{yearItem}</option>)}
           </select>
         </label>
         <label>

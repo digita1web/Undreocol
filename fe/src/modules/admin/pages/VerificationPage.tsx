@@ -5,15 +5,25 @@ import { StatCard } from '../../../components/StatCard'
 import { TableCard } from '../../../components/TableCard'
 import { buildPaginationSummary } from '../../../utils/pagination'
 import { financeRepository, type Deposit } from '../../../app/services/financeRepository'
+import { listPeriods } from '../../../app/services/periodRepository'
+import { buildPeriodOptions, currentPeriod } from '../../../utils/periods'
 import type { SetPage } from '../../../types'
 
 export function VerificationPage({ notify, setPage }: { notify: (message: string) => void; setPage: SetPage }) {
   const [deposits, setDeposits] = useState<Deposit[]>([])
-  const currentPeriod = getCurrentPeriod()
-  const [filters, setFilters] = useState({ officer: '', period: currentPeriod, status: '' })
+  const [knownPeriods, setKnownPeriods] = useState<string[]>([])
+  const [filters, setFilters] = useState({ officer: '', period: currentPeriod(), status: '' })
   const [draftFilters, setDraftFilters] = useState(filters)
   const [pageNumber, setPageNumber] = useState(1)
   const pageSize = 15
+
+  // Opsi periode dibangun dari periode yang pernah dipakai di DB + rentang
+  // Agustus..bulan berjalan, sehingga periode lama selalu tersedia walau
+  // setoran pada periode itu tidak tampil di halaman pertama.
+  const periodOptions = useMemo(
+    () => buildPeriodOptions({ includeKnown: knownPeriods }),
+    [knownPeriods],
+  )
 
   const officers = useMemo(() => Array.from(new Set(deposits.map((deposit) => deposit.officer.name))), [deposits])
 
@@ -33,6 +43,15 @@ export function VerificationPage({ notify, setPage }: { notify: (message: string
 
   const loadInitialDeposits = useEffectEvent(refetch)
   useEffect(() => { void loadInitialDeposits() }, [])
+  const loadInitialPeriods = useEffectEvent(async () => {
+    try {
+      setKnownPeriods(await listPeriods())
+    } catch {
+      // Backend versi lama tanpa /admin/periods: dropdown tetap berfungsi
+      // lewat data deposit yang berhasil dimuat.
+    }
+  })
+  useEffect(() => { void loadInitialPeriods() }, [])
 
   async function refetch() {
     try {
@@ -83,7 +102,7 @@ export function VerificationPage({ notify, setPage }: { notify: (message: string
         <label>
           Periode Setoran
           <select className="input-select compact-select" onChange={(event) => setDraftFilters({ ...draftFilters, period: event.target.value })} value={draftFilters.period}>
-            {listPeriodOptions(deposits, currentPeriod).map((period) => <option key={period} value={period}>{formatPeriod(period)}</option>)}
+            {periodOptions.map((period) => <option key={period.value} value={period.value}>{period.label}</option>)}
           </select>
         </label>
         <label>
@@ -137,20 +156,4 @@ function formatDateTime(iso: string) {
 
 function formatMoney(value: number) {
   return `Rp${value.toLocaleString('id-ID')}`
-}
-
-const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
-
-function getCurrentPeriod() {
-  const date = new Date()
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
-}
-
-function listPeriodOptions(deposits: Deposit[], currentPeriod: string) {
-  return Array.from(new Set([currentPeriod, ...deposits.map((deposit) => deposit.period)]))
-}
-
-function formatPeriod(period: string) {
-  const [year, month] = period.split('-').map(Number)
-  return `${MONTH_NAMES[(month || 1) - 1]} ${year}`
 }

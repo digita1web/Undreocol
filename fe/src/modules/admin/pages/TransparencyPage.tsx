@@ -2,16 +2,38 @@ import { useEffect, useState } from 'react'
 import { PageHeader } from '../../../components/PageHeader'
 import { getAdminTransparency } from '../../../app/services/transparencyRepository'
 import type { RegionMonthlyStat } from '../../../utils/regionStats'
+import { listPeriods } from '../../../app/services/periodRepository'
+import { parsePeriod } from '../../../utils/periods'
 import type { SetPage } from '../../../types'
 
 const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 
 export function TransparencyPage({ setPage }: { setPage: SetPage }) {
-  const [month, setMonth] = useState('Agustus')
-  const [year, setYear] = useState('2026')
-  const [appliedMonth, setAppliedMonth] = useState('Agustus')
-  const [appliedYear, setAppliedYear] = useState('2026')
+  const [availablePeriods, setAvailablePeriods] = useState<string[]>([])
+  const [month, setMonth] = useState(() => MONTHS[new Date().getMonth()])
+  const [year, setYear] = useState(() => String(new Date().getFullYear()))
+  const [appliedMonth, setAppliedMonth] = useState(month)
+  const [appliedYear, setAppliedYear] = useState(year)
   const [dusunStats, setDusunStats] = useState<RegionMonthlyStat[]>([])
+
+  useEffect(() => {
+    let active = true
+    void listPeriods()
+      .then((periods) => {
+        if (!active) return
+        setAvailablePeriods(periods)
+        const latest = periods[0]
+        if (latest) {
+          const parsed = parsePeriod(latest)
+          if (parsed) {
+            setMonth(MONTHS[parsed.getMonth()])
+            setYear(String(parsed.getFullYear()))
+          }
+        }
+      })
+      .catch(() => { /* tetap pakai bulan/tahun berjalan. */ })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     const monthNumber = String(MONTHS.indexOf(appliedMonth) + 1).padStart(2, '0')
@@ -34,8 +56,7 @@ export function TransparencyPage({ setPage }: { setPage: SetPage }) {
         <label>
           Tahun
           <select className="input-select compact-select" onChange={(event) => setYear(event.target.value)} value={year}>
-            <option>2026</option>
-            <option>2025</option>
+            {availablePeriodYears(availablePeriods).map((yearItem) => <option key={yearItem}>{yearItem}</option>)}
           </select>
         </label>
         <button className="primary small" onClick={() => { setAppliedMonth(month); setAppliedYear(year) }}>Terapkan Filter</button>
@@ -67,4 +88,14 @@ export function TransparencyPage({ setPage }: { setPage: SetPage }) {
 
 function formatMoney(value: number) {
   return `Rp ${value.toLocaleString('id-ID')}`
+}
+
+/** Tahun-tahun yang tersedia, dari data riil + tahun berjalan. */
+function availablePeriodYears(periods: string[]): string[] {
+  const years = new Set<string>([String(new Date().getFullYear())])
+  periods.forEach((period) => {
+    const split = period.split('-')
+    if (split[0] && /^\d{4}$/.test(split[0])) years.add(split[0])
+  })
+  return Array.from(years).sort((left, right) => Number(right) - Number(left))
 }
