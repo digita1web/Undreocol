@@ -1,0 +1,19 @@
+* text=auto eol=lf
+
+*.blade.php diff=html
+*.css diff=css
+*.html diff=html
+*.md diff=markdown linguist-documentation
+*.php diff=php
+*.ts diff=ts
+*.tsx diff=ts
+*.json diff=json
+
+# Lockfiles & generated output: keep them, but keep them out of the diff
+package-lock.json linguist-generated=true -diff
+composer.lock linguist-generated=true -diff
+fe/package-lock.json linguist-generated=true -diff
+be/composer.lock linguist-generated=true -diff
+
+# Keep the repo lean in source archives
+/docs/ linguist-documentation

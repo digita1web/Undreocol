@@ -1,7 +1,11 @@
-# ============================================================
-# AI AGENT CONFIG — WAJIB DIABLOKIR, TIDAK BOLEH PERNAH DI-COMMIT
-# ============================================================
+# ── AI agent config: never commit ───────────────────────────────
 .claude/
+.cursor/
+.windsurf/
+.codeium/
+.roo/
+.continue/
+.aider*
 AGENTS.md
 CLAUDE.md
 CURSOR.md
@@ -9,26 +13,19 @@ CURSOR.local.md
 CLINE.md
 GEMINI.md
 *.cursorrules
-.cursor/
-.aider*
-.continue/
-.windsurf/
-.codeium/
-.roo/
-# ============================================================
 
-# Dependencies
-**/vendor/
-**/node_modules/
+# ── Dependencies ───────────────────────────────────────────────
+vendor/
+node_modules/
 
-# Environment / secrets
+# ── Secrets: .env, but keep the committed templates ────────────
 *.env
 *.env.*
 !.env.example
 !.env.production.example
 !.env.mock
 
-# Build output
+# ── Build output ───────────────────────────────────────────────
 fe/dist/
 fe/build/
 fe/dev-dist/
@@ -37,51 +34,44 @@ be/public/build/
 .next/
 .astro/
 
-# Laravel runtime
+# ── Laravel runtime ────────────────────────────────────────────
+be/bootstrap/cache/*.php
+be/storage/app/public/*
+!be/storage/app/public/.gitignore
 be/storage/framework/cache/data/*
 be/storage/framework/sessions/*
 be/storage/framework/views/*
-be/storage/logs/*
-be/bootstrap/cache/*.php
 !be/storage/framework/cache/data/.gitignore
 !be/storage/framework/sessions/.gitignore
 !be/storage/framework/views/.gitignore
+be/storage/logs/*
 !be/storage/logs/.gitignore
-!be/bootstrap/cache/.gitignore
 
-# Uploaded files (user data, bukan source)
-be/storage/app/public/*
-!be/storage/app/public/.gitignore
-
-# Composer binary (unduh manual)
+# ── Tooling artifacts ──────────────────────────────────────────
 be/composer.phar
 be/composer-setup.php
+playwright-report/
+test-results/
+coverage/
 
-# Database dumps / backups
-*.sql
-*.sql.gz
-backup/
-backups/
-
-# Archive dari folder proyek (jangan pernah masuk repo)
+# ── Archives, dumps, logs, scratch files ────────────────────────
 *.zip
-!docs/**/*.zip
 *.tar
 *.tar.gz
 *.7z
 *.rar
-
-# Logs
+*.sql
+*.sql.gz
 *.log
-logs/
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+*.pid
+*.seed
 
-# Test & report output
-playwright-report/
-test-results/
-coverage/
-.nyc_output/
-
-# Editor / OS
+# ── Editors & OS ───────────────────────────────────────────────
 .vscode/
 !.vscode/extensions.json
 .idea/
@@ -90,22 +80,3 @@ coverage/
 Thumbs.db
 desktop.ini
 .DS_Store
-
-# Temp
-*.tmp
-*.temp
-*.bak
-*.orig
-*.rej
-.cache/
-tmp/
-temp/
-*.pid
-*.seed
-
-# Misc
-npm-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-.DS_Store
-Thumbs.db
