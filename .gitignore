@@ -1,5 +1,111 @@
+# ============================================================
+# AI AGENT CONFIG — WAJIB DIABLOKIR, TIDAK BOLEH PERNAH DI-COMMIT
+# ============================================================
 .claude/
+AGENTS.md
+CLAUDE.md
+CURSOR.md
+CURSOR.local.md
+CLINE.md
+GEMINI.md
+*.cursorrules
+.cursor/
+.aider*
+.continue/
+.windsurf/
+.codeium/
+.roo/
+# ============================================================
+
+# Dependencies
 **/vendor/
 **/node_modules/
+
+# Environment / secrets
 *.env
 *.env.*
+!.env.example
+!.env.production.example
+!.env.mock
+
+# Build output
+fe/dist/
+fe/build/
+fe/dev-dist/
+be/public/build/
+.vercel/
+.next/
+.astro/
+
+# Laravel runtime
+be/storage/framework/cache/data/*
+be/storage/framework/sessions/*
+be/storage/framework/views/*
+be/storage/logs/*
+be/bootstrap/cache/*.php
+!be/storage/framework/cache/data/.gitignore
+!be/storage/framework/sessions/.gitignore
+!be/storage/framework/views/.gitignore
+!be/storage/logs/.gitignore
+!be/bootstrap/cache/.gitignore
+
+# Uploaded files (user data, bukan source)
+be/storage/app/public/*
+!be/storage/app/public/.gitignore
+
+# Composer binary (unduh manual)
+be/composer.phar
+be/composer-setup.php
+
+# Database dumps / backups
+*.sql
+*.sql.gz
+backup/
+backups/
+
+# Archive dari folder proyek (jangan pernah masuk repo)
+*.zip
+!docs/**/*.zip
+*.tar
+*.tar.gz
+*.7z
+*.rar
+
+# Logs
+*.log
+logs/
+
+# Test & report output
+playwright-report/
+test-results/
+coverage/
+.nyc_output/
+
+# Editor / OS
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Temp
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+.cache/
+tmp/
+temp/
+*.pid
+*.seed
+
+# Misc
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db

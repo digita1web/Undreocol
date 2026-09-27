@@ -1,5 +1,4 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { Icon } from '../../../components/Icon'
 import { PageHeader } from '../../../components/PageHeader'
 import { PasswordInput } from '../../../components/PasswordInput'
 import { PhotoCropModal } from '../../../components/PhotoCropModal'
