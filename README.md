@@ -1,151 +1,168 @@
-# Digitalisasi Sistem Pamsimas Tanjungsari
+# 💧 PAMSIMAS — Digital Rural Water Utility & Smart Metering Platform
 
-Aplikasi web untuk digitalisasi pengelolaan air bersih Pamsimas Desa Tanjungsari: pencatatan meter, tagihan/kwitansi, pembayaran, laporan, dan portal publik/warga. Terdiri dari **backend API (Laravel)** dan **frontend PWA (React + Vite)**.
+[![Pamsimas CI](https://github.com/luminariadev/pamsimas/actions/workflows/ci.yml/badge.svg)](https://github.com/luminariadev/pamsimas/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?logo=laravel&logoColor=white)](https://laravel.com/)
+[![React](https://img.shields.io/badge/React-19.x-61DAFB?logo=react&logoColor=white)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![PWA](https://img.shields.io/badge/PWA-Offline_First-5A0FC8?logo=pwa&logoColor=white)](https://web.dev/progressive-web-apps/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 
-> Baru gabung di project ini? Baca [Panduan Onboarding](#-panduan-onboarding-untuk-kontributor-baru) di bawah — itu urutan baca yang disarankan sebelum menyentuh kode.
-
----
-
-## 🗂️ Struktur Repo
-
-```
-.
-├── fe/     → Frontend: React 19 + TypeScript + Vite, PWA, mode Mock/Real API
-├── be/     → Backend: Laravel 12 REST API + Sanctum + Reverb (realtime)
-└── docs/   → Semua dokumentasi: requirement, status project, tutorial, template
-```
-
-| Folder | Isi | Mulai dari |
-|---|---|---|
-| [`fe/`](fe) | Kode React modul Publik, Admin, Petugas | [fe/README.md](fe/README.md) |
-| [`be/`](be) | Kode Laravel API, migrations, seeders | [be/README.md](be/README.md) |
-| [`docs/`](docs) | Requirement, status project, tutorial, template | [docs/README.md](docs/README.md) |
+**PAMSIMAS Tanjungsari** adalah sistem informasi utilitas air perdesaan terintegrasi yang mendigitalkan pencatatan meteran air warga secara *offline-first* (PWA), kalkulasi tarif air bertingkat otomatis, pencetakan kwitansi digital (PDF), rekonsiliasi kas setoran petugas lapangan, serta portal transparansi publik berbasis WebSocket realtime.
 
 ---
 
-## 🚀 Quick Start (Lokal)
+## 🏛️ Arsitektur Sistem
 
-Butuh PHP 8.2+, Composer, Node.js, MySQL, dan npm berjalan di mesin lokal.
+```mermaid
+graph TD
+    subgraph Field ["Petugas Lapangan (PWA Mobile)"]
+        PWA["Offline-First React PWA"]
+        ServiceWorker["Service Worker / Cache Storage"]
+        MeterInput["Input Angka Meter & Foto Bukti"]
+        PWA --> ServiceWorker
+        PWA --> MeterInput
+    end
 
-**1. Backend**
+    subgraph Backend ["Backend API Layer (Laravel 12 + Reverb)"]
+        API["REST API Controller (Sanctum Auth)"]
+        TariffEngine["Automated Water Tariff Calculator"]
+        PDFGen["PDF Receipt Generator (DomPDF)"]
+        Reverb["Laravel Reverb Real-Time WebSocket"]
+    end
 
+    subgraph Data ["Penyimpanan Data"]
+        DB[("MySQL 8.4")]
+    end
+
+    subgraph PublicPortal ["Portal Transparansi Publik & Admin"]
+        AdminDesk["Admin Operations & Cash Verification"]
+        TransparencyView["Public Transparency Dashboard"]
+    end
+
+    MeterInput -->|Sinkronisasi Online| API
+    API --> TariffEngine
+    TariffEngine --> DB
+    API --> PDFGen
+    API --> Reverb
+    Reverb -->|Live Broadcast Tagihan & Setoran| AdminDesk
+    DB --> TransparencyView
+```
+
+---
+
+## 🌟 Fitur Utama
+
+1. **PWA Offline-First untuk Petugas Lapangan**
+   - Petugas dapat mencatat angka meter air dan mengambil foto meteran di lokasi dusun tanpa koneksi internet. Data disimpan secara lokal di browser dan otomatis tersinkronisasi saat perangkat terhubung kembali ke jaringan.
+
+2. **Automated Tiered Water Tariff Engine**
+   - Penghitungan pemakaian air kubikasi otomatis berdasarkan selisih meteran bulan lalu dan bulan ini dengan struktur tarif bertingkat desa (beban tetap + tarif per $m^3$).
+
+3. **Verifikasi Setoran & Rekonsiliasi Kas**
+   - Petugas menyerahkan setoran hasil tagihan yang diverifikasi oleh Admin. Sistem memblokir periode pembukuan yang telah diselesaikan untuk integritas laporan keuangan desa.
+
+4. **Kwitansi Digital & Ekspor Laporan PDF**
+   - Penerbitan kwitansi pembayaran instan berformat PDF dengan layout rapi untuk dibagikan kepada pelanggan melalui WhatsApp atau dicetak via thermal printer.
+
+---
+
+## 📁 Struktur Repositori
+
+```text
+pamsimas/
+├── .github/
+│   └── workflows/
+│       └── ci.yml               # GitHub Actions CI automated pipeline
+├── be/                          # Backend API: Laravel 12 + Sanctum + Laravel Reverb
+│   ├── app/                     # Controller, Model, Middleware, Event Broadcast
+│   ├── database/                # Skema migrasi & seeder master pelanggan
+│   └── routes/                  # Definisi rute API & channel broadcast
+├── fe/                          # Frontend App: React 19 + TypeScript + Vite + PWA
+│   ├── src/                     # Komponen modul Publik, Petugas Lapangan, dan Admin
+│   ├── public/                  # Aset statis & manifest PWA
+│   └── vite.config.ts           # Konfigurasi Vite & PWA Service Worker
+├── docs/                        # Dokumentasi spesifikasi bisnis & arsitektur
+├── docker-compose.yml           # Orkestras MySQL 8.4, Laravel API, dan Reverb
+├── LICENSE                      # Lisensi MIT
+└── README.md                    # Dokumentasi utama proyek
+```
+
+---
+
+## 🚀 Panduan Menjalankan Sistem
+
+### Opsi 1: Menggunakan Docker Compose (Direkomendasikan)
+
+Prasyarat: Terinstal Docker dan Docker Compose.
+
+```bash
+# 1. Clone repository
+git clone https://github.com/luminariadev/pamsimas.git
+cd pamsimas
+
+# 2. Jalankan seluruh layanan
+docker compose up -d --build
+
+# Layanan aktif:
+# - Backend API: http://localhost:8000
+# - Frontend Web: http://localhost:5173
+# - Reverb WebSocket: http://localhost:8080
+# - Database MySQL: localhost:3306
+```
+
+---
+
+### Opsi 2: Menjalankan di Lingkungan Lokal
+
+#### 1. Persiapan Backend (Laravel)
 ```bash
 cd be
 composer install
 cp .env.example .env
 php artisan key:generate
-# sesuaikan DB_DATABASE, DB_USERNAME, DB_PASSWORD di .env
+# Sesuaikan parameter DB_DATABASE, DB_USERNAME, DB_PASSWORD di .env
 php artisan migrate --seed
 php artisan serve
 ```
 
-Backend jalan di `http://127.0.0.1:8000`.
-
-**2. Frontend**
-
+#### 2. Persiapan Frontend (React + Vite)
 ```bash
-cd fe
+cd ../fe
 npm install
 npm run dev
 ```
 
-Frontend jalan di `http://127.0.0.1:5173`, default `VITE_USE_MOCK_API=true` (pakai data mock, tidak perlu backend nyala). Ubah ke `false` di `.env` untuk konek ke backend asli — lihat [ARSITEKTUR-FE-MOCK-REAL-API.md](docs/requirement/ARSITEKTUR-FE-MOCK-REAL-API.md).
-
-**3. (Opsional) Realtime**
-
-Backend pakai Laravel Reverb untuk broadcast realtime. Jalankan bila fitur realtime dites:
-
-```bash
-cd be
-php artisan reverb:start
-```
+Frontend aktif di `http://127.0.0.1:5173`. Secara default `VITE_USE_MOCK_API=true` sehingga dapat langsung dicoba tanpa harus menyalakan database.
 
 ---
 
-## 📌 Status Project Saat Ini
+## 🔑 Kredensial Pengujian Bawaan
 
-Project ini **sedang berjalan aktif**, sebagian modul sudah selesai dan sebagian masih dalam pengembangan. Jangan asumsikan semua fitur di dokumen requirement sudah terimplementasi — cek dulu:
-
-- [REPORT-PROGRESS-BACKEND.md](docs/keadaan-saat-ini/REPORT-PROGRESS-BACKEND.md) — fitur backend mana yang sudah/belum
-- [PWA-FRONTEND.md](docs/keadaan-saat-ini/PWA-FRONTEND.md) — status PWA & frontend
-- [RIWAYAT-PERUBAHAN.md](docs/keadaan-saat-ini/RIWAYAT-PERUBAHAN.md) — histori perubahan terbaru
-
----
-
-## 📖 Panduan Onboarding untuk Kontributor Baru
-
-Ikuti urutan ini supaya tidak nyasar — jangan langsung buka kode sebelum paham konteks bisnisnya.
-
-### Tahap 1 — Paham dulu ini project apa
-
-| # | Dokumen | Kenapa dibaca |
-|---|---|---|
-| 1 | [PRD-PAMSIMAS.md](docs/requirement/PRD-PAMSIMAS.md) | Apa yang dibangun & tujuannya |
-| 2 | [MODEL BISNIS & FLOW SISTEM.txt](<docs/requirement/MODEL BISNIS & FLOW SISTEM.txt>) | Alur bisnis Pamsimas dari awal sampai akhir |
-| 3 | [SRS-PAMSIMAS.md](docs/requirement/SRS-PAMSIMAS.md) | Kebutuhan fungsional detail per modul |
-
-### Tahap 2 — Paham struktur data & kontrak FE-BE
-
-| # | Dokumen | Kenapa dibaca |
-|---|---|---|
-| 4 | [ERD-PAMSIMAS.md](docs/requirement/ERD-PAMSIMAS.md) | Skema database & relasi antar tabel |
-| 5 | [API-CONTRACT-MODUL-KOMPLEKS.md](docs/requirement/API-CONTRACT-MODUL-KOMPLEKS.md) | Format request/response API antara FE dan BE |
-
-### Tahap 3 — Cek posisi project saat ini (baru boleh buka kode setelah ini)
-
-| # | Dokumen | Kenapa dibaca |
-|---|---|---|
-| 6 | [STRUKTUR-FOLDER-PROYEK.md](docs/keadaan-saat-ini/STRUKTUR-FOLDER-PROYEK.md) | Peta folder project secara keseluruhan |
-| 7 | [REPORT-PROGRESS-BACKEND.md](docs/keadaan-saat-ini/REPORT-PROGRESS-BACKEND.md) | Fitur mana yang sudah jadi, mana yang belum |
-| 8 | [BE STRUKTURUT.md](<docs/keadaan-saat-ini/BE STRUKTURUT.md>) | Struktur kode backend saat ini |
-
-### Tahap 4 — Masuk teknis (pilih sesuai fokus kerja)
-
-**Kalau kerja di Backend:**
-1. [be/ARCHITECTURE-BACKEND-DATABASE.md](be/ARCHITECTURE-BACKEND-DATABASE.md) — arsitektur & konvensi backend
-2. [be/README.md](be/README.md) — cara install & jalankan
-3. Baca `be/routes/api.php` untuk lihat endpoint yang benar-benar aktif
-
-**Kalau kerja di Frontend:**
-1. [ARSITEKTUR-FE-MOCK-REAL-API.md](docs/requirement/ARSITEKTUR-FE-MOCK-REAL-API.md) — **wajib dibaca**, karena FE punya dua mode (Mock/Real API) yang menentukan cara kerja seluruh data layer
-2. [fe/README.md](fe/README.md) — cara install & jalankan
-3. Explore `fe/src/modules` untuk lihat pembagian modul Publik/Admin/Petugas
-
-### Tahap 5 — Operasional & Deployment
-
-| # | Dokumen | Kenapa dibaca |
-|---|---|---|
-| 9 | [ALUR-PENGGUNAAN-APLIKASI.md](docs/tutorial/ALUR-PENGGUNAAN-APLIKASI.md) | Cara pakai aplikasi dari sisi user akhir |
-| 10 | [DEPLOYMENT-FULLSTACK.md](docs/tutorial/DEPLOYMENT-FULLSTACK.md) | Panduan deploy FE + BE ke hosting/production |
+| Role | Username / Nomor HP | Password | Akses Portal |
+| :--- | :--- | :--- | :--- |
+| **Admin Pengelola** | `admin` | `password` | Dashboard Admin & Verifikasi |
+| **Petugas Lapangan**| `petugas1` | `password` | Input Meter PWA |
 
 ---
 
-## 🛠️ Perintah Penting
+## 🧪 Pipeline CI/CD
 
-**Frontend** (`fe/`)
-
-```bash
-npm run dev         # dev server, mode Real API (sesuai .env)
-npm run dev:mock    # dev server, paksa mode Mock API
-npm run lint         # oxlint
-npm run build        # build production (generate PWA/service worker)
-npm run preview      # preview hasil build
-```
-
-**Backend** (`be/`)
-
-```bash
-php artisan serve           # jalankan API server
-php artisan migrate         # jalankan migration
-php artisan migrate:fresh --seed  # reset DB + seed ulang
-php artisan test            # jalankan test suite
-php artisan reverb:start    # jalankan server realtime broadcast
-```
+Repository ini dipantau secara otomatis oleh **GitHub Actions** (`.github/workflows/ci.yml`):
+- Verifikasi kompilasi TypeScript dan bundling PWA frontend via Vite.
+- Validasi sintaks seluruh file PHP backend Laravel.
+- Validasi sintaks konfigurasi `docker-compose.yml`.
 
 ---
 
-## 📚 Dokumentasi Lengkap
+## 📄 Lisensi
 
-Semua dokumen ada di folder [`docs/`](docs) — lihat [docs/README.md](docs/README.md) untuk penjelasan tiap subfolder (`requirement`, `keadaan-saat-ini`, `template`, `tutorial`).
+Didistribusikan di bawah lisensi **MIT**. Silakan tinjau file [`LICENSE`](LICENSE) untuk informasi lebih lanjut.
 
-> Catatan: folder `docs/` hanya referensi, **tidak ikut di-deploy ke production**.
+---
+
+## 👤 Pembuat
+
+**luminariadev**  
+- GitHub: [@luminariadev](https://github.com/luminariadev)  
+- Email: rizkianuari83@gmail.com

@@ -1,0 +1,57 @@
+name: Pamsimas CI
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  frontend-build:
+    name: Build & Verify PWA Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: fe/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./fe
+        run: npm ci
+
+      - name: Build production bundle
+        working-directory: ./fe
+        run: npm run build
+
+  backend-check:
+    name: Verify Laravel Backend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, dom, fileinfo, pdo, pdo_mysql
+
+      - name: Verify PHP syntax across backend
+        run: |
+          find be/app -type f -name "*.php" -exec php -l {} +
+
+  docker-compose-validate:
+    name: Validate Docker Compose Configuration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Compose File
+        run: docker compose config
