@@ -51,7 +51,7 @@ export function FieldCustomersPage({ customers, onSelectCustomer, setPage }: Fie
       </section>
 
       <TableCard
-        footer={buildPaginationSummary(pageNumber, pageSize, filteredCustomers.length, 'pelanggan')}
+        footer={buildPaginationSummary(pageNumber, pageSize, filteredCustomers.length, 'suscriptores')}
         pagination={{ onPageChange: setPageNumber, page: pageNumber, pageSize, total: filteredCustomers.length }}
       >
         <thead>

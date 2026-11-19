@@ -56,7 +56,7 @@ export const receiptRealRepository = {
     if (receipts.length === 0) return { batchId: null, receipts: [] }
     const officerId = receipts[0]?.officer_id
     if (!officerId || receipts.some((receipt) => receipt.officer_id !== officerId)) {
-      throw new Error('Satu batch cetak hanya boleh berisi kwitansi dari satu petugas.')
+      throw new Error('Un lote de impresión solo puede tener recibos de un lector.')
     }
 
     const response = await apiRequest<{ data: ReceiptBatch }>('/admin/receipts/batches', {
@@ -117,13 +117,13 @@ export const receiptRealRepository = {
 
   async updateReceiptMeter(customerId: string, period: string, previousMeter: number, currentMeter: number): Promise<Receipt> {
     const receipt = (await this.listReceipts(period)).find((item) => item.customer_id === customerId)
-    if (!receipt?.meter_reading_id) throw new Error('Meter belum diinput petugas dan belum dapat dikoreksi admin.')
+    if (!receipt?.meter_reading_id) throw new Error('El lector aún no registra la lectura; no se puede corregir.')
     await apiRequest(`/admin/meter-readings/${receipt.meter_reading_id}`, {
       body: JSON.stringify({ current_meter: currentMeter, previous_meter: previousMeter }),
       method: 'PATCH',
     })
     const updated = (await this.listReceipts(period)).find((item) => item.customer_id === customerId)
-    if (!updated) throw new Error('Kwitansi tidak ditemukan setelah koreksi meter.')
+    if (!updated) throw new Error('No se encontró el recibo después de corregir la lectura.')
     return updated
   },
 }

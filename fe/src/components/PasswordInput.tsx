@@ -19,7 +19,7 @@ export function PasswordInput({ onChange, placeholder, value }: PasswordInputPro
         value={value}
       />
       <button
-        aria-label={isVisible ? 'Sembunyikan password' : 'Lihat password'}
+        aria-label={isVisible ? 'Ocultar contraseña' : 'Ver contraseña'}
         className="password-toggle-btn"
         onClick={() => setIsVisible((current) => !current)}
         tabIndex={-1}

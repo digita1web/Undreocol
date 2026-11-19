@@ -31,7 +31,7 @@ export const mockCustomerRepository: CustomerRepository = {
   },
   async create(customer) {
     const customers = readMockCustomers()
-    if (customers.some((item) => item.id === customer.id)) throw new Error(`ID pelanggan ${customer.id} sudah digunakan.`)
+    if (customers.some((item) => item.id === customer.id)) throw new Error(`El código ${customer.id} ya está en uso.`)
     const nextCustomer = { ...customer }
     writeMockCustomers([nextCustomer, ...customers])
     return nextCustomer
@@ -60,7 +60,7 @@ export const mockCustomerRepository: CustomerRepository = {
   },
   async update(customer) {
     const customers = readMockCustomers()
-    if (!customers.some((item) => item.id === customer.id)) throw new Error('Pelanggan yang akan diubah tidak ditemukan.')
+    if (!customers.some((item) => item.id === customer.id)) throw new Error('No se encontró el suscriptor a modificar.')
     const nextCustomer = { ...customer }
     writeMockCustomers(customers.map((item) => item.id === nextCustomer.id ? nextCustomer : item))
     return nextCustomer

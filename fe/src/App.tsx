@@ -443,7 +443,7 @@ function AccessDeniedPage({ onGoToLogin }: { onGoToLogin: () => void }) {
           onClick={onGoToLogin}
           type="button"
         >
-          Kembali ke Halaman Login
+          Volver al inicio de sesión
         </button>
       </section>
     </main>

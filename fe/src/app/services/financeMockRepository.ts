@@ -169,11 +169,11 @@ const SHARED_CUSTOMERS_KEY = 'pamsimas.mock.customers.v1'
 const FIELD_CUSTOMERS_KEY = 'pamsimas.mock.field.customers.v1'
 const MAIN_CASH_ACCOUNT_ID = 1
 const QRIS_CASH_ACCOUNT_ID = 2
-const MOCK_ADMIN = { id: 1, name: 'Admin PAMSIMAS' }
+const MOCK_ADMIN = { id: 1, name: 'Administrador' }
 
 const CASH_ACCOUNTS: CashAccount[] = [
-  { id: MAIN_CASH_ACCOUNT_ID, name: 'Kas Tunai' },
-  { id: QRIS_CASH_ACCOUNT_ID, name: 'Kas QRIS' },
+  { id: MAIN_CASH_ACCOUNT_ID, name: 'Caja efectivo' },
+  { id: QRIS_CASH_ACCOUNT_ID, name: 'Caja QRIS' },
 ]
 
 const seedDeposits: Deposit[] = [
@@ -224,8 +224,8 @@ const seedExpenses: Expense[] = [
     id: 7001,
     expense_date: '2026-08-19',
     category: 'Mantenimiento',
-    description: 'Pembelian pipa PVC 2 inch',
-    vendor: 'Toko Bangunan Maju',
+    description: 'Compra de tubería PVC de 2 pulgadas',
+    vendor: 'Ferretería',
     amount: 350000,
     payment_method: 'cash',
     cash_account_id: MAIN_CASH_ACCOUNT_ID,
@@ -268,7 +268,7 @@ function nextId(records: Array<{ id: number }>) {
 
 function assertPositiveAmount(amount: number, field: string) {
   if (!Number.isInteger(amount) || amount < 0) {
-    throw new Error(`${field} harus berupa nominal Rupiah integer dan tidak boleh negatif.`)
+    throw new Error(`${field} debe ser un valor entero en pesos y no puede ser negativo.`)
   }
 }
 
@@ -340,8 +340,8 @@ export function getMainCashBalance(): number {
 
 export function createCashTransfer(fromAccountId: number, toAccountId: number, amount: number, description: string): CashTransaction[] {
   assertPositiveAmount(amount, 'amount')
-  if (fromAccountId === toAccountId) throw new Error('Akun asal dan tujuan transfer tidak boleh sama.')
-  if (amount > getCashBalance(fromAccountId)) throw new Error('Saldo akun asal tidak mencukupi untuk transfer ini.')
+  if (fromAccountId === toAccountId) throw new Error('La caja de origen y la de destino no pueden ser la misma.')
+  if (amount > getCashBalance(fromAccountId)) throw new Error('Saldo insuficiente en la caja de origen.')
 
   const transactions = read(CASH_TRANSACTIONS_KEY, seedCashTransactions)
   const occurredAt = now()
@@ -353,7 +353,7 @@ export function createCashTransfer(fromAccountId: number, toAccountId: number, a
     account_id: fromAccountId,
     type: 'expense',
     amount,
-    description: `Transfer keluar: ${description}`,
+    description: `Traslado de salida: ${description}`,
     source_type: 'transfer',
     source_id: sourceId,
     status: 'posted',
@@ -365,7 +365,7 @@ export function createCashTransfer(fromAccountId: number, toAccountId: number, a
     account_id: toAccountId,
     type: 'income',
     amount,
-    description: `Transfer masuk: ${description}`,
+    description: `Traslado de entrada: ${description}`,
     source_type: 'transfer',
     source_id: sourceId,
     status: 'posted',
@@ -382,7 +382,7 @@ export function createCashIncome(payload: CreateCashIncomePayload): CashTransact
 
   const transactions = read(CASH_TRANSACTIONS_KEY, seedCashTransactions)
   if (payload.is_opening_balance && transactions.some((item) => item.account_id === payload.account_id && item.type === 'adjustment' && item.status === 'posted')) {
-    throw new Error('Saldo awal akun ini sudah pernah ditetapkan dan tidak dapat diinput ulang.')
+    throw new Error('El saldo inicial de esta caja ya fue definido.')
   }
   const transaction: CashTransaction = {
     id: nextId(transactions),
@@ -404,7 +404,7 @@ export function createCashIncome(payload: CreateCashIncomePayload): CashTransact
 export function updateDepositPaymentStatus(depositId: number, paymentId: string, status: DepositPayment['status']): Deposit {
   const deposits = read(DEPOSITS_KEY, seedDeposits)
   const deposit = deposits.find((item) => item.id === depositId)
-  if (!deposit) throw new Error(`Setoran ${depositId} tidak ditemukan.`)
+  if (!deposit) throw new Error(`No se encontró la entrega ${depositId}.`)
 
   const payments = (deposit.payments ?? buildFallbackPayments(deposit)).map((payment) => payment.id === paymentId ? { ...payment, status } : payment)
   const updatedDeposit = { ...deposit, payments }
@@ -419,8 +419,8 @@ export function verifyDeposit(id: number, payload: VerifyDepositPayload): Verify
   const transactions = read(CASH_TRANSACTIONS_KEY, seedCashTransactions)
   const deposit = deposits.find((item) => item.id === id)
 
-  if (!deposit) throw new Error(`Setoran ${id} tidak ditemukan.`)
-  if (deposit.status !== 'pending') throw new Error('Setoran hanya dapat diverifikasi dari status pending.')
+  if (!deposit) throw new Error(`No se encontró la entrega ${id}.`)
+  if (deposit.status !== 'pending') throw new Error('Solo se pueden verificar entregas pendientes.')
   const decision = payload.decision ?? 'verified'
   const discrepancy = payload.physical_total - deposit.digital_total
   const verifiedAt = now()
@@ -451,7 +451,7 @@ export function verifyDeposit(id: number, payload: VerifyDepositPayload): Verify
   }
 
   const duplicateTransaction = transactions.find((transaction) => transaction.source_type === 'officer_deposit' && transaction.source_id === id && transaction.status === 'posted')
-  if (duplicateTransaction) throw new Error('Setoran ini sudah memiliki transaksi kas yang tercatat.')
+  if (duplicateTransaction) throw new Error('Esta entrega ya tiene un movimiento de caja.')
 
   const cashRatio = deposit.digital_total > 0 ? deposit.payment_summary.cash / deposit.digital_total : 1
   const cashAmount = Math.round(payload.physical_total * cashRatio)
@@ -466,7 +466,7 @@ export function verifyDeposit(id: number, payload: VerifyDepositPayload): Verify
       account_id: MAIN_CASH_ACCOUNT_ID,
       type: 'income',
       amount: cashAmount,
-      description: `Setoran tunai petugas ${deposit.officer.name} periode ${deposit.period}`,
+      description: `Entrega en efectivo de ${deposit.officer.name}, periodo ${deposit.period}`,
       source_type: 'officer_deposit',
       source_id: id,
       status: 'posted',
@@ -481,7 +481,7 @@ export function verifyDeposit(id: number, payload: VerifyDepositPayload): Verify
       account_id: QRIS_CASH_ACCOUNT_ID,
       type: 'income',
       amount: qrisAmount,
-      description: `Setoran QRIS petugas ${deposit.officer.name} periode ${deposit.period}`,
+      description: `Entrega QRIS de ${deposit.officer.name}, periodo ${deposit.period}`,
       source_type: 'officer_deposit',
       source_id: id,
       status: 'posted',
@@ -524,13 +524,13 @@ export function postExpense(id: number, _payload: PostExpensePayload = {}): Post
   const transactions = read(CASH_TRANSACTIONS_KEY, seedCashTransactions)
   const expense = expenses.find((item) => item.id === id)
 
-  if (!expense) throw new Error(`Pengeluaran ${id} tidak ditemukan.`)
-  if (expense.status !== 'draft' && expense.status !== 'voided' && expense.status !== 'rejected') throw new Error('Pengeluaran hanya dapat diposting dari status draft, ditolak, atau dibatalkan.')
+  if (!expense) throw new Error(`No se encontró el gasto ${id}.`)
+  if (expense.status !== 'draft' && expense.status !== 'voided' && expense.status !== 'rejected') throw new Error('Solo se registran gastos en borrador, rechazados o anulados.')
   assertPositiveAmount(expense.amount, 'amount')
-  if (expense.amount > getCashBalance(expense.cash_account_id)) throw new Error('Saldo kas akun ini tidak mencukupi untuk pengeluaran ini.')
+  if (expense.amount > getCashBalance(expense.cash_account_id)) throw new Error('Saldo insuficiente en la caja para este gasto.')
 
   const duplicateTransaction = transactions.find((transaction) => transaction.source_type === 'expense' && transaction.source_id === id && transaction.status === 'posted')
-  if (duplicateTransaction && expense.status === 'draft') throw new Error('Pengeluaran ini sudah memiliki transaksi kas yang tercatat.')
+  if (duplicateTransaction && expense.status === 'draft') throw new Error('Este gasto ya tiene un movimiento de caja.')
 
   const postedAt = now()
   const transaction: CashTransaction = {
@@ -587,7 +587,7 @@ export function updateExpense(id: number, payload: UpdateExpensePayload): Expens
   const expenses = read(EXPENSES_KEY, seedExpenses)
   const transactions = read(CASH_TRANSACTIONS_KEY, seedCashTransactions)
   const expense = expenses.find((item) => item.id === id)
-  if (!expense) throw new Error(`Pengeluaran ${id} tidak ditemukan.`)
+  if (!expense) throw new Error(`No se encontró el gasto ${id}.`)
 
   const newAmount = payload.amount ?? expense.amount
   assertPositiveAmount(newAmount, 'amount')
@@ -596,7 +596,7 @@ export function updateExpense(id: number, payload: UpdateExpensePayload): Expens
   let nextTransactions = transactions
   if (delta !== 0 && expense.cash_transaction_id) {
     if (delta > 0 && delta > getCashBalance(expense.cash_account_id)) {
-      throw new Error('Saldo kas akun ini tidak mencukupi untuk perubahan nominal ini.')
+      throw new Error('Saldo insuficiente en la caja para este cambio de valor.')
     }
     nextTransactions = transactions.map((transaction) =>
       transaction.id === expense.cash_transaction_id ? { ...transaction, amount: newAmount } : transaction,
@@ -627,15 +627,15 @@ export function voidExpense(id: number): VoidExpenseResult {
   const transactions = read(CASH_TRANSACTIONS_KEY, seedCashTransactions)
   const expense = expenses.find((item) => item.id === id)
 
-  if (!expense) throw new Error(`Pengeluaran ${id} tidak ditemukan.`)
-  if (expense.status !== 'posted') throw new Error('Pengeluaran hanya dapat dibatalkan dari status posted.')
+  if (!expense) throw new Error(`No se encontró el gasto ${id}.`)
+  if (expense.status !== 'posted') throw new Error('Solo se pueden anular gastos registrados.')
 
   const reversal: CashTransaction = {
     id: nextId(transactions),
     account_id: expense.cash_account_id,
     type: 'income',
     amount: expense.amount,
-    description: `Pembalikan pengeluaran: ${expense.description}`,
+    description: `Reversión del gasto: ${expense.description}`,
     source_type: 'expense',
     source_id: id,
     status: 'posted',

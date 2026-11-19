@@ -5,11 +5,11 @@ import { PageHeader } from '../../../components/PageHeader'
 import { TableCard } from '../../../components/TableCard'
 import type { SetPage } from '../../../types'
 import type { FieldCustomer, FieldPaymentStatus } from '../data/petugasData'
-import { formatRupiah, getFieldBillingSettings } from '../data/petugasData'
+import { getFieldBillingSettings } from '../data/petugasData'
 import { buildPaginationSummary } from '../../../utils/pagination'
 import { buildPeriodOptions, currentPeriod, formatPeriodLabel } from '../../../utils/periods'
 import type { PaymentProof } from '../../../app/services/fieldRepository'
-import { statusLabel } from '../../../utils/locale'
+import { formatMoney, statusLabel } from '../../../utils/locale'
 
 type FieldPaymentsPageProps = {
   activePeriod?: string
@@ -159,8 +159,8 @@ export function FieldPaymentsPage({ activePeriod, billing, customers, onEditPaym
         </strong>
         <p>
           {dueDateRange.isOverdue
-            ? `Ya pasó la fecha límite. Avise a quienes no han pagado que la factura tiene un recargo por mora de ${formatRupiah(dueDateRange.lateFee)}.`
-            : `Recuerde a los suscriptores pagar antes del día ${dueDateRange.dueDay} para evitar el recargo por mora de ${formatRupiah(dueDateRange.lateFee)}.`}
+            ? `Ya pasó la fecha límite. Avise a quienes no han pagado que la factura tiene un recargo por mora de ${formatMoney(dueDateRange.lateFee)}.`
+            : `Recuerde a los suscriptores pagar antes del día ${dueDateRange.dueDay} para evitar el recargo por mora de ${formatMoney(dueDateRange.lateFee)}.`}
         </p>
       </section>
       <section className="filter-bar compact-filter split-filter">
@@ -187,7 +187,7 @@ export function FieldPaymentsPage({ activePeriod, billing, customers, onEditPaym
       </section>
 
       <TableCard
-        footer={buildPaginationSummary(pageNumber, pageSize, filteredCustomers.length, 'data')}
+        footer={buildPaginationSummary(pageNumber, pageSize, filteredCustomers.length, 'registros')}
         pagination={{ onPageChange: setPageNumber, page: pageNumber, pageSize, total: filteredCustomers.length }}
       >
         <thead>
@@ -267,10 +267,10 @@ function PaymentRow({ customer, onEditProof, onInputMeter, onPay, view }: {
       <td>{view.meterRecorded ? `${view.previousMeter} m3` : '-'}</td>
       <td>{view.meterRecorded ? `${view.currentMeter} m3` : '-'}</td>
       <td>{view.meterRecorded ? `${view.usage} m3` : '-'}</td>
-      <td>{view.meterRecorded ? formatRupiah(5000) : '-'}</td>
+      <td>{view.meterRecorded ? formatMoney(5000) : '-'}</td>
       <td>
-        <strong>{formatRupiah(view.totalAmount)}</strong>
-        {view.lateFee > 0 && <small className="table-subtext">Termasuk denda {formatRupiah(view.lateFee)}</small>}
+        <strong>{formatMoney(view.totalAmount)}</strong>
+        {view.lateFee > 0 && <small className="table-subtext">Termasuk denda {formatMoney(view.lateFee)}</small>}
       </td>
       <td>{view.paymentMethod ? statusLabel(view.paymentMethod) : '-'}</td>
       <td><Badge status={view.status} /></td>
@@ -431,9 +431,9 @@ export function PaymentModal({
         <div className="modal-grid one-column">
           <section className="mini-summary wide-summary">
             <span>Suscriptor <b>{customer.name}</b></span>
-            <span>Valor de la factura <b>{formatRupiah(view.baseAmount)}</b></span>
-            {view.lateFee > 0 && <span>Recargo por mora <b className="money-red">{formatRupiah(view.lateFee)}</b></span>}
-            <span>Total a pagar <b className="money-blue">{formatRupiah(view.totalAmount)}</b></span>
+            <span>Valor de la factura <b>{formatMoney(view.baseAmount)}</b></span>
+            {view.lateFee > 0 && <span>Recargo por mora <b className="money-red">{formatMoney(view.lateFee)}</b></span>}
+            <span>Total a pagar <b className="money-blue">{formatMoney(view.totalAmount)}</b></span>
           </section>
           {!isEditingProof && (
             <>

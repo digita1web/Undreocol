@@ -153,15 +153,7 @@ function parseArea(area: string) {
   }
 }
 
-export function formatRupiah(value: number) {
-  return new Intl.NumberFormat('id-ID', {
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-    style: 'currency',
-  })
-    .format(value)
-    .replace(/\s/g, '')
-}
+
 
 let liveBillingSettings: { adminFee: number; lateFee: number; waterRate: number; dueDay: number } | null = null
 

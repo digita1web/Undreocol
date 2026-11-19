@@ -307,13 +307,13 @@ export async function getDashboardSummary(signal?: AbortSignal): Promise<Dashboa
     const periodEnd = `${year}-${String(month).padStart(2, '0')}-${String(dueDay).padStart(2, '0')}`
 
     return {
-      activities: [{ action: 'mock', actorName: 'Simulasi Lokal', description: 'Data tersimpan di localStorage dan dapat diubah melalui UI.', id: 'mock-dashboard-activity', loggedAt: new Date().toISOString() }],
+      activities: [{ action: 'mock', actorName: 'Modo de prueba', description: 'Los datos se guardan en este navegador (localStorage).', id: 'mock-dashboard-activity', loggedAt: new Date().toISOString() }],
       activeCustomers: activeCustomers.length,
       pendingDeposits: listDeposits().filter((deposit) => deposit.status === 'pending').length,
       monthlyExpenses: listExpenses().filter((expense) => expense.status === 'posted').reduce((total, expense) => total + expense.amount, 0),
       payment: { paidPercentage, unpaidPercentage: activeCustomers.length > 0 ? 100 - paidPercentage : 0 },
       cashAccounts: { cash: getCashBalance(1), qris: getCashBalance(2) },
-      periodLabel: 'Mode simulasi lokal',
+      periodLabel: 'Modo de prueba',
       billingWindow: {
         dueDay,
         isOverdue: new Date() > new Date(`${periodEnd}T23:59:59`),
@@ -352,7 +352,7 @@ export async function deleteAdminCustomer(customerId: string): Promise<void> {
 export async function getAdminCustomerDetail(customerCode: string, signal?: AbortSignal): Promise<AdminCustomerDetail> {
   if (appEnvironment.useMockApi) {
     const customer = (await apiService.customers.list(signal)).find((item) => item.id === customerCode)
-    if (!customer) throw new Error('Pelanggan tidak ditemukan.')
+    if (!customer) throw new Error('No se encontró el suscriptor.')
     const usage = customer.meterUsage ?? Math.max((customer.meterEnd ?? 0) - (customer.meterStart ?? 0), 0)
     const currentBill = customer.meterEnd === undefined ? null : {
       amount: customer.billAmount ?? usage * 3000 + 5000,
@@ -641,7 +641,7 @@ export async function savePublicFaqs(faqs: PublicFaqItem[]): Promise<PublicFaqIt
     body: JSON.stringify({
       faqs: faqs.map((faq) => ({
         answer: faq.answer,
-        category: faq.category ?? 'Umum',
+        category: faq.category ?? 'General',
         id: /^\d+$/.test(faq.id) ? Number(faq.id) : undefined,
         question: faq.question,
       })),
@@ -906,7 +906,7 @@ async function apiRequest<T = unknown>(path: string, init: RequestInit = {}, isJ
     // check. Clear it so the app falls back to the login screen instead of
     // repeating the same 403 on every admin request.
     logout()
-    const message = 'Sesi login ini bukan admin atau sudah tidak berlaku. Silakan login ulang sebagai admin.'
+    const message = 'Esta sesión no es de administrador o ya no es válida. Inicie sesión como administrador.'
     window.dispatchEvent(new CustomEvent('pamsimas:session-invalid', { detail: message }))
     throw new Error(message)
   }
@@ -956,7 +956,7 @@ async function getAdminToken(): Promise<string> {
     return existingToken
   }
 
-  throw new Error('Sesi backend tidak ditemukan. Silakan login kembali.')
+  throw new Error('No se encontró la sesión. Inicie sesión de nuevo.')
 }
 
 function normalizeDashboardSummary(summary: DashboardSummaryPayload): DashboardSummary {
@@ -1061,15 +1061,15 @@ function mapLaravelPublicProfile(profileData: LaravelProfile) {
   const serviceCards = serviceCardsSource.slice(0, 3).map((card, index) => ({
     desc: card.desc ?? '',
     icon: card.icon ?? 'drop',
-    title: card.title ?? `Layanan ${index + 1}`,
+    title: card.title ?? `Servicio ${index + 1}`,
   }))
   const members: PublicMember[] = Array.isArray(profileData.members)
     ? profileData.members.map((member, index) => ({
       description: member.description ?? '',
       id: String(member.id ?? `member-${index + 1}`),
       image: member.photo_url ?? undefined,
-      name: member.name ?? `Pengurus ${index + 1}`,
-      role: member.position ?? 'Jabatan',
+      name: member.name ?? `Integrante ${index + 1}`,
+      role: member.position ?? 'Cargo',
     }))
     : []
 
@@ -1153,8 +1153,8 @@ async function parseApiError(response: Response) {
     const payload = await response.json() as { message?: string; errors?: Record<string, string[]> }
     const firstError = payload.errors ? Object.values(payload.errors).flat()[0] : undefined
 
-    return firstError ?? payload.message ?? `API gagal dimuat (${response.status})`
+    return firstError ?? payload.message ?? `Error del servidor (${response.status})`
   } catch {
-    return `API gagal dimuat (${response.status})`
+    return `Error del servidor (${response.status})`
   }
 }

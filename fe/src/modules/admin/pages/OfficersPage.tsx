@@ -273,7 +273,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
       </section>
       <TableCard
         className="officers-table"
-        footer={buildPaginationSummary(pageNumber, pageSize, filteredOfficers.length, 'petugas')}
+        footer={buildPaginationSummary(pageNumber, pageSize, filteredOfficers.length, 'lectores')}
         pagination={{ onPageChange: setPageNumber, page: pageNumber, pageSize, total: filteredOfficers.length }}
       >
         <thead>

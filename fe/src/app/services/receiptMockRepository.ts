@@ -225,13 +225,13 @@ export function markPrinted(customerIds: string[], period: string): Receipt[] {
 
 /** Admin correction: keeps the local meter history, bill, and physical receipt preview in sync. */
 export function updateReceiptMeter(customerId: string, period: string, previousMeter: number, currentMeter: number): Receipt {
-  if (currentMeter < previousMeter) throw new Error('Meter akhir tidak boleh lebih kecil dari meter awal.')
+  if (currentMeter < previousMeter) throw new Error('La lectura actual no puede ser menor que la anterior.')
 
   const usage = currentMeter - previousMeter
   const totalAmount = (usage * WATER_RATE) + ADMIN_FEE
   const fieldCustomers = loadFieldCustomers()
   const fieldCustomer = fieldCustomers.find((customer) => customer.id === customerId)
-  if (!fieldCustomer) throw new Error('Data pelanggan untuk kwitansi tidak ditemukan.')
+  if (!fieldCustomer) throw new Error('No se encontró el suscriptor del recibo.')
 
   const nextFieldCustomer: FieldCustomer = {
     ...fieldCustomer,
@@ -263,15 +263,15 @@ export function updateReceiptMeter(customerId: string, period: string, previousM
   }
 
   const receipt = listReceipts(period).find((item) => item.customer_id === customerId)
-  if (!receipt) throw new Error('Kwitansi tidak ditemukan setelah meter diperbarui.')
+  if (!receipt) throw new Error('No se encontró el recibo después de actualizar la lectura.')
   return receipt
 }
 
 export function cancelReceipt(receiptId: string): Receipt {
   const statuses = read<Record<string, StoredReceiptStatus>>(RECEIPTS_KEY, {})
   const entry = statuses[receiptId]
-  if (!entry) throw new Error('Kwitansi tidak ditemukan.')
-  if (!entry.printed) throw new Error('Hanya kwitansi yang sudah dicetak yang dapat dibatalkan.')
+  if (!entry) throw new Error('No se encontró el recibo.')
+  if (!entry.printed) throw new Error('Solo se pueden anular recibos impresos.')
 
   statuses[receiptId] = { ...entry, printed: false, printedAt: null }
   write(RECEIPTS_KEY, statuses)
@@ -281,7 +281,7 @@ export function cancelReceipt(receiptId: string): Receipt {
   const period = parts.slice(1).join('-')
   const receipts = listReceipts(period)
   const receipt = receipts.find((item) => item.id === receiptId)
-  if (!receipt) throw new Error('Kwitansi tidak ditemukan setelah pembatalan.')
+  if (!receipt) throw new Error('No se encontró el recibo después de anularlo.')
   return receipt
 }
 

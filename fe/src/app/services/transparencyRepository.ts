@@ -64,8 +64,8 @@ export async function getAdminTransparency(month: string, year: string): Promise
 function mapTransparency(data: LaravelTransparency): PublicTransparencyData {
   return {
     // Laravel's decimal:2 cast serializes amounts as strings (e.g. "27000.00")
-    // to avoid float rounding — without Number(), formatRupiah/parseRupiah
-    // downstream treat it as text and mangle both the display ("Rp27000.00")
+    // to avoid float rounding — without Number(), formatMoney/parseMoney
+    // downstream treat it as text and mangle both the display ("$27000.00")
     // and the summed total (the ".00" digits get concatenated in, inflating
     // it 100x).
     expenses: data.recent_expenses.map((expense, index) => ({ ...expense, amount: Number(expense.amount), id: `${expense.expense_date}-${index}` })),
@@ -100,5 +100,5 @@ function mapTransparency(data: LaravelTransparency): PublicTransparencyData {
 }
 
 function monthName(month: number) {
-  return MONTH_NAMES_ES[month - 1] ?? 'Januari'
+  return MONTH_NAMES_ES[month - 1] ?? MONTH_NAMES_ES[0]
 }

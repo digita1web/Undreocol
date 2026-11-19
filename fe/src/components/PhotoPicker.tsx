@@ -20,7 +20,7 @@ export function PhotoPicker({ hint, id, label, onSelect, placeholder, previewSrc
         <span className="photo-picker-label">{label}</span>
         <label className="photo-picker-button" htmlFor={id}>
           <Icon name="upload" />
-          Pilih Foto
+          Elegir foto
         </label>
         <input
           accept="image/*"

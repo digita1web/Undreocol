@@ -3,8 +3,8 @@ import { Icon } from '../../../components/Icon'
 import { TableCard } from '../../../components/TableCard'
 import type { SetPage } from '../../../types'
 import type { FieldCustomer } from '../data/petugasData'
-import { formatRupiah, getFieldPaymentStatus } from '../data/petugasData'
-import { formatMonthYear } from '../../../utils/locale'
+import { getFieldPaymentStatus } from '../data/petugasData'
+import { formatMoney, formatMonthYear } from '../../../utils/locale'
 
 type FieldCustomerDetailPageProps = {
   customer: FieldCustomer
@@ -57,7 +57,7 @@ export function FieldCustomerDetailPage({ customer, onPay, setPage }: FieldCusto
             </div>
             <div>
               <small>Total</small>
-              <strong className={customer.billStatus === 'Lunas' ? 'money-blue' : 'money-red'}>{formatRupiah(customer.billAmount)}</strong>
+              <strong className={customer.billStatus === 'Lunas' ? 'money-blue' : 'money-red'}>{formatMoney(customer.billAmount)}</strong>
             </div>
             <div>
               <small>Estado</small>
@@ -99,7 +99,7 @@ export function FieldCustomerDetailPage({ customer, onPay, setPage }: FieldCusto
                 <td>{reading.previousMeter}</td>
                 <td>{reading.currentMeter}</td>
                 <td><strong>{reading.usage} m3</strong></td>
-                <td><strong>{formatRupiah(reading.billAmount)}</strong></td>
+                <td><strong>{formatMoney(reading.billAmount)}</strong></td>
                 <td><Badge status={reading.status ?? 'Menunggak'} /></td>
               </tr>
             ))}

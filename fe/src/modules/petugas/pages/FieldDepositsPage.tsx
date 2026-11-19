@@ -4,7 +4,8 @@ import { Icon } from '../../../components/Icon'
 import { PageHeader } from '../../../components/PageHeader'
 import { TableCard } from '../../../components/TableCard'
 import type { FieldCustomer, FieldDeposit } from '../data/petugasData'
-import { formatRupiah, getFieldBillSummary } from '../data/petugasData'
+import { getFieldBillSummary } from '../data/petugasData'
+import { formatDateTime, formatMoney } from '../../../utils/locale'
 
 type FieldDepositsPageProps = {
   customers: FieldCustomer[]
@@ -63,8 +64,8 @@ export function FieldDepositsPage({ customers, deposits, onCreateDeposit }: Fiel
       <section className="panel deposit-primary-card">
         <div>
           <p className="eyebrow">Dinero por entregar</p>
-          <h2>{formatRupiah(cashTotal + qrisTotal)}</h2>
-          <p>Tunai {formatRupiah(cashTotal)} <span aria-hidden="true">|</span> QRIS {formatRupiah(qrisTotal)}</p>
+          <h2>{formatMoney(cashTotal + qrisTotal)}</h2>
+          <p>Tunai {formatMoney(cashTotal)} <span aria-hidden="true">|</span> QRIS {formatMoney(qrisTotal)}</p>
         </div>
         <div className="deposit-checklist">
           <span><Icon name="check" /> {payableCustomers.length} pembayaran siap disetorkan</span>
@@ -76,8 +77,8 @@ export function FieldDepositsPage({ customers, deposits, onCreateDeposit }: Fiel
       </section>
 
       <div className="deposit-status-grid">
-        <section className="panel deposit-status-card"><span>En verificación</span><strong>{formatRupiah(pendingTotal)}</strong><small>por la administración</small></section>
-        <section className="panel deposit-status-card"><span>Verificado</span><strong>{formatRupiah(verifiedTotal)}</strong><small>en caja</small></section>
+        <section className="panel deposit-status-card"><span>En verificación</span><strong>{formatMoney(pendingTotal)}</strong><small>por la administración</small></section>
+        <section className="panel deposit-status-card"><span>Verificado</span><strong>{formatMoney(verifiedTotal)}</strong><small>en caja</small></section>
       </div>
 
       <TableCard title="Entregas">
@@ -98,9 +99,9 @@ export function FieldDepositsPage({ customers, deposits, onCreateDeposit }: Fiel
               <td>{formatDepositDate(deposit.date)}</td>
               <td>{deposit.period}</td>
               <td>{deposit.customerCount}</td>
-              <td>{formatRupiah(deposit.cash)}</td>
-              <td>{formatRupiah(deposit.qris)}</td>
-              <td><strong>{formatRupiah(deposit.cash + deposit.qris)}</strong></td>
+              <td>{formatMoney(deposit.cash)}</td>
+              <td>{formatMoney(deposit.qris)}</td>
+              <td><strong>{formatMoney(deposit.cash + deposit.qris)}</strong></td>
               <td>
                 <Badge
                   status={
@@ -131,9 +132,9 @@ export function FieldDepositsPage({ customers, deposits, onCreateDeposit }: Fiel
             </div>
             <div className="modal-grid one-column">
               <section className="mini-summary wide-summary">
-                <span>Total efectivo <b>{formatRupiah(cashTotal)}</b></span>
-                <span>Total QRIS <b>{formatRupiah(qrisTotal)}</b></span>
-                <span>Total de la entrega <b className="money-blue">{formatRupiah(cashTotal + qrisTotal)}</b></span>
+                <span>Total efectivo <b>{formatMoney(cashTotal)}</b></span>
+                <span>Total QRIS <b>{formatMoney(qrisTotal)}</b></span>
+                <span>Total de la entrega <b className="money-blue">{formatMoney(cashTotal + qrisTotal)}</b></span>
               </section>
               {submitError && <p className="error-panel">{submitError}</p>}
             </div>
@@ -154,5 +155,5 @@ function formatDepositDate(value: string) {
   const parsed = new Date(value)
   if (Number.isNaN(parsed.getTime())) return value
 
-  return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' }).format(parsed)
+  return formatDateTime(parsed)
 }

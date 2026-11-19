@@ -21,7 +21,7 @@ import '../styles/public.css'
 import { PublicMapGuideSection } from '../components/PublicMapGuideSection'
 import { PublicProfileSection } from '../components/PublicProfileSection'
 import { PublicFooterSection } from '../components/PublicFooterSection'
-import { MONTH_NAMES_ES, formatMoney, toWhatsappNumber } from '../../../utils/locale'
+import { MONTH_NAMES_ES, formatDate, formatMoney, toWhatsappNumber } from '../../../utils/locale'
 
 type PublicLandingPageProps = {
   customers?: Customer[]
@@ -91,7 +91,7 @@ export function PublicLandingPage({
     { icon: 'money', label: 'Porcentaje en mora', note: 'Suscriptores con pagos atrasados', value: `${overduePercentage}%` },
   ]
   const isCurrentIncomePeriod = incomeMonth === defaultMonth && incomeYear === defaultYear
-  const expenseTotal = useMemo(() => filteredExpenses.reduce((total, expense) => total + parseRupiah(expense[7] ?? expense[6] ?? ''), 0), [filteredExpenses])
+  const expenseTotal = useMemo(() => filteredExpenses.reduce((total, expense) => total + parseMoney(expense[7] ?? expense[6] ?? ''), 0), [filteredExpenses])
   const activeNavId = activeSection
   const isTransparentNav = isAtTop && !isMenuOpen
   const whatsappNumber = toWhatsappNumber(mapSettings.contactWhatsapp)
@@ -112,8 +112,8 @@ export function PublicLandingPage({
         expense.description,
         '1',
         'transaksi',
-        formatRupiah(expense.amount),
-        formatRupiah(expense.amount),
+        formatMoney(expense.amount),
+        formatMoney(expense.amount),
       ]))
     }).catch(() => setFilteredExpenses([]))
   }, [expenseMonth, expenseYear, refreshRevision])
@@ -439,7 +439,7 @@ export function PublicLandingPage({
                   <PeriodFilter month={expenseMonth} onMonthChange={setExpenseMonth} onYearChange={setExpenseYear} year={expenseYear} />
                   <div className="mt-6 rounded-2xl bg-gradient-to-br from-[#0070A8] via-sky-700 to-[#0A9CA8] p-6 text-white shadow-lg shadow-sky-700/20 transition-all duration-300 hover:scale-[1.025] hover:shadow-2xl hover:shadow-sky-700/25">
                     <p className="text-xs font-black uppercase tracking-[0.14em] text-white/70">Total de gastos</p>
-                    <strong className="mt-2 block text-3xl font-black sm:text-4xl">{formatRupiah(expenseTotal)}</strong>
+                    <strong className="mt-2 block text-3xl font-black sm:text-4xl">{formatMoney(expenseTotal)}</strong>
                     <span className="mt-3 block text-sm font-semibold text-white/78">{filteredExpenses.length} transaksi pada periode aktif</span>
                   </div>
                 </div>
@@ -487,7 +487,7 @@ export function PublicLandingPage({
                 </div>
                 <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm font-semibold text-slate-500">
-                    Menampilkan {filteredExpenses.length} data pengeluaran pada periode aktif
+                    Mostrando {filteredExpenses.length} gastos del periodo
                   </p>
                   <span className="rounded-full bg-slate-100 px-4 py-2 text-xs font-black uppercase tracking-[0.12em] text-slate-500">Desplace la tabla</span>
                 </div>
@@ -587,16 +587,12 @@ function extractDusun(area: string) {
   return area.split('/')[0]?.trim() ?? ''
 }
 
-function parseRupiah(value: string) {
+function parseMoney(value: string) {
   return Number(value.replace(/[^\d]/g, '')) || 0
 }
 
-function formatRupiah(value: number) {
-  return formatMoney(value)
-}
-
 function formatPublicExpenseDate(value: string) {
-  return new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: '2-digit' }).format(new Date(value))
+  return formatDate(value)
 }
 
 const PROGRESS_SPECTRUM = 'linear-gradient(90deg, #ef4444 0%, #eab308 33%, #f97316 66%, #0070A8 100%)'

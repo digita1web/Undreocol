@@ -124,7 +124,7 @@ export function VerificationPage({ notify, setPage }: { notify: (message: string
         </label>
         <button className="primary small" onClick={() => { setFilters(draftFilters); setPageNumber(1) }}>Aplicar filtro</button>
       </section>
-      <TableCard footer={buildPaginationSummary(pageNumber, pageSize, visibleDeposits.length, 'setoran')} pagination={{ onPageChange: setPageNumber, page: pageNumber, pageSize, total: visibleDeposits.length }}>
+      <TableCard footer={buildPaginationSummary(pageNumber, pageSize, visibleDeposits.length, 'entregas')} pagination={{ onPageChange: setPageNumber, page: pageNumber, pageSize, total: visibleDeposits.length }}>
         <thead>
           <tr><th>Fecha</th><th>Lector</th><th className="narrow-col">Suscriptores</th><th>Valor</th><th>Estado</th><th>Acciones</th></tr>
         </thead>

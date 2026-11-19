@@ -4,8 +4,9 @@ import { Icon } from '../../../components/Icon'
 import { PageHeader } from '../../../components/PageHeader'
 import type { SetPage } from '../../../types'
 import type { FieldCustomer } from '../data/petugasData'
-import { formatRupiah, getFieldBillingSettings } from '../data/petugasData'
+import { getFieldBillingSettings } from '../data/petugasData'
 import { buildPeriodOptions, formatPeriodLabel, toPeriodValue } from '../../../utils/periods'
+import { APP_LOCALE, APP_TIME_ZONE, formatMoney } from '../../../utils/locale'
 
 type FieldMeterPageProps = {
   activePeriod?: string
@@ -73,7 +74,7 @@ function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selecte
   const [meterNote, setMeterNote] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
-  const submittedAt = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full', timeStyle: 'short' }).format(new Date())
+  const submittedAt = new Intl.DateTimeFormat(APP_LOCALE, { dateStyle: 'full', timeStyle: 'short', timeZone: APP_TIME_ZONE }).format(new Date())
   const numericPreviousMeter = Number(previousMeter) || 0
   const numericMeter = currentMeter ? Number(currentMeter) : null
   const usage = numericMeter !== null ? Math.max(numericMeter - numericPreviousMeter, 0) : 0
@@ -206,12 +207,12 @@ function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selecte
             <span><small>Meter Ini</small><b>{numericMeter === null ? '-' : `${numericMeter} m3`}</b></span>
             <span><small>Consumo total</small><b>{usage} m3</b></span>
             <span><small>Mes facturado</small><b>{billingMonth}</b></span>
-            <span><small>Valor del m³</small><b>{formatRupiah(billingSettings.waterRate)} / m3</b></span>
-            <span><small>Cargo fijo</small><b>{formatRupiah(billingSettings.adminFee)}</b></span>
+            <span><small>Valor del m³</small><b>{formatMoney(billingSettings.waterRate)} / m3</b></span>
+            <span><small>Cargo fijo</small><b>{formatMoney(billingSettings.adminFee)}</b></span>
           </div>
           <div className="total-box">
             <span>Total</span>
-            <strong>{formatRupiah(total)}</strong>
+            <strong>{formatMoney(total)}</strong>
           </div>
           <div className="button-group align-right">
             <button className="ghost small" onClick={() => setPage('field-dashboard')}>Cancelar</button>

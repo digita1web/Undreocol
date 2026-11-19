@@ -75,7 +75,7 @@ export function OfficerDetailPage({ officer: selectedOfficer, setPage }: { offic
           </article>
         </div>
       </section>
-      <TableCard footer={buildPaginationSummary(pageNumber, pageSize, deposits.length, 'setoran')} pagination={{ onPageChange: setPageNumber, page: pageNumber, pageSize, total: deposits.length }} title="Historial de entregas">
+      <TableCard footer={buildPaginationSummary(pageNumber, pageSize, deposits.length, 'entregas')} pagination={{ onPageChange: setPageNumber, page: pageNumber, pageSize, total: deposits.length }} title="Historial de entregas">
         <thead><tr><th>Fecha</th><th>Periodo</th><th>Suscriptores</th><th>Efectivo</th><th>QRIS</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>
         <tbody>
           {paginatedHistory.length === 0 && <tr><td colSpan={8}>El lector todavía no tiene entregas.</td></tr>}

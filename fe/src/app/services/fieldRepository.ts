@@ -179,7 +179,7 @@ export const mockFieldRepository: FieldRepository = {
 
     return {
       ...fieldProfileSeed,
-      area: officer.areas?.join(', ') || 'Belum ada wilayah tugas',
+      area: officer.areas?.join(', ') || 'Sin zona asignada',
       avatar: officer.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase(),
       name: officer.name,
       phone: officer.phone,
@@ -197,7 +197,7 @@ export const mockFieldRepository: FieldRepository = {
   async saveMeter(customerId, previousMeter, currentMeter, billAmount, submittedAt, billingPeriod) {
     const customers = readSharedFieldCustomers()
     const customer = customers.find((item) => item.id === customerId)
-    if (!customer) throw new Error('Pelanggan tidak ditemukan.')
+    if (!customer) throw new Error('No se encontró el suscriptor.')
     const history: FieldMeterHistory[] = [
       ...(customer.meterHistory ?? []).filter((reading) => reading.period !== billingPeriod),
       { billAmount, currentMeter, period: billingPeriod, previousMeter, submittedAt, usage: currentMeter - previousMeter },
@@ -211,7 +211,7 @@ export const mockFieldRepository: FieldRepository = {
   async payCustomer(customerId, method, proof, _billId) {
     const customers = readSharedFieldCustomers()
     const customer = customers.find((item) => item.id === customerId)
-    if (!customer) throw new Error('Pelanggan tidak ditemukan.')
+    if (!customer) throw new Error('No se encontró el suscriptor.')
     const appliedLateFee = getFieldBillSummary(customer).lateFee
     const next = {
       ...customer,
@@ -234,7 +234,7 @@ export const mockFieldRepository: FieldRepository = {
   async updatePaymentProof(customerId, proof, _paymentId) {
     const customers = readSharedFieldCustomers()
     const customer = customers.find((item) => item.id === customerId)
-    if (!customer) throw new Error('Pelanggan tidak ditemukan.')
+    if (!customer) throw new Error('No se encontró el suscriptor.')
     const next = {
       ...customer,
       paymentProofName: proof.name ?? customer.paymentProofName,
@@ -338,7 +338,7 @@ export const realFieldRepository: FieldRepository = {
   async saveMeter(customerId, previousMeter, currentMeter, _billAmount, _submittedAt, billingPeriod) {
     const [year, month] = billingPeriod.split('-').map(Number)
     const customer = await findRealCustomer(customerId)
-    if (!customer?.backendId) throw new Error('ID database pelanggan tidak ditemukan.')
+    if (!customer?.backendId) throw new Error('No se encontró el suscriptor en la base de datos.')
     const response = await apiRequest<{ data: FieldCustomer }>('/petugas/meter-readings', {
       body: JSON.stringify({ customer_id: customer.backendId, previous_meter: previousMeter, current_meter: currentMeter, period_month: month, period_year: year }),
       method: 'POST',
@@ -347,10 +347,10 @@ export const realFieldRepository: FieldRepository = {
     return response.data
   },
   async payCustomer(customerId, method, proof, billId) {
-    if (!proof?.file) throw new Error('Foto kwitansi tercap wajib dipilih.')
+    if (!proof?.file) throw new Error('Debe elegir la foto del recibo sellado.')
     const form = new FormData()
     const customer = await findRealCustomer(customerId)
-    if (!customer?.backendId) throw new Error('ID database pelanggan tidak ditemukan.')
+    if (!customer?.backendId) throw new Error('No se encontró el suscriptor en la base de datos.')
     form.append('customer_id', String(customer.backendId))
     form.append('method', method.toLowerCase())
     form.append('proof', proof.file)
@@ -361,7 +361,7 @@ export const realFieldRepository: FieldRepository = {
     // customer's most recent one.
     if (billId) form.append('bill_id', String(billId))
     if (method === 'QRIS') {
-      if (!proof.qrisFile) throw new Error('Bukti transaksi QRIS wajib dipilih.')
+      if (!proof.qrisFile) throw new Error('Debe elegir el comprobante QRIS.')
       form.append('qris_proof', proof.qrisFile)
     }
     const response = await apiRequest<{ data: FieldCustomer }>('/petugas/payments', { body: form, method: 'POST' })
@@ -372,7 +372,7 @@ export const realFieldRepository: FieldRepository = {
   async updatePaymentProof(customerId, proof, paymentId) {
     const customer = await findRealCustomer(customerId)
     const targetPaymentId = paymentId ?? customer?.paymentId
-    if (!targetPaymentId) throw new Error('Data pembayaran pelanggan ini belum ditemukan.')
+    if (!targetPaymentId) throw new Error('No se encontró el pago de este suscriptor.')
     const form = new FormData()
     if (proof.file) form.append('proof', proof.file)
     if (proof.qrisFile) form.append('qris_proof', proof.qrisFile)

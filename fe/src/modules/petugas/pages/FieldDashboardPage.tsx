@@ -3,9 +3,9 @@ import { PageHeader } from '../../../components/PageHeader'
 import { StatCard } from '../../../components/StatCard'
 import type { CSSProperties } from 'react'
 import type { FieldCustomer } from '../data/petugasData'
-import { formatRupiah } from '../data/petugasData'
 import type { SetPage } from '../../../types'
 import type { FieldDashboardSummary } from '../../../app/services/fieldRepository'
+import { formatMoney } from '../../../utils/locale'
 
 type FieldDashboardPageProps = {
   customers: FieldCustomer[]
@@ -29,8 +29,8 @@ export function FieldDashboardPage({ customers, setPage, summary }: FieldDashboa
       <PageHeader subtitle="Resumen de sus lecturas y cobros." title="Inicio" />
       <div className="stat-grid three">
         <StatCard stat={{ label: 'Suscriptores asignados', value: String(assignedCustomers), tone: 'blue' }} />
-        <StatCard stat={{ label: 'Facturado este mes', value: formatRupiah(monthlyBills), tone: 'muted' }} />
-        <StatCard stat={{ label: 'Dinero por entregar', note: summary ? `${formatRupiah(summary.pendingVerificationAmount)} en verificación` : undefined, value: formatRupiah(pendingDepositAmount), tone: 'orange' }} />
+        <StatCard stat={{ label: 'Facturado este mes', value: formatMoney(monthlyBills), tone: 'muted' }} />
+        <StatCard stat={{ label: 'Dinero por entregar', note: summary ? `${formatMoney(summary.pendingVerificationAmount)} en verificación` : undefined, value: formatMoney(pendingDepositAmount), tone: 'orange' }} />
       </div>
 
       <div className="dashboard-grid">

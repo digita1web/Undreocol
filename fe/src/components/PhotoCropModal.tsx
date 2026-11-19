@@ -119,7 +119,7 @@ export function PhotoCropModal({ description, imageUrl, onApply, onCancel, title
         <div className="modal-head">
           <div>
             <h2>{title}</h2>
-            <p>{description ?? 'Geser gambar untuk atur posisi, scroll untuk perbesar/perkecil.'}</p>
+            <p>{description ?? 'Arrastre la imagen para ubicarla; use la rueda del mouse para acercar o alejar.'}</p>
           </div>
           <button className="icon-btn" onClick={onCancel} type="button"><Icon name="close" /></button>
         </div>

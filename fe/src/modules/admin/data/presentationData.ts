@@ -273,7 +273,7 @@ export const presentationBills: BillingRow[] = presentationCustomers.slice(0, 42
     month,
     officer,
     status: index % 3 === 0 ? 'Sudah Dicetak' : 'Belum Dicetak',
-    total: formatRupiah(amount),
+    total: formatMoney(amount),
     usage: `${usage} m3`,
     wilayah: customer.area,
   }
@@ -386,6 +386,3 @@ function createDeposit(
   }
 }
 
-function formatRupiah(value: number) {
-  return formatMoney(value)
-}

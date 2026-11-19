@@ -142,7 +142,7 @@ export const financeRealRepository = {
 
   async voidExpense(id: number): Promise<VoidExpenseResult> {
     const response = await apiRequest<DataResponse<{ cash_transaction: CashTransaction; expense: Expense }>>(`/admin/expenses/${id}/void`, {
-      body: JSON.stringify({ reason: 'Dibatalkan melalui dashboard admin.' }),
+      body: JSON.stringify({ reason: 'Anulado desde el panel de administración.' }),
       idempotencyKey: createIdempotencyKey('void-expense'),
       method: 'POST',
     })
