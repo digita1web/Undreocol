@@ -26,7 +26,8 @@
   .header-table td { border: 0; padding: 0; vertical-align: middle; }
   .logo-cell { width: 20mm; }
   .logo-cell img { width: 17mm; height: 17mm; }
-  .brand-name { font-size: 15pt; font-weight: bold; letter-spacing: 6px; }
+  .brand-name { font-size: 13pt; font-weight: bold; letter-spacing: 2px; }
+  .receipt-no-cell { width: 34mm; text-align: right; font-size: 8pt; font-weight: bold; }
   .brand-sub { font-size: 6.5pt; font-weight: bold; line-height: 1.25; }
 
   .content-table { width: 100%; border-collapse: collapse; }
@@ -93,7 +94,7 @@
   <div class="page @if (!$loop->last) page-break @endif">
     @for ($slot = 0; $slot < 3; $slot++)
       <div class="slot-wrap">
-        @include('receipts._slot', ['receipt' => $pageReceipts[$slot] ?? null, 'dueDay' => $dueDay, 'lateFee' => $lateFee, 'logoBase64' => $logoBase64])
+        @include('receipts._slot', ['receipt' => $pageReceipts[$slot] ?? null, 'dueDay' => $dueDay, 'lateFee' => $lateFee, 'logoBase64' => $logoBase64, 'currentLayout' => $currentLayout])
       </div>
     @endfor
   </div>

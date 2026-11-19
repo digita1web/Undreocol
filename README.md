@@ -1,168 +1,58 @@
-# 💧 PAMSIMAS — Digital Rural Water Utility & Smart Metering Platform
+# Undrecol
 
-[![Pamsimas CI](https://github.com/luminariadev/pamsimas/actions/workflows/ci.yml/badge.svg)](https://github.com/luminariadev/pamsimas/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?logo=laravel&logoColor=white)](https://laravel.com/)
-[![React](https://img.shields.io/badge/React-19.x-61DAFB?logo=react&logoColor=white)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![PWA](https://img.shields.io/badge/PWA-Offline_First-5A0FC8?logo=pwa&logoColor=white)](https://web.dev/progressive-web-apps/)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
+Sistema de código abierto para **acueductos comunitarios**: suscriptores, lectura de medidores, recibos, cobro, caja y reportes.
 
-**PAMSIMAS Tanjungsari** adalah sistem informasi utilitas air perdesaan terintegrasi yang mendigitalkan pencatatan meteran air warga secara *offline-first* (PWA), kalkulasi tarif air bertingkat otomatis, pencetakan kwitansi digital (PDF), rekonsiliasi kas setoran petugas lapangan, serta portal transparansi publik berbasis WebSocket realtime.
+Creado por **Mateo Castro**. Está basado en [PAMSIMAS](https://github.com/luminariadev/pamsimas) de luminariadev, publicado con licencia MIT; ver [LICENSE](LICENSE) y [docs/legacy/README-PAMSIMAS.md](docs/legacy/README-PAMSIMAS.md).
 
----
+## Cómo funciona
 
-## 🏛️ Arsitektur Sistem
+- **Una instalación por acueducto.** Cada acueducto usa su propio equipo y su propia base SQLite, y desde **Ajustes** configura su nombre, su tarifa y el formato del recibo.
+- **Tarifa:** `total = consumo (m³) × valor del m³ + cargo fijo`. El cargo fijo tiene nombre editable; por defecto es *Mantenimiento alcantarillado* de $ 5.000. Hay un recargo por mora fijo y configurable. No maneja estratos ni subsidios.
+- **Recibo:** PDF A4 con 3 recibos por hoja. El nombre, NIT, ciudad, título, notas y firma se editan en Ajustes. Cada recibo impreso guarda el formato con el que se imprimió.
 
-```mermaid
-graph TD
-    subgraph Field ["Petugas Lapangan (PWA Mobile)"]
-        PWA["Offline-First React PWA"]
-        ServiceWorker["Service Worker / Cache Storage"]
-        MeterInput["Input Angka Meter & Foto Bukti"]
-        PWA --> ServiceWorker
-        PWA --> MeterInput
-    end
+## Estado actual (honesto)
 
-    subgraph Backend ["Backend API Layer (Laravel 12 + Reverb)"]
-        API["REST API Controller (Sanctum Auth)"]
-        TariffEngine["Automated Water Tariff Calculator"]
-        PDFGen["PDF Receipt Generator (DomPDF)"]
-        Reverb["Laravel Reverb Real-Time WebSocket"]
-    end
+| Funcionalidad | Estado |
+|---|---|
+| Recibo editable en español y COP | ✅ |
+| Lectura de medidor sin conexión | ❌ pendiente (la PWA solo guarda archivos estáticos) |
+| Foto / escaneo (OCR) del medidor analógico | ❌ pendiente |
+| Medidores digitales | ❌ más adelante |
+| Traducción completa al español | 🟡 en progreso (quedan textos en indonesio) |
+| Pagos QRIS (Indonesia) | 🟡 por retirar |
 
-    subgraph Data ["Penyimpanan Data"]
-        DB[("MySQL 8.4")]
-    end
+## Requisitos
 
-    subgraph PublicPortal ["Portal Transparansi Publik & Admin"]
-        AdminDesk["Admin Operations & Cash Verification"]
-        TransparencyView["Public Transparency Dashboard"]
-    end
+- PHP 8.4 con `pdo_sqlite`, Composer
+- Node.js 22+
 
-    MeterInput -->|Sinkronisasi Online| API
-    API --> TariffEngine
-    TariffEngine --> DB
-    API --> PDFGen
-    API --> Reverb
-    Reverb -->|Live Broadcast Tagihan & Setoran| AdminDesk
-    DB --> TransparencyView
-```
-
----
-
-## 🌟 Fitur Utama
-
-1. **PWA Offline-First untuk Petugas Lapangan**
-   - Petugas dapat mencatat angka meter air dan mengambil foto meteran di lokasi dusun tanpa koneksi internet. Data disimpan secara lokal di browser dan otomatis tersinkronisasi saat perangkat terhubung kembali ke jaringan.
-
-2. **Automated Tiered Water Tariff Engine**
-   - Penghitungan pemakaian air kubikasi otomatis berdasarkan selisih meteran bulan lalu dan bulan ini dengan struktur tarif bertingkat desa (beban tetap + tarif per $m^3$).
-
-3. **Verifikasi Setoran & Rekonsiliasi Kas**
-   - Petugas menyerahkan setoran hasil tagihan yang diverifikasi oleh Admin. Sistem memblokir periode pembukuan yang telah diselesaikan untuk integritas laporan keuangan desa.
-
-4. **Kwitansi Digital & Ekspor Laporan PDF**
-   - Penerbitan kwitansi pembayaran instan berformat PDF dengan layout rapi untuk dibagikan kepada pelanggan melalui WhatsApp atau dicetak via thermal printer.
-
----
-
-## 📁 Struktur Repositori
-
-```text
-pamsimas/
-├── .github/
-│   └── workflows/
-│       └── ci.yml               # GitHub Actions CI automated pipeline
-├── be/                          # Backend API: Laravel 12 + Sanctum + Laravel Reverb
-│   ├── app/                     # Controller, Model, Middleware, Event Broadcast
-│   ├── database/                # Skema migrasi & seeder master pelanggan
-│   └── routes/                  # Definisi rute API & channel broadcast
-├── fe/                          # Frontend App: React 19 + TypeScript + Vite + PWA
-│   ├── src/                     # Komponen modul Publik, Petugas Lapangan, dan Admin
-│   ├── public/                  # Aset statis & manifest PWA
-│   └── vite.config.ts           # Konfigurasi Vite & PWA Service Worker
-├── docs/                        # Dokumentasi spesifikasi bisnis & arsitektur
-├── docker-compose.yml           # Orkestras MySQL 8.4, Laravel API, dan Reverb
-├── LICENSE                      # Lisensi MIT
-└── README.md                    # Dokumentasi utama proyek
-```
-
----
-
-## 🚀 Panduan Menjalankan Sistem
-
-### Opsi 1: Menggunakan Docker Compose (Direkomendasikan)
-
-Prasyarat: Terinstal Docker dan Docker Compose.
+## Puesta en marcha (red local, SQLite)
 
 ```bash
-# 1. Clone repository
-git clone https://github.com/luminariadev/pamsimas.git
-cd pamsimas
-
-# 2. Jalankan seluruh layanan
-docker compose up -d --build
-
-# Layanan aktif:
-# - Backend API: http://localhost:8000
-# - Frontend Web: http://localhost:5173
-# - Reverb WebSocket: http://localhost:8080
-# - Database MySQL: localhost:3306
-```
-
----
-
-### Opsi 2: Menjalankan di Lingkungan Lokal
-
-#### 1. Persiapan Backend (Laravel)
-```bash
+# Backend
 cd be
-composer install
-cp .env.example .env
+cp .env.example .env          # DB_CONNECTION=sqlite
 php artisan key:generate
-# Sesuaikan parameter DB_DATABASE, DB_USERNAME, DB_PASSWORD di .env
+touch database/database.sqlite
 php artisan migrate --seed
-php artisan serve
+php artisan serve --host=0.0.0.0 --port=8000
+
+# Frontend (otra terminal)
+cd fe
+cp .env.example .env          # VITE_USE_MOCK_API=false
+npm ci
+npm run dev -- --host
 ```
 
-#### 2. Persiapan Frontend (React + Vite)
+> ⚠️ Los seeders crean usuarios de prueba con contraseñas conocidas. Cámbielas antes de usar el sistema con datos reales.
+
+## Pruebas
+
 ```bash
-cd ../fe
-npm install
-npm run dev
+cd be && php artisan test
+cd fe && npm run build && npm run lint
 ```
 
-Frontend aktif di `http://127.0.0.1:5173`. Secara default `VITE_USE_MOCK_API=true` sehingga dapat langsung dicoba tanpa harus menyalakan database.
+## Licencia
 
----
-
-## 🔑 Kredensial Pengujian Bawaan
-
-| Role | Username / Nomor HP | Password | Akses Portal |
-| :--- | :--- | :--- | :--- |
-| **Admin Pengelola** | `admin` | `password` | Dashboard Admin & Verifikasi |
-| **Petugas Lapangan**| `petugas1` | `password` | Input Meter PWA |
-
----
-
-## 🧪 Pipeline CI/CD
-
-Repository ini dipantau secara otomatis oleh **GitHub Actions** (`.github/workflows/ci.yml`):
-- Verifikasi kompilasi TypeScript dan bundling PWA frontend via Vite.
-- Validasi sintaks seluruh file PHP backend Laravel.
-- Validasi sintaks konfigurasi `docker-compose.yml`.
-
----
-
-## 📄 Lisensi
-
-Didistribusikan di bawah lisensi **MIT**. Silakan tinjau file [`LICENSE`](LICENSE) untuk informasi lebih lanjut.
-
----
-
-## 👤 Pembuat
-
-**luminariadev**  
-- GitHub: [@luminariadev](https://github.com/luminariadev)  
-- Email: rizkianuari83@gmail.com
+MIT. Se conservan los avisos de copyright del proyecto original.

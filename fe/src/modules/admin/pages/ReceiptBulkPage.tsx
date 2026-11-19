@@ -3,7 +3,7 @@ import { Icon } from '../../../components/Icon'
 import { PageHeader } from '../../../components/PageHeader'
 import { appEnvironment } from '../../../app/config/environment'
 import { receiptRepository, type Receipt } from '../../../app/services/receiptRepository'
-import { getSystemSettings } from '../services/adminApi'
+import { DEFAULT_RECEIPT_LAYOUT, formatReceiptMoney, getSystemSettings, renderReceiptNote, type ReceiptLayout } from '../services/adminApi'
 import type { SetPage } from '../../../types'
 import pamsimasLogo from '../../../assets/logo-pamsimas.png'
 
@@ -39,15 +39,17 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
   const [isPrinting, setIsPrinting] = useState(false)
   const [dueDay, setDueDay] = useState(25)
   const [lateFee, setLateFee] = useState(2000)
-  const [signatoryName, setSignatoryName] = useState('ADE SOPIAN')
-  const [signatoryTitle, setSignatoryTitle] = useState('Ketua KPSPAMS TIRTA SARI')
+  const [signatoryName, setSignatoryName] = useState('')
+  const [signatoryTitle, setSignatoryTitle] = useState('')
+  const [layout, setLayout] = useState<ReceiptLayout>(DEFAULT_RECEIPT_LAYOUT)
 
   useEffect(() => {
     void getSystemSettings().then((settings) => {
       setDueDay(Number(settings.dueDate) || 25)
       setLateFee(Number(settings.lateFee) || 2000)
-      setSignatoryName(settings.signatoryName || 'ADE SOPIAN')
-      setSignatoryTitle(settings.signatoryTitle || 'Ketua KPSPAMS TIRTA SARI')
+      setSignatoryName(settings.signatoryName)
+      setSignatoryTitle(settings.signatoryTitle)
+      setLayout(settings.receiptLayout)
     }).catch(() => undefined)
   }, [])
 
@@ -157,6 +159,7 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
                       dueDay={dueDay}
                       key={receipt.invoice}
                       lateFee={lateFee}
+                      layout={layout}
                       month={receipt.month}
                       previousMeter={receipt.previousMeter}
                       signatoryName={signatoryName}
@@ -186,6 +189,7 @@ function ReceiptSlip({
   customerName,
   dueDay,
   lateFee,
+  layout,
   month,
   previousMeter,
   signatoryName,
@@ -200,6 +204,7 @@ function ReceiptSlip({
   customerName: string
   dueDay: number
   lateFee: number
+  layout: ReceiptLayout
   month: string
   previousMeter: number
   signatoryName: string
@@ -211,23 +216,21 @@ function ReceiptSlip({
   return (
     <article className="receipt-slip">
       <header className="receipt-slip__header">
-        <img alt="Logo KPSPAMS Tirta Sari" className="receipt-slip__logo" src={pamsimasLogo} />
+        <img alt={`Logo ${layout.orgName}`} className="receipt-slip__logo" src={pamsimasLogo} />
         <div className="receipt-slip__brand-copy">
-          <strong>TIRTA SARI</strong>
-          <span>KELOMPOK PENGELOLA SARANA PENYEDIA AIR MINUM (KPSPAMS)</span>
-          <span>DESA TANJUNGSARI, KECAMATAN SUKALUYU</span>
+          <strong>{layout.orgName}</strong>
+          {layout.orgLine1 && <span>{layout.orgLine1}</span>}
+          {layout.orgLine2 && <span>{layout.orgLine2}</span>}
         </div>
       </header>
 
       <div className="receipt-slip__content">
         <section className="receipt-slip__main">
-          <div className="receipt-slip__title">TAGIHAN REKENING AIR MINUM</div>
+          <div className="receipt-slip__title">{layout.title}</div>
 
           <table className="receipt-slip__table">
-            {/* Mirrors docs/template/KWITANSI PAM SIMAS versi excel.xlsx's own
-                column widths (and be/resources/views/receipts/_slot.blade.php,
-                the server PDF template) rather than an independent guess, so
-                this preview and the printed PDF stay proportioned alike. */}
+            {/* Same proportions as be/resources/views/receipts/_slot.blade.php,
+                the server PDF template, so preview and print look alike. */}
             <colgroup>
               <col style={{ width: '13%' }} />
               <col style={{ width: '26%' }} />
@@ -238,48 +241,48 @@ function ReceiptSlip({
             </colgroup>
             <tbody>
               <tr>
-                <th colSpan={2}>Data Pelanggan</th>
-                <th colSpan={4}>Tagihan</th>
+                <th colSpan={2}>Datos del suscriptor</th>
+                <th colSpan={4}>Cobro — {month}</th>
               </tr>
               <tr>
-                <td className="cell-label">Nama Pengguna :</td>
+                <td className="cell-label">Nombre :</td>
                 <td className="cell-value">{customerName}</td>
-                <td className="cell-label">Meter Awal :</td>
-                <td className="cell-label">Meter Akhir :</td>
-                <td className="cell-label">Total Akhir Meter :</td>
-                <td className="cell-label">Biaya Admin :</td>
+                <td className="cell-label">Lectura anterior :</td>
+                <td className="cell-label">Lectura actual :</td>
+                <td className="cell-label">Consumo :</td>
+                <td className="cell-label">{layout.fixedFeeLabel} :</td>
               </tr>
               <tr>
-                <td className="cell-label cell-label--tall" rowSpan={2}>Alamat Pengguna :</td>
+                <td className="cell-label cell-label--tall" rowSpan={2}>Dirección :</td>
                 <td className="cell-value cell-value--tall" rowSpan={2}>{address}</td>
-                <td className="cell-value">{previousMeter} m3</td>
-                <td className="cell-value">{currentMeter} m3</td>
-                <td className="cell-value">{usage} m3</td>
-                <td className="cell-value">{formatMoney(adminFee)}</td>
+                <td className="cell-value">{previousMeter} m³</td>
+                <td className="cell-value">{currentMeter} m³</td>
+                <td className="cell-value">{usage} m³</td>
+                <td className="cell-value">{formatReceiptMoney(adminFee, layout)}</td>
               </tr>
               <tr>
                 <td className="cell-total" colSpan={3}>
-                  <strong>Jumlah Tagihan :</strong>
-                  <span>({usage} m3 x {formatMoney(waterRate)})</span>
+                  <strong>Total a pagar :</strong>
+                  <span>(agua {usage} m³ x {formatReceiptMoney(waterRate, layout)} + {layout.fixedFeeLabel.toLowerCase()})</span>
                 </td>
-                <td className="cell-total-value">{formatMoney(totalAmount)}</td>
+                <td className="cell-total-value">{formatReceiptMoney(totalAmount, layout)}</td>
               </tr>
             </tbody>
           </table>
 
-          <ol className="receipt-slip__notes">
-            <li>Dengan mengajukan keberatan tidak berarti bahwa kewajiban membayar jumlah tagihan tersebut dapat ditangguhkan.</li>
-            <li>Apabila pembayaran lebih dari tanggal {dueDay} maka dikenakan <strong>denda administrasi</strong> {formatMoney(lateFee)},-</li>
-            <li>Pelanggan yang <strong>menunggak</strong> selama dua bulan (2 Bulan) akan diputus sementara sampai dilakukan pembayaran.</li>
-          </ol>
+          {layout.notes.length > 0 && (
+            <ol className="receipt-slip__notes">
+              {layout.notes.map((note, index) => <li key={index}>{renderReceiptNote(note, dueDay, lateFee, layout)}</li>)}
+            </ol>
+          )}
         </section>
 
         <aside className="receipt-slip__side">
           <div className="receipt-slip__stamp-box">
-            <span>Bukti Cap</span>
+            <span>{layout.stampLabel}</span>
           </div>
           <div className="receipt-slip__sign-block">
-            <div className="receipt-slip__sign-date">Tanjungsari, {month}</div>
+            <div className="receipt-slip__sign-date">{layout.city ? `${layout.city}, ` : ''}{month}</div>
             <div className="receipt-slip__sign-title">{signatoryTitle}</div>
             <div className="receipt-slip__sign-name">{signatoryName}</div>
           </div>
@@ -287,10 +290,6 @@ function ReceiptSlip({
       </div>
     </article>
   )
-}
-
-function formatMoney(value: number) {
-  return `Rp${value.toLocaleString('id-ID')}`
 }
 
 function readPrintReceipts() {

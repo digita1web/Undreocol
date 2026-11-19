@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Setting;
+
+/**
+ * Editable layout of the printed receipt (recibo/factura). Every installation
+ * of Undrecol belongs to a different community aqueduct, so nothing on the
+ * receipt — organisation name, NIT, city, notes, fee labels — may be
+ * hard-coded. Admins edit it from Ajustes (Setting key "receipt_layout"); this
+ * class merges what is stored with sane defaults so a fresh install, or an
+ * older receipt snapshot that predates a field, still renders.
+ *
+ * Notes support two placeholders, replaced at render time:
+ *   {dia_vencimiento} -> billing_period.due_day
+ *   {recargo}         -> formatted late_fee
+ */
+class ReceiptLayout
+{
+    public const SETTING_KEY = 'receipt_layout';
+
+    public const MAX_NOTES = 5;
+
+    public static function defaults(): array
+    {
+        return [
+            'org_name' => 'ACUEDUCTO COMUNITARIO',
+            'org_line1' => 'Asociación de usuarios del acueducto',
+            'org_line2' => 'NIT: 000.000.000-0',
+            'city' => 'Municipio',
+            'title' => 'Factura de servicio de acueducto',
+            'fixed_fee_label' => 'Mantenimiento alcantarillado',
+            'stamp_label' => 'Sello',
+            'currency_symbol' => '$',
+            'notes' => [
+                'Presentar un reclamo no suspende la obligación de pagar esta factura.',
+                'Después del día {dia_vencimiento} de cada mes se cobra un recargo por mora de {recargo}.',
+                'Con dos (2) meses de atraso el servicio se suspende hasta ponerse al día.',
+            ],
+        ];
+    }
+
+    /** Current layout from Settings merged over the defaults. */
+    public static function current(): array
+    {
+        $stored = Setting::query()->where('key', self::SETTING_KEY)->value('value');
+
+        return self::merge(is_array($stored) ? $stored : []);
+    }
+
+    /** Merge a (possibly partial, possibly old) layout over the defaults. */
+    public static function merge(array $layout): array
+    {
+        $defaults = self::defaults();
+        $merged = array_merge($defaults, array_intersect_key($layout, $defaults));
+        $merged['notes'] = array_values(array_filter(
+            array_map(fn ($note) => trim((string) $note), (array) $merged['notes']),
+            fn (string $note) => $note !== '',
+        ));
+
+        return $merged;
+    }
+
+    public static function money(int|float $value, array $layout): string
+    {
+        return trim(($layout['currency_symbol'] ?? '$').' '.number_format((float) $value, 0, ',', '.'));
+    }
+
+    public static function renderNote(string $note, int $dueDay, int|float $lateFee, array $layout): string
+    {
+        return strtr($note, [
+            '{dia_vencimiento}' => (string) $dueDay,
+            '{recargo}' => self::money($lateFee, $layout),
+        ]);
+    }
+
+    /** Validation rules for the "settings.receipt_layout" payload. */
+    public static function rules(string $prefix = 'settings.receipt_layout'): array
+    {
+        return [
+            $prefix => ['sometimes', 'array'],
+            "{$prefix}.org_name" => ['required_with:'.$prefix, 'string', 'max:120'],
+            "{$prefix}.org_line1" => ['nullable', 'string', 'max:160'],
+            "{$prefix}.org_line2" => ['nullable', 'string', 'max:160'],
+            "{$prefix}.city" => ['nullable', 'string', 'max:80'],
+            "{$prefix}.title" => ['required_with:'.$prefix, 'string', 'max:120'],
+            "{$prefix}.fixed_fee_label" => ['required_with:'.$prefix, 'string', 'max:60'],
+            "{$prefix}.stamp_label" => ['nullable', 'string', 'max:40'],
+            "{$prefix}.currency_symbol" => ['nullable', 'string', 'max:5'],
+            "{$prefix}.notes" => ['nullable', 'array', 'max:'.self::MAX_NOTES],
+            "{$prefix}.notes.*" => ['nullable', 'string', 'max:300'],
+        ];
+    }
+}

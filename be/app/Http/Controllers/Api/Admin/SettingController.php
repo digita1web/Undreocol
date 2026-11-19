@@ -8,6 +8,7 @@ use App\Models\Faq;
 use App\Models\Setting;
 use App\Models\Tariff;
 use App\Services\AuditLogger;
+use App\Support\ReceiptLayout;
 use App\Support\RealtimeNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,10 @@ class SettingController extends Controller
             'data' => [
                 'faqs' => Faq::orderBy('sort_order')->get(),
                 'active_tariff' => Tariff::query()->where('is_active', true)->latest('effective_from')->first(),
-                'settings' => Setting::all()->pluck('value', 'key'),
+                'settings' => [
+                    ...Setting::all()->pluck('value', 'key')->all(),
+                    ReceiptLayout::SETTING_KEY => ReceiptLayout::current(),
+                ],
                 'templates' => DocumentTemplate::latest()->get(),
             ],
         ]);
@@ -42,7 +46,12 @@ class SettingController extends Controller
             'settings.receipt_signatory' => ['required', 'array'],
             'settings.receipt_signatory.name' => ['required', 'string', 'max:120'],
             'settings.receipt_signatory.title' => ['required', 'string', 'max:120'],
+            ...ReceiptLayout::rules(),
         ]);
+
+        if (isset($validated['settings']['receipt_layout'])) {
+            $validated['settings']['receipt_layout'] = ReceiptLayout::merge($validated['settings']['receipt_layout']);
+        }
 
         DB::transaction(function () use ($request, $validated) {
             foreach ($validated['settings'] as $key => $value) {

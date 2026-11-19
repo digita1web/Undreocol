@@ -104,12 +104,94 @@ export type PublicSummary = {
   servedAreas: string[]
 }
 
+/** Editable printed-receipt layout. Mirrors be/app/Support/ReceiptLayout.php. */
+export type ReceiptLayout = {
+  city: string
+  currencySymbol: string
+  fixedFeeLabel: string
+  notes: string[]
+  orgLine1: string
+  orgLine2: string
+  orgName: string
+  stampLabel: string
+  title: string
+}
+
+export const RECEIPT_LAYOUT_MAX_NOTES = 5
+
+export const DEFAULT_RECEIPT_LAYOUT: ReceiptLayout = {
+  city: 'Municipio',
+  currencySymbol: '$',
+  fixedFeeLabel: 'Mantenimiento alcantarillado',
+  notes: [
+    'Presentar un reclamo no suspende la obligación de pagar esta factura.',
+    'Después del día {dia_vencimiento} de cada mes se cobra un recargo por mora de {recargo}.',
+    'Con dos (2) meses de atraso el servicio se suspende hasta ponerse al día.',
+  ],
+  orgLine1: 'Asociación de usuarios del acueducto',
+  orgLine2: 'NIT: 000.000.000-0',
+  orgName: 'ACUEDUCTO COMUNITARIO',
+  stampLabel: 'Sello',
+  title: 'Factura de servicio de acueducto',
+}
+
+type ReceiptLayoutPayload = {
+  city?: string | null
+  currency_symbol?: string | null
+  fixed_fee_label?: string
+  notes?: string[] | null
+  org_line1?: string | null
+  org_line2?: string | null
+  org_name?: string
+  stamp_label?: string | null
+  title?: string
+}
+
+function mapReceiptLayout(payload: ReceiptLayoutPayload | undefined): ReceiptLayout {
+  const d = DEFAULT_RECEIPT_LAYOUT
+  return {
+    city: payload?.city ?? d.city,
+    currencySymbol: payload?.currency_symbol ?? d.currencySymbol,
+    fixedFeeLabel: payload?.fixed_fee_label ?? d.fixedFeeLabel,
+    notes: Array.isArray(payload?.notes) ? payload.notes : d.notes,
+    orgLine1: payload?.org_line1 ?? d.orgLine1,
+    orgLine2: payload?.org_line2 ?? d.orgLine2,
+    orgName: payload?.org_name ?? d.orgName,
+    stampLabel: payload?.stamp_label ?? d.stampLabel,
+    title: payload?.title ?? d.title,
+  }
+}
+
+function toReceiptLayoutPayload(layout: ReceiptLayout): ReceiptLayoutPayload {
+  return {
+    city: layout.city,
+    currency_symbol: layout.currencySymbol,
+    fixed_fee_label: layout.fixedFeeLabel,
+    notes: layout.notes.map((note) => note.trim()).filter(Boolean).slice(0, RECEIPT_LAYOUT_MAX_NOTES),
+    org_line1: layout.orgLine1,
+    org_line2: layout.orgLine2,
+    org_name: layout.orgName,
+    stamp_label: layout.stampLabel,
+    title: layout.title,
+  }
+}
+
+/** Same rules as ReceiptLayout::money()/renderNote() on the backend. */
+export function formatReceiptMoney(value: number, layout: ReceiptLayout) {
+  return `${layout.currencySymbol} ${Math.round(value).toLocaleString('es-CO')}`.trim()
+}
+
+export function renderReceiptNote(note: string, dueDay: number, lateFee: number, layout: ReceiptLayout) {
+  return note.replaceAll('{dia_vencimiento}', String(dueDay)).replaceAll('{recargo}', formatReceiptMoney(lateFee, layout))
+}
+
 export type SystemSettings = {
   activeMonth: string
   activeYear: string
   adminFee: string
   dueDate: string
   lateFee: string
+  receiptLayout: ReceiptLayout
   signatoryName: string
   signatoryTitle: string
   waterRate: string
@@ -683,8 +765,9 @@ export async function getSystemSettings(signal?: AbortSignal): Promise<SystemSet
     adminFee: String(tariff.admin_fee ?? baseTariff.admin_fee ?? 5000),
     dueDate: String(billing.due_day ?? 25),
     lateFee: String(settings.late_fee ?? 2000),
-    signatoryName: signatory.name ?? 'ADE SOPIAN',
-    signatoryTitle: signatory.title ?? 'Ketua KPSPAMS TIRTA SARI',
+    receiptLayout: mapReceiptLayout(settings.receipt_layout as ReceiptLayoutPayload | undefined),
+    signatoryName: signatory.name ?? '',
+    signatoryTitle: signatory.title ?? '',
     waterRate: String(tariff.water_rate_per_m3 ?? baseTariff.water_rate_per_m3 ?? 3000),
   }
 }
@@ -702,6 +785,7 @@ export async function saveSystemSettings(settings: SystemSettings): Promise<Syst
         base_tariff: { admin_fee: Number(settings.adminFee), water_rate_per_m3: Number(settings.waterRate) },
         billing_period: { due_day: Number(settings.dueDate), month: month > 0 ? month : 1, year: Number(settings.activeYear) },
         late_fee: Number(settings.lateFee),
+        receipt_layout: toReceiptLayoutPayload(settings.receiptLayout),
         receipt_signatory: { name: settings.signatoryName, title: settings.signatoryTitle },
       },
     }),
@@ -972,8 +1056,9 @@ function getDefaultSystemSettings(): SystemSettings {
     adminFee: '5000',
     dueDate: '25',
     lateFee: '2000',
-    signatoryName: 'ADE SOPIAN',
-    signatoryTitle: 'Ketua KPSPAMS TIRTA SARI',
+    receiptLayout: DEFAULT_RECEIPT_LAYOUT,
+    signatoryName: 'Nombre del representante',
+    signatoryTitle: 'Presidente de la junta',
     waterRate: '3000',
   }
 }

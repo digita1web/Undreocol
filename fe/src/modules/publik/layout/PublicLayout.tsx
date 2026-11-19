@@ -34,7 +34,7 @@ export function PublicLayout({ children, setPage }: { children: ReactNode; page:
         <div className="public-header-inner">
           <button className="public-brand" onClick={() => goToSection('home')} type="button">
             <span className="public-brand-mark"><Icon name="drop" /></span>
-            <span>PAMSIMAS</span>
+            <span>Undrecol</span>
           </button>
 
           <nav className="public-nav-spa" aria-label="Navigasi publik">
@@ -79,8 +79,8 @@ export function PublicLayout({ children, setPage }: { children: ReactNode; page:
 
       <footer className="public-footer-spa">
         <div>
-          <strong>PAMSIMAS Tanjungsari</strong>
-          <p>Sistem informasi layanan air bersih, peta jaringan, transparansi iuran, dan panduan warga Desa Tanjungsari.</p>
+          <strong>Undrecol</strong>
+          <p>Información del servicio de agua, red de acueducto, transparencia de cobros y guía para los usuarios.</p>
         </div>
         <div>
           <span>Kontak Layanan</span>

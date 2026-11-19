@@ -24,9 +24,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'pwa-icon-192.png', 'pwa-icon-512.png', 'pwa-maskable-512.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'PAMSIMAS Tanjungsari',
-        short_name: 'PAMSIMAS',
-        description: 'Sistem digital layanan air bersih PAMSIMAS Desa Tanjungsari',
+        name: 'Undrecol',
+        short_name: 'Undrecol',
+        description: 'Sistema para acueductos comunitarios',
         theme_color: '#0070a8',
         background_color: '#f4fbfd',
         display: 'standalone',

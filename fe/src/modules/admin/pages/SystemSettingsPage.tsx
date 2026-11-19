@@ -2,23 +2,31 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { Icon } from '../../../components/Icon'
 import { PageHeader } from '../../../components/PageHeader'
 import {
+  DEFAULT_RECEIPT_LAYOUT,
   getSystemSettings,
+  RECEIPT_LAYOUT_MAX_NOTES,
+  renderReceiptNote,
   saveSystemSettings,
+  type ReceiptLayout,
   type SystemSettings,
 } from '../services/adminApi'
 
-const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+// Values must stay the ones adminApi maps to a month number (indexOf); only
+// the visible labels are Spanish.
+const MONTH_VALUES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+const MONTH_LABELS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
 function getDefaultSystemSettings(): SystemSettings {
   const today = new Date()
   return {
-    activeMonth: MONTH_NAMES[today.getMonth()] ?? 'Januari',
+    activeMonth: MONTH_VALUES[today.getMonth()] ?? 'Januari',
     activeYear: String(today.getFullYear()),
     adminFee: '5000',
     dueDate: '25',
     lateFee: '2000',
-    signatoryName: 'ADE SOPIAN',
-    signatoryTitle: 'Ketua KPSPAMS TIRTA SARI',
+    receiptLayout: DEFAULT_RECEIPT_LAYOUT,
+    signatoryName: '',
+    signatoryTitle: '',
     waterRate: '3000',
   }
 }
@@ -37,12 +45,13 @@ export function SystemSettingsPage({ notify }: { notify: (message: string) => vo
   const [isSaving, setIsSaving] = useState(false)
   const notifySettings = useEffectEvent(notify)
   const yearOptions = buildYearOptions(settings.activeYear)
+  const layout = settings.receiptLayout
 
   useEffect(() => {
     const controller = new AbortController()
     void getSystemSettings(controller.signal).then(setSettings).catch((error) => {
       if (error instanceof DOMException && error.name === 'AbortError') return
-      notifySettings(error instanceof Error ? error.message : 'Pengaturan gagal dimuat.')
+      notifySettings(error instanceof Error ? error.message : 'No se pudieron cargar los ajustes.')
     })
     return () => controller.abort()
   }, [])
@@ -51,42 +60,83 @@ export function SystemSettingsPage({ notify }: { notify: (message: string) => vo
     setIsSaving(true)
     try {
       setSettings(await saveSystemSettings(settings))
-      notify(`${section} berhasil disimpan.`)
+      notify(`${section}: guardado.`)
     } catch (error) {
-      notify(error instanceof Error ? error.message : `${section} gagal disimpan.`)
+      notify(error instanceof Error ? error.message : `${section}: no se pudo guardar.`)
     } finally {
       setIsSaving(false)
     }
   }
 
+  function setLayout(patch: Partial<ReceiptLayout>) {
+    setSettings({ ...settings, receiptLayout: { ...layout, ...patch } })
+  }
+
+  function setNote(index: number, value: string) {
+    setLayout({ notes: layout.notes.map((note, i) => (i === index ? value : note)) })
+  }
+
+  const dueDay = Number(settings.dueDate) || 0
+  const lateFee = Number(settings.lateFee) || 0
+
   return (
     <>
-      <PageHeader subtitle="Konfigurasi periode tagihan, tarif air, biaya admin, dan denda keterlambatan." title="Pengaturan Sistem" />
+      <PageHeader subtitle="Periodo de cobro, tarifa del agua, cargo fijo, recargo por mora y formato del recibo." title="Ajustes del sistema" />
       <section className="settings-grid admin-settings-grid">
         <article className="panel setting-card">
           <span className="stat-icon"><Icon name="receipt" /></span>
-          <h3>Periode Tagihan</h3>
-          <p className="setting-card-note">Default mengikuti bulan saat ini, tetapi Admin bisa memindahkan periode aktif jika siklus tagihan berubah.</p>
-          <label>Bulan Aktif<select className="input-select" onChange={(e) => setSettings({ ...settings, activeMonth: e.target.value })} value={settings.activeMonth}>{MONTH_NAMES.map((m) => <option key={m}>{m}</option>)}</select></label>
-          <label>Tahun<select className="input-select" onChange={(e) => setSettings({ ...settings, activeYear: e.target.value })} value={settings.activeYear}>{yearOptions.map((y) => <option key={y}>{y}</option>)}</select></label>
-          <label>Tanggal Jatuh Tempo<input onChange={(e) => setSettings({ ...settings, dueDate: e.target.value })} type="number" value={settings.dueDate} /></label>
-          <button className="primary small" disabled={isSaving} onClick={() => void saveSettings('Periode tagihan')}>Simpan Periode</button>
+          <h3>Periodo de cobro</h3>
+          <p className="setting-card-note">Por defecto es el mes actual; puede moverlo si cambia el ciclo de facturación.</p>
+          <label>Mes activo<select className="input-select" onChange={(e) => setSettings({ ...settings, activeMonth: e.target.value })} value={settings.activeMonth}>{MONTH_VALUES.map((m, i) => <option key={m} value={m}>{MONTH_LABELS[i]}</option>)}</select></label>
+          <label>Año<select className="input-select" onChange={(e) => setSettings({ ...settings, activeYear: e.target.value })} value={settings.activeYear}>{yearOptions.map((y) => <option key={y}>{y}</option>)}</select></label>
+          <label>Día de vencimiento<input max={31} min={1} onChange={(e) => setSettings({ ...settings, dueDate: e.target.value })} type="number" value={settings.dueDate} /></label>
+          <button className="primary small" disabled={isSaving} onClick={() => void saveSettings('Periodo de cobro')}>Guardar periodo</button>
         </article>
         <article className="panel setting-card">
           <span className="stat-icon"><Icon name="money" /></span>
-          <h3>Tarif Air & Biaya</h3>
-          <label>Tarif Air per m3<input onChange={(e) => setSettings({ ...settings, waterRate: e.target.value })} type="number" value={settings.waterRate} /></label>
-          <label>Biaya Beban/Admin<input onChange={(e) => setSettings({ ...settings, adminFee: e.target.value })} type="number" value={settings.adminFee} /></label>
-          <label>Denda Keterlambatan<input onChange={(e) => setSettings({ ...settings, lateFee: e.target.value })} type="number" value={settings.lateFee} /></label>
-          <button className="primary small" disabled={isSaving} onClick={() => void saveSettings('Tarif air dan biaya admin')}>Simpan Tarif</button>
+          <h3>Tarifa</h3>
+          <p className="setting-card-note">Total = consumo (m³) × valor del m³ + cargo fijo. Los recibos ya generados conservan la tarifa con la que se calcularon.</p>
+          <label>Valor del m³ de agua (COP)<input min={0} onChange={(e) => setSettings({ ...settings, waterRate: e.target.value })} type="number" value={settings.waterRate} /></label>
+          <label>{layout.fixedFeeLabel || 'Cargo fijo'} (COP)<input min={0} onChange={(e) => setSettings({ ...settings, adminFee: e.target.value })} type="number" value={settings.adminFee} /></label>
+          <label>Recargo por mora (COP)<input min={0} onChange={(e) => setSettings({ ...settings, lateFee: e.target.value })} type="number" value={settings.lateFee} /></label>
+          <button className="primary small" disabled={isSaving} onClick={() => void saveSettings('Tarifa')}>Guardar tarifa</button>
         </article>
         <article className="panel setting-card">
           <span className="stat-icon"><Icon name="receipt" /></span>
-          <h3>Penandatangan Kwitansi</h3>
-          <p className="setting-card-note">Nama dan jabatan ini tampil di blok tanda tangan pada kwitansi fisik yang dicetak. Kwitansi yang sudah dicetak sebelumnya tidak ikut berubah.</p>
-          <label>Nama Penandatangan<input onChange={(e) => setSettings({ ...settings, signatoryName: e.target.value })} value={settings.signatoryName} /></label>
-          <label>Jabatan<input onChange={(e) => setSettings({ ...settings, signatoryTitle: e.target.value })} value={settings.signatoryTitle} /></label>
-          <button className="primary small" disabled={isSaving} onClick={() => void saveSettings('Penandatangan kwitansi')}>Simpan Penandatangan</button>
+          <h3>Firma del recibo</h3>
+          <p className="setting-card-note">Aparece en el bloque de firma del recibo impreso. Los recibos ya impresos no cambian.</p>
+          <label>Nombre de quien firma<input onChange={(e) => setSettings({ ...settings, signatoryName: e.target.value })} value={settings.signatoryName} /></label>
+          <label>Cargo<input onChange={(e) => setSettings({ ...settings, signatoryTitle: e.target.value })} value={settings.signatoryTitle} /></label>
+          <button className="primary small" disabled={isSaving} onClick={() => void saveSettings('Firma del recibo')}>Guardar firma</button>
+        </article>
+        <article className="panel setting-card">
+          <span className="stat-icon"><Icon name="receipt" /></span>
+          <h3>Formato del recibo</h3>
+          <p className="setting-card-note">Cada acueducto personaliza aquí su recibo. En las notas puede usar <code>{'{dia_vencimiento}'}</code> y <code>{'{recargo}'}</code>.</p>
+          <label>Nombre del acueducto<input maxLength={120} onChange={(e) => setLayout({ orgName: e.target.value })} value={layout.orgName} /></label>
+          <label>Línea 1 (tipo de organización)<input maxLength={160} onChange={(e) => setLayout({ orgLine1: e.target.value })} value={layout.orgLine1} /></label>
+          <label>Línea 2 (NIT, dirección o teléfono)<input maxLength={160} onChange={(e) => setLayout({ orgLine2: e.target.value })} value={layout.orgLine2} /></label>
+          <label>Ciudad / municipio<input maxLength={80} onChange={(e) => setLayout({ city: e.target.value })} value={layout.city} /></label>
+          <label>Título del recibo<input maxLength={120} onChange={(e) => setLayout({ title: e.target.value })} value={layout.title} /></label>
+          <label>Nombre del cargo fijo<input maxLength={60} onChange={(e) => setLayout({ fixedFeeLabel: e.target.value })} value={layout.fixedFeeLabel} /></label>
+          <label>Texto del recuadro de sello<input maxLength={40} onChange={(e) => setLayout({ stampLabel: e.target.value })} value={layout.stampLabel} /></label>
+          <label>Símbolo de moneda<input maxLength={5} onChange={(e) => setLayout({ currencySymbol: e.target.value })} value={layout.currencySymbol} /></label>
+          {layout.notes.map((note, index) => (
+            <label key={index}>
+              Nota {index + 1}
+              <textarea maxLength={300} onChange={(e) => setNote(index, e.target.value)} rows={2} value={note} />
+              <button className="ghost small" onClick={() => setLayout({ notes: layout.notes.filter((_, i) => i !== index) })} type="button">Quitar nota</button>
+            </label>
+          ))}
+          {layout.notes.length < RECEIPT_LAYOUT_MAX_NOTES && (
+            <button className="ghost small" onClick={() => setLayout({ notes: [...layout.notes, ''] })} type="button">Agregar nota</button>
+          )}
+          <div className="setting-card-note" aria-label="Vista previa de las notas">
+            <strong>Vista previa:</strong>
+            <ol>{layout.notes.filter((n) => n.trim()).map((note, i) => <li key={i}>{renderReceiptNote(note, dueDay, lateFee, layout)}</li>)}</ol>
+          </div>
+          <button className="ghost small" onClick={() => setLayout(DEFAULT_RECEIPT_LAYOUT)} type="button">Restaurar formato por defecto</button>
+          <button className="primary small" disabled={isSaving} onClick={() => void saveSettings('Formato del recibo')}>Guardar formato</button>
         </article>
       </section>
     </>

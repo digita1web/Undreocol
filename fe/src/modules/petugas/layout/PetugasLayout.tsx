@@ -32,10 +32,10 @@ export function PetugasLayout({ children, page, profile, setPage }: PetugasLayou
     <div className={`app-shell petugas-shell ${isSidebarOpen ? 'sidebar-open' : ''}`}>
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark">P</div>
+          <div className="brand-mark">U</div>
           <div>
-            <strong>PAMSIMAS</strong>
-            <span>Desa Tanjungsari</span>
+            <strong>Undrecol</strong>
+            <span>Acueducto comunitario</span>
           </div>
         </div>
         <nav>

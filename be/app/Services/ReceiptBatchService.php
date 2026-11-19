@@ -8,6 +8,7 @@ use App\Models\Receipt;
 use App\Models\ReceiptBatch;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\ReceiptLayout;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -257,17 +258,18 @@ class ReceiptBatchService
     private function snapshot(Receipt $receipt): array
     {
         $receipt->loadMissing(['bill.meterReading', 'customer']);
-        // Read the signatory from Settings at print time and freeze it into
-        // this receipt's snapshot, same as every other templateData() field —
-        // if the signatory changes later, already-printed receipts must keep
-        // showing whoever signed them at the time, not the current one.
+        // Read the signatory and the editable receipt layout from Settings at
+        // print time and freeze them into this receipt's snapshot, same as
+        // every other templateData() field — if either changes later,
+        // already-printed receipts must keep showing what was printed.
         $signatory = Setting::query()->where('key', 'receipt_signatory')->value('value') ?? [];
 
         return [
             ...$this->templateData($receipt->bill, $receipt->receipt_number),
-            'signatory_name' => $signatory['name'] ?? 'ADE SOPIAN',
-            'signatory_title' => $signatory['title'] ?? 'Ketua KPSPAMS TIRTA SARI',
-            'template' => 'SATUAN KWITANSI PAMSISMAS TEMPLATE',
+            'layout' => ReceiptLayout::current(),
+            'signatory_name' => $signatory['name'] ?? 'Representante legal',
+            'signatory_title' => $signatory['title'] ?? 'Presidente de la junta',
+            'template' => 'UNDRECOL_RECIBO_V1',
         ];
     }
 
@@ -292,8 +294,8 @@ class ReceiptBatchService
 
     private function monthLabel(int $month, int $year): string
     {
-        $months = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'];
+        $months = [1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril', 5 => 'Mayo', 6 => 'Junio', 7 => 'Julio', 8 => 'Agosto', 9 => 'Septiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre'];
 
-        return ($months[$month] ?? 'Bulan').' '.$year;
+        return ($months[$month] ?? 'Mes').' '.$year;
     }
 }

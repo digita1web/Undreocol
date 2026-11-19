@@ -35,7 +35,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
             <Icon name="drop" />
           </span>
           <div>
-            <h1 className="text-lg font-black text-[#0070A8]">PAMSIMAS</h1>
+            <h1 className="text-lg font-black text-[#0070A8]">Undrecol</h1>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Tanjungsari</p>
           </div>
         </div>
@@ -58,7 +58,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               autoComplete="username"
               className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-[#0070A8]"
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="admin atau nama@pamsimas.local"
+              placeholder="admin atau nombre@acueducto.local"
               type="text"
               value={email}
             />
@@ -188,7 +188,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
               className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium text-slate-800 outline-none focus:border-[#0070A8] disabled:bg-slate-100"
               disabled={step === 'reset'}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="nama@pamsimas.local"
+              placeholder="nombre@acueducto.local"
               type="email"
               value={email}
             />

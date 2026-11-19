@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ReceiptBatch;
 use App\Models\Setting;
+use App\Support\ReceiptLayout;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 
@@ -35,6 +36,7 @@ class ReceiptPdfService
             ->all();
 
         $pdfContent = Pdf::loadView('receipts.batch-pdf', [
+            'currentLayout' => ReceiptLayout::current(),
             'dueDay' => $dueDay,
             'lateFee' => $lateFee,
             'logoBase64' => $this->logoBase64(),
