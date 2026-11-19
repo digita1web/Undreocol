@@ -8,6 +8,7 @@ use App\Models\Faq;
 use App\Models\Setting;
 use App\Models\Tariff;
 use App\Services\AuditLogger;
+use App\Support\PaymentMethods;
 use App\Support\ReceiptLayout;
 use App\Support\RealtimeNotifier;
 use Illuminate\Http\JsonResponse;
@@ -27,6 +28,7 @@ class SettingController extends Controller
                     ...Setting::all()->pluck('value', 'key')->all(),
                     ReceiptLayout::SETTING_KEY => $layout = ReceiptLayout::current(),
                 ],
+                'payment_methods' => PaymentMethods::forApi(),
                 'receipt_logo' => [
                     'data_uri' => ReceiptLayout::logoDataUri($layout['logo_path']),
                     'is_custom' => $layout['logo_path'] !== null,
@@ -52,7 +54,20 @@ class SettingController extends Controller
             'settings.receipt_signatory.name' => ['required', 'string', 'max:120'],
             'settings.receipt_signatory.title' => ['required', 'string', 'max:120'],
             ...ReceiptLayout::rules(),
+            'settings.payment_methods' => ['sometimes', 'array'],
+            'settings.payment_methods.*' => ['boolean'],
         ]);
+
+        if (isset($validated['settings']['payment_methods'])) {
+            $methods = array_map('boolval', array_intersect_key($validated['settings']['payment_methods'], PaymentMethods::CATALOG));
+            $merged = [...PaymentMethods::current(), ...$methods];
+            if (! in_array(true, $merged, true)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'settings.payment_methods' => ['Debe dejar al menos un medio de pago activo.'],
+                ]);
+            }
+            $validated['settings']['payment_methods'] = $merged;
+        }
 
         if (isset($validated['settings']['receipt_layout'])) {
             // logo_path is owned by uploadReceiptLogo(); never trust it from

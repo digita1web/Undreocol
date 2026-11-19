@@ -9,7 +9,9 @@ use App\Models\CashAccount;
 use App\Models\Customer;
 use App\Models\Expense;
 use App\Models\OfficerDeposit;
+use App\Models\Payment;
 use App\Models\Setting;
+use App\Services\OfficePaymentService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 
@@ -34,6 +36,13 @@ class DashboardController extends Controller
         $paidBills = Bill::where('period_month', $month)->where('period_year', $year)->where('payment_status', 'lunas')->count();
         $totalBills = Bill::where('period_month', $month)->where('period_year', $year)->count();
         $paidPercentage = $totalBills > 0 ? (int) round(($paidBills / $totalBills) * 100) : 0;
+        // Office payments actually received this calendar month (voided excluded).
+        $collectedThisMonth = Payment::query()
+            ->whereNotNull('registered_by')
+            ->where('status', 'verified')
+            ->whereBetween('paid_at', [now()->startOfMonth(), now()->endOfMonth()])
+            ->sum('amount');
+        $unpaidBills = Bill::query()->whereIn('payment_status', OfficePaymentService::PAYABLE_STATUSES)->count();
 
         return response()->json([
             'active_customers' => $activeCustomers,
@@ -55,6 +64,14 @@ class DashboardController extends Controller
                     'description' => $log->description,
                     'logged_at' => $log->logged_at?->toIso8601String(),
                 ]),
+            'accounts' => CashAccount::query()->orderBy('id')->get(['name', 'type', 'current_balance'])
+                ->map(fn (CashAccount $account) => [
+                    'balance' => (int) round((float) $account->current_balance),
+                    'name' => $account->name,
+                    'type' => $account->type,
+                ]),
+            'collected_this_month' => (int) round((float) $collectedThisMonth),
+            'unpaid_bills' => $unpaidBills,
             'cash_accounts' => [
                 'cash' => CashAccount::where('type', 'tunai')->value('current_balance') ?? 0,
                 'qris' => CashAccount::where('type', 'qris')->value('current_balance') ?? 0,

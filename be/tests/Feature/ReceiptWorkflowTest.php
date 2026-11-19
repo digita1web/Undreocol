@@ -8,13 +8,14 @@ use App\Models\Receipt;
 use App\Models\User;
 use Database\Seeders\PamsimasSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class ReceiptWorkflowTest extends TestCase
 {
     use RefreshDatabase;
+
+    private const REPRINT_FIRST = 'Primero imprima el recibo de esta factura (o reimprímalo si se corrigió la lectura).';
 
     public function test_meter_submission_queues_receipt_and_admin_prints_three_per_a4(): void
     {
@@ -67,12 +68,11 @@ class ReceiptWorkflowTest extends TestCase
             ->assertJsonPath('data.receipts.0.template_snapshot.signatory_name', 'ADE SOPIAN')
             ->assertJsonPath('data.receipts.0.template_snapshot.signatory_title', 'Ketua KPSPAMS TIRTA SARI');
 
-        Sanctum::actingAs($officer);
-        $this->post('/api/petugas/payments', [
-            'bill_id' => $receipt->bill_id,
-            'method' => 'tunai',
-            'proof' => UploadedFile::fake()->create('kwitansi-cap.jpg', 100, 'image/jpeg'),
-        ], ['Accept' => 'application/json'])->assertCreated();
+        // The subscriber pays at the office; the admin registers it.
+        $this->withHeader('Idempotency-Key', 'receipt-workflow-office-payment')
+            ->postJson('/api/admin/payments', ['bill_id' => $receipt->bill_id, 'method' => 'nequi', 'reference' => 'NQ-0001'])
+            ->assertCreated();
+        $this->assertSame('lunas', Bill::findOrFail($receipt->bill_id)->payment_status);
     }
 
     public function test_payment_is_rejected_until_admin_prints_the_receipt(): void
@@ -96,13 +96,11 @@ class ReceiptWorkflowTest extends TestCase
             ->where('period_year', 2026)
             ->firstOrFail();
 
-        $this->post('/api/petugas/payments', [
-            'bill_id' => $receipt->bill_id,
-            'method' => 'tunai',
-            'proof' => UploadedFile::fake()->create('kwitansi-cap.jpg', 100, 'image/jpeg'),
-        ], ['Accept' => 'application/json'])
+        Sanctum::actingAs(User::query()->where('role', 'admin')->firstOrFail());
+        $this->withHeader('Idempotency-Key', 'receipt-workflow-unprinted')
+            ->postJson('/api/admin/payments', ['bill_id' => $receipt->bill_id, 'method' => 'nequi', 'reference' => 'NQ-0002'])
             ->assertStatus(422)
-            ->assertJsonPath('message', 'No se puede registrar el pago: el administrador aún no imprime el recibo.');
+            ->assertJsonPath('message', self::REPRINT_FIRST);
     }
 
     public function test_admin_can_correct_meter_reading_after_the_receipt_is_printed(): void
@@ -165,16 +163,11 @@ class ReceiptWorkflowTest extends TestCase
         $this->assertSame('queued', $receipt->status);
         $this->assertNull($receipt->printed_at);
 
-        Sanctum::actingAs($officer);
-        $this->post('/api/petugas/payments', [
-            'bill_id' => $bill->id,
-            'method' => 'tunai',
-            'proof' => UploadedFile::fake()->create('kwitansi-cap.jpg', 100, 'image/jpeg'),
-        ], ['Accept' => 'application/json'])
+        $this->withHeader('Idempotency-Key', 'receipt-correction-pay-stale')
+            ->postJson('/api/admin/payments', ['bill_id' => $bill->id, 'method' => 'nequi', 'reference' => 'NQ-0003'])
             ->assertStatus(422)
-            ->assertJsonPath('message', 'No se puede registrar el pago: el administrador aún no imprime el recibo.');
+            ->assertJsonPath('message', self::REPRINT_FIRST);
 
-        Sanctum::actingAs($admin);
         $this->withHeader('Idempotency-Key', 'receipt-correction-reprint')
             ->postJson('/api/admin/receipts/batches', [
                 'officer_id' => $officer->id,
@@ -183,15 +176,12 @@ class ReceiptWorkflowTest extends TestCase
             ])
             ->assertCreated();
 
-        Sanctum::actingAs($officer);
-        $this->post('/api/petugas/payments', [
-            'bill_id' => $bill->id,
-            'method' => 'tunai',
-            'proof' => UploadedFile::fake()->create('kwitansi-cap.jpg', 100, 'image/jpeg'),
-        ], ['Accept' => 'application/json'])->assertCreated();
+        $this->withHeader('Idempotency-Key', 'receipt-correction-pay')
+            ->postJson('/api/admin/payments', ['bill_id' => $bill->id, 'method' => 'nequi', 'reference' => 'NQ-0003'])
+            ->assertCreated();
 
-        // The petugas's "pelanggan bayar" flow charges the corrected amount,
-        // not the amount from the original (now-invalid) printed receipt.
+        // The office charges the corrected amount, not the amount from the
+        // original (now-invalid) printed receipt.
         $this->assertEqualsWithDelta((30 * $waterRate) + $adminFee, (float) $bill->fresh()->payments()->latest()->first()->amount, 0.01);
     }
 

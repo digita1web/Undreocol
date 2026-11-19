@@ -17,6 +17,8 @@ class Payment extends Model
         'paid_at',
         'proof_path',
         'qris_proof_path',
+        'reference',
+        'registered_by',
         'rejection_reason',
         'status',
         'verified_at',
@@ -28,6 +30,12 @@ class Payment extends Model
     public function bill(): BelongsTo
     {
         return $this->belongsTo(Bill::class);
+    }
+
+    /** Admin who registered the payment at the office. */
+    public function registrar(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'registered_by');
     }
 
     public function officer(): BelongsTo

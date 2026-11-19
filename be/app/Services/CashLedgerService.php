@@ -67,6 +67,35 @@ class CashLedgerService
         ]);
     }
 
+    /**
+     * Annuls a posted credit movement (e.g. an office payment registered by
+     * mistake): the row stays in the ledger as "voided" for history, and the
+     * account balance is reduced by its amount. Reports and opening balances
+     * only count "posted" rows, so the money disappears from every total.
+     */
+    public function voidCredit(CashTransaction $transaction, User $actor): CashTransaction
+    {
+        if ($transaction->status !== 'posted') {
+            return $transaction;
+        }
+
+        if (! in_array($transaction->type, ['income', 'adjustment'], true)) {
+            throw new BusinessRuleException('Solo se pueden anular movimientos de ingreso.');
+        }
+
+        $account = CashAccount::query()->lockForUpdate()->findOrFail($transaction->cash_account_id);
+        $newBalance = round((float) $account->current_balance - (float) $transaction->amount, 2);
+
+        if ($newBalance < 0) {
+            throw new BusinessRuleException("No se puede anular: el saldo de {$account->name} quedaría negativo.");
+        }
+
+        $account->update(['current_balance' => $newBalance]);
+        $transaction->update(['status' => 'voided', 'voided_at' => now(), 'voided_by' => $actor->id]);
+
+        return $transaction->fresh();
+    }
+
     public function addIncome(array $payload, User $actor): CashTransaction
     {
         return DB::transaction(function () use ($payload, $actor) {

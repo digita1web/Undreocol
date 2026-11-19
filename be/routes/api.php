@@ -20,9 +20,8 @@ use App\Http\Controllers\Api\OtpController;
 use App\Http\Controllers\Api\Petugas\AccountController as PetugasAccountController;
 use App\Http\Controllers\Api\Petugas\CustomerController as PetugasCustomerController;
 use App\Http\Controllers\Api\Petugas\DashboardController as PetugasDashboardController;
-use App\Http\Controllers\Api\Petugas\DepositController as PetugasDepositController;
+use App\Http\Controllers\Api\Admin\OfficePaymentController;
 use App\Http\Controllers\Api\Petugas\MeterReadingController;
-use App\Http\Controllers\Api\Petugas\PaymentController;
 use App\Http\Controllers\Api\Publik\ContentController;
 use App\Http\Controllers\Api\Publik\TransparencyController;
 use Illuminate\Support\Facades\Route;
@@ -64,6 +63,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/receipts/batches/{batch}/pdf', [ReceiptController::class, 'downloadPdf']);
         Route::post('/receipts/batches/{batch}/pdf', [ReceiptController::class, 'regeneratePdf']);
         Route::get('/periods', PeriodController::class);
+        Route::get('/payments', [OfficePaymentController::class, 'index']);
+        Route::get('/payments/payable', [OfficePaymentController::class, 'payable']);
+        Route::post('/payments', [OfficePaymentController::class, 'store'])->middleware('idempotent');
+        Route::post('/payments/{payment}/void', [OfficePaymentController::class, 'void'])->middleware('idempotent');
+        Route::get('/payments/{payment}/proof', [OfficePaymentController::class, 'proof']);
         Route::get('/deposits', [DepositController::class, 'index']);
         Route::get('/deposits/stats', [DepositController::class, 'stats']);
         Route::get('/deposits/{deposit}', [DepositController::class, 'show']);
@@ -96,10 +100,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/account', [PetugasAccountController::class, 'show']);
         Route::get('/dashboard', PetugasDashboardController::class);
         Route::get('/customers', [PetugasCustomerController::class, 'index']);
-        Route::get('/deposits', [PetugasDepositController::class, 'index']);
-        Route::post('/deposits', [PetugasDepositController::class, 'store'])->middleware('idempotent');
         Route::post('/meter-readings', [MeterReadingController::class, 'store']);
-        Route::post('/payments', [PaymentController::class, 'store']);
-        Route::post('/payments/{payment}/proof', [PaymentController::class, 'updateProof']);
+        // Payments are received at the office (admin), not collected in the field.
     });
 });

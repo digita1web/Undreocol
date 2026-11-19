@@ -8,6 +8,7 @@ use App\Models\PublicMapSetting;
 use App\Models\Setting;
 use App\Models\Tariff;
 use App\Models\User;
+use App\Support\PaymentMethods;
 use App\Support\ReceiptLayout;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -52,12 +53,14 @@ class PamsimasCoreSeeder extends Seeder
             'water_rate_per_m3' => 3000,
         ]);
 
-        // Account "type" values are internal codes (tunai = cash, qris =
-        // digital); only the visible names are localised.
+        // One account per payment method (see App\Support\PaymentMethods).
+        // "type" values are internal codes; only the names are visible.
         collect([
-            ['code' => 'CAJA-EFECTIVO', 'currency' => 'COP', 'current_balance' => 0, 'name' => 'Caja efectivo', 'opening_balance' => 0, 'type' => 'tunai'],
-            ['code' => 'CAJA-DIGITAL', 'currency' => 'COP', 'current_balance' => 0, 'name' => 'Caja digital', 'opening_balance' => 0, 'type' => 'qris'],
-        ])->each(fn (array $account) => CashAccount::firstOrCreate(['type' => $account['type']], $account));
+            ['code' => 'CAJA-EFECTIVO', 'name' => 'Caja efectivo', 'type' => 'tunai'],
+            ['code' => 'CAJA-NEQUI', 'name' => 'Nequi', 'type' => 'nequi'],
+            ['code' => 'CAJA-DAVIPLATA', 'name' => 'Daviplata', 'type' => 'daviplata'],
+            ['code' => 'CAJA-BANCO', 'name' => 'Cuenta bancaria', 'type' => 'transferencia'],
+        ])->map(fn (array $account) => [...$account, 'currency' => 'COP', 'current_balance' => 0, 'opening_balance' => 0])->each(fn (array $account) => CashAccount::firstOrCreate(['type' => $account['type']], $account));
 
         OrganizationProfile::firstOrCreate(['id' => 1], [
             'address' => 'Dirección por definir',
@@ -101,6 +104,7 @@ class PamsimasCoreSeeder extends Seeder
             'late_fee' => 2000,
             'receipt_signatory' => ['name' => 'Nombre del representante', 'title' => 'Presidente de la junta'],
             ReceiptLayout::SETTING_KEY => ReceiptLayout::defaults(),
+            PaymentMethods::SETTING_KEY => PaymentMethods::defaults(),
         ];
 
         foreach ($settings as $key => $value) {

@@ -47,7 +47,8 @@ class CleanInstallSeederTest extends TestCase
 
         $this->assertSame(3500, Setting::query()->where('key', 'late_fee')->value('value'));
         $this->assertSame(1, User::query()->count());
-        $this->assertSame(2, CashAccount::query()->count());
+        // One cash account per payment method: efectivo, Nequi, Daviplata, banco.
+        $this->assertSame(4, CashAccount::query()->count());
     }
 
     public function test_main_screens_respond_on_a_clean_install_without_regions(): void
