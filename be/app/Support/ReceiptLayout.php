@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Setting;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Editable layout of the printed receipt (recibo/factura). Every installation
@@ -22,6 +23,12 @@ class ReceiptLayout
 
     public const MAX_NOTES = 5;
 
+    /** Uploaded logos live on the private "local" disk under this folder. */
+    public const LOGO_DIR = 'branding';
+
+    /** @var array<string, string> per-request cache of logo data URIs */
+    private static array $logoCache = [];
+
     public static function defaults(): array
     {
         return [
@@ -33,6 +40,9 @@ class ReceiptLayout
             'fixed_fee_label' => 'Mantenimiento alcantarillado',
             'stamp_label' => 'Sello',
             'currency_symbol' => '$',
+            // Set only by the logo upload endpoint, never from the settings
+            // form payload (see SettingController::update()).
+            'logo_path' => null,
             'notes' => [
                 'Presentar un reclamo no suspende la obligación de pagar esta factura.',
                 'Después del día {dia_vencimiento} de cada mes se cobra un recargo por mora de {recargo}.',
@@ -60,6 +70,35 @@ class ReceiptLayout
         ));
 
         return $merged;
+    }
+
+    /**
+     * Logo as a data URI, for dompdf and for the admin preview (the API uses
+     * Bearer tokens, so the browser cannot fetch a protected image by URL).
+     * Falls back to the generic Undrecol logo when no logo was uploaded, the
+     * file is gone, or the path is not inside LOGO_DIR (a tampered snapshot).
+     */
+    public static function logoDataUri(?string $path): string
+    {
+        $key = $path ?? '';
+        if (isset(self::$logoCache[$key])) {
+            return self::$logoCache[$key];
+        }
+
+        $isSafe = is_string($path)
+            && str_starts_with($path, self::LOGO_DIR.'/')
+            && ! str_contains($path, '..')
+            && Storage::disk('local')->exists($path);
+
+        if ($isSafe) {
+            $bytes = Storage::disk('local')->get($path);
+            $mime = str_ends_with(strtolower($path), '.png') ? 'image/png' : 'image/jpeg';
+        } else {
+            $bytes = file_get_contents(resource_path('images/logo-undrecol.png'));
+            $mime = 'image/png';
+        }
+
+        return self::$logoCache[$key] = 'data:'.$mime.';base64,'.base64_encode($bytes);
     }
 
     public static function money(int|float $value, array $layout): string

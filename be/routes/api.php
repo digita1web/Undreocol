@@ -82,6 +82,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/reports', [ReportController::class, 'store']);
         Route::get('/settings', [SettingController::class, 'index']);
         Route::patch('/settings', [SettingController::class, 'update']);
+        Route::post('/settings/receipt-logo', [SettingController::class, 'uploadReceiptLogo']);
+        Route::delete('/settings/receipt-logo', [SettingController::class, 'deleteReceiptLogo']);
         Route::post('/settings/faqs', [SettingController::class, 'storeFaq']);
         Route::put('/settings/faqs', [SettingController::class, 'replaceFaqs']);
         Route::get('/profile', [ProfileController::class, 'show']);

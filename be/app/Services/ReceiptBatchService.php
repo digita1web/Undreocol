@@ -205,7 +205,7 @@ class ReceiptBatchService
             return null;
         }
 
-        $receiptNumber = sprintf('KWT-%04d%02d-%06d', $bill->period_year, $bill->period_month, $customer->id);
+        $receiptNumber = sprintf('REC-%04d%02d-%06d', $bill->period_year, $bill->period_month, $customer->id);
         $receipt = Receipt::query()->firstOrNew([
             'customer_id' => $customer->id,
             'period_month' => $bill->period_month,

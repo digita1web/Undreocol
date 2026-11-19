@@ -5,7 +5,7 @@ import { appEnvironment } from '../../../app/config/environment'
 import { receiptRepository, type Receipt } from '../../../app/services/receiptRepository'
 import { DEFAULT_RECEIPT_LAYOUT, formatReceiptMoney, getSystemSettings, renderReceiptNote, type ReceiptLayout } from '../services/adminApi'
 import type { SetPage } from '../../../types'
-import pamsimasLogo from '../../../assets/logo-pamsimas.png'
+import genericLogo from '../../../assets/logo-undrecol.png'
 
 // Must match ReceiptBatchService::SLOTS_PER_PAGE on the backend — the batch's
 // page_count/slots_per_page are computed there, so a mismatch here means the
@@ -42,6 +42,7 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
   const [signatoryName, setSignatoryName] = useState('')
   const [signatoryTitle, setSignatoryTitle] = useState('')
   const [layout, setLayout] = useState<ReceiptLayout>(DEFAULT_RECEIPT_LAYOUT)
+  const [logoUrl, setLogoUrl] = useState('')
 
   useEffect(() => {
     void getSystemSettings().then((settings) => {
@@ -50,6 +51,7 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
       setSignatoryName(settings.signatoryName)
       setSignatoryTitle(settings.signatoryTitle)
       setLayout(settings.receiptLayout)
+      setLogoUrl(settings.receiptLogoUrl)
     }).catch(() => undefined)
   }, [])
 
@@ -160,6 +162,7 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
                       key={receipt.invoice}
                       lateFee={lateFee}
                       layout={layout}
+                      logoUrl={logoUrl || genericLogo}
                       month={receipt.month}
                       previousMeter={receipt.previousMeter}
                       signatoryName={signatoryName}
@@ -190,6 +193,7 @@ function ReceiptSlip({
   dueDay,
   lateFee,
   layout,
+  logoUrl,
   month,
   previousMeter,
   signatoryName,
@@ -205,6 +209,7 @@ function ReceiptSlip({
   dueDay: number
   lateFee: number
   layout: ReceiptLayout
+  logoUrl: string
   month: string
   previousMeter: number
   signatoryName: string
@@ -216,7 +221,7 @@ function ReceiptSlip({
   return (
     <article className="receipt-slip">
       <header className="receipt-slip__header">
-        <img alt={`Logo ${layout.orgName}`} className="receipt-slip__logo" src={pamsimasLogo} />
+        <img alt={`Logo ${layout.orgName}`} className="receipt-slip__logo" src={logoUrl} />
         <div className="receipt-slip__brand-copy">
           <strong>{layout.orgName}</strong>
           {layout.orgLine1 && <span>{layout.orgLine1}</span>}

@@ -192,6 +192,9 @@ export type SystemSettings = {
   dueDate: string
   lateFee: string
   receiptLayout: ReceiptLayout
+  /** data: URI of the receipt logo ('' = use the bundled generic logo). */
+  receiptLogoUrl: string
+  receiptLogoIsCustom: boolean
   signatoryName: string
   signatoryTitle: string
   waterRate: string
@@ -752,7 +755,7 @@ export async function getSystemSettings(signal?: AbortSignal): Promise<SystemSet
     }
   }
 
-  const response = await apiRequest<{ data: { active_tariff?: { admin_fee?: number | string; water_rate_per_m3?: number | string }; settings?: Record<string, unknown> } }>('/admin/settings', { signal })
+  const response = await apiRequest<{ data: { active_tariff?: { admin_fee?: number | string; water_rate_per_m3?: number | string }; receipt_logo?: { data_uri?: string; is_custom?: boolean }; settings?: Record<string, unknown> } }>('/admin/settings', { signal })
   const settings = response.data.settings ?? {}
   const billing = (settings.billing_period ?? {}) as { due_day?: number; month?: number; year?: number }
   const baseTariff = (settings.base_tariff ?? {}) as { admin_fee?: number; water_rate_per_m3?: number }
@@ -766,6 +769,8 @@ export async function getSystemSettings(signal?: AbortSignal): Promise<SystemSet
     dueDate: String(billing.due_day ?? 25),
     lateFee: String(settings.late_fee ?? 2000),
     receiptLayout: mapReceiptLayout(settings.receipt_layout as ReceiptLayoutPayload | undefined),
+    receiptLogoIsCustom: Boolean(response.data.receipt_logo?.is_custom),
+    receiptLogoUrl: response.data.receipt_logo?.data_uri ?? '',
     signatoryName: signatory.name ?? '',
     signatoryTitle: signatory.title ?? '',
     waterRate: String(tariff.water_rate_per_m3 ?? baseTariff.water_rate_per_m3 ?? 3000),
@@ -792,6 +797,43 @@ export async function saveSystemSettings(settings: SystemSettings): Promise<Syst
     method: 'PATCH',
   })
 
+  return getSystemSettings()
+}
+
+export const RECEIPT_LOGO_MAX_BYTES = 1024 * 1024
+
+/** Upload a PNG/JPG receipt logo (max 1 MB). Returns refreshed settings. */
+export async function uploadReceiptLogo(file: File): Promise<SystemSettings> {
+  if (!['image/png', 'image/jpeg'].includes(file.type)) throw new Error('El logo debe ser una imagen PNG o JPG.')
+  if (file.size > RECEIPT_LOGO_MAX_BYTES) throw new Error('El logo no puede pesar más de 1 MB.')
+
+  if (appEnvironment.useMockApi) {
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.onerror = () => reject(new Error('No se pudo leer la imagen.'))
+      reader.readAsDataURL(file)
+    })
+    const next = { ...await getSystemSettings(), receiptLogoIsCustom: true, receiptLogoUrl: dataUrl }
+    window.localStorage.setItem('pamsimas.mock.system.settings.v1', JSON.stringify(next))
+    return next
+  }
+
+  const formData = new FormData()
+  formData.append('logo', file)
+  await apiRequest('/admin/settings/receipt-logo', { body: formData, method: 'POST' }, false)
+  return getSystemSettings()
+}
+
+/** Go back to the generic logo. Already printed receipts keep theirs. */
+export async function removeReceiptLogo(): Promise<SystemSettings> {
+  if (appEnvironment.useMockApi) {
+    const next = { ...await getSystemSettings(), receiptLogoIsCustom: false, receiptLogoUrl: '' }
+    window.localStorage.setItem('pamsimas.mock.system.settings.v1', JSON.stringify(next))
+    return next
+  }
+
+  await apiRequest('/admin/settings/receipt-logo', { method: 'DELETE' })
   return getSystemSettings()
 }
 
@@ -1057,6 +1099,8 @@ function getDefaultSystemSettings(): SystemSettings {
     dueDate: '25',
     lateFee: '2000',
     receiptLayout: DEFAULT_RECEIPT_LAYOUT,
+    receiptLogoIsCustom: false,
+    receiptLogoUrl: '',
     signatoryName: 'Nombre del representante',
     signatoryTitle: 'Presidente de la junta',
     waterRate: '3000',

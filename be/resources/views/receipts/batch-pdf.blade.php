@@ -94,7 +94,7 @@
   <div class="page @if (!$loop->last) page-break @endif">
     @for ($slot = 0; $slot < 3; $slot++)
       <div class="slot-wrap">
-        @include('receipts._slot', ['receipt' => $pageReceipts[$slot] ?? null, 'dueDay' => $dueDay, 'lateFee' => $lateFee, 'logoBase64' => $logoBase64, 'currentLayout' => $currentLayout])
+        @include('receipts._slot', ['receipt' => $pageReceipts[$slot] ?? null, 'dueDay' => $dueDay, 'lateFee' => $lateFee, 'currentLayout' => $currentLayout])
       </div>
     @endfor
   </div>

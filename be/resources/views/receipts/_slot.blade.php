@@ -14,7 +14,7 @@
       <td class="slip-outer-cell">
         <table class="header-table">
           <tr>
-            <td class="logo-cell"><img src="{{ $logoBase64 }}" alt="Logo"></td>
+            <td class="logo-cell"><img src="{{ \App\Support\ReceiptLayout::logoDataUri($layout['logo_path']) }}" alt="Logo"></td>
             <td>
               <div class="brand-name">{{ $layout['org_name'] }}</div>
               @if (! empty($layout['org_line1']))<div class="brand-sub">{{ $layout['org_line1'] }}</div>@endif

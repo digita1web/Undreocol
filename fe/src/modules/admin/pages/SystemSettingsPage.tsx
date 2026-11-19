@@ -1,12 +1,15 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useState, type ChangeEvent } from 'react'
+import genericLogo from '../../../assets/logo-undrecol.png'
 import { Icon } from '../../../components/Icon'
 import { PageHeader } from '../../../components/PageHeader'
 import {
   DEFAULT_RECEIPT_LAYOUT,
   getSystemSettings,
   RECEIPT_LAYOUT_MAX_NOTES,
+  removeReceiptLogo,
   renderReceiptNote,
   saveSystemSettings,
+  uploadReceiptLogo,
   type ReceiptLayout,
   type SystemSettings,
 } from '../services/adminApi'
@@ -25,6 +28,8 @@ function getDefaultSystemSettings(): SystemSettings {
     dueDate: '25',
     lateFee: '2000',
     receiptLayout: DEFAULT_RECEIPT_LAYOUT,
+    receiptLogoIsCustom: false,
+    receiptLogoUrl: '',
     signatoryName: '',
     signatoryTitle: '',
     waterRate: '3000',
@@ -63,6 +68,37 @@ export function SystemSettingsPage({ notify }: { notify: (message: string) => vo
       notify(`${section}: guardado.`)
     } catch (error) {
       notify(error instanceof Error ? error.message : `${section}: no se pudo guardar.`)
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  async function changeLogo(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setIsSaving(true)
+    try {
+      // Only the logo fields come back from the server: keep unsaved edits
+      // of the other cards.
+      const fresh = await uploadReceiptLogo(file)
+      setSettings((current) => ({ ...current, receiptLogoIsCustom: fresh.receiptLogoIsCustom, receiptLogoUrl: fresh.receiptLogoUrl }))
+      notify('Logo del recibo: guardado.')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Logo del recibo: no se pudo guardar.')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  async function resetLogo() {
+    setIsSaving(true)
+    try {
+      const fresh = await removeReceiptLogo()
+      setSettings((current) => ({ ...current, receiptLogoIsCustom: fresh.receiptLogoIsCustom, receiptLogoUrl: fresh.receiptLogoUrl }))
+      notify('Logo del recibo: se usa el logo genérico.')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Logo del recibo: no se pudo restablecer.')
     } finally {
       setIsSaving(false)
     }
@@ -113,6 +149,12 @@ export function SystemSettingsPage({ notify }: { notify: (message: string) => vo
           <span className="stat-icon"><Icon name="receipt" /></span>
           <h3>Formato del recibo</h3>
           <p className="setting-card-note">Cada acueducto personaliza aquí su recibo. En las notas puede usar <code>{'{dia_vencimiento}'}</code> y <code>{'{recargo}'}</code>.</p>
+          <div className="setting-card-note">
+            <strong>Logo</strong>
+            <img alt="Logo del recibo" src={settings.receiptLogoUrl || genericLogo} style={{ display: 'block', height: 72, margin: '8px 0', objectFit: 'contain', width: 72 }} />
+            <label>Cambiar logo (PNG o JPG, máx. 1 MB)<input accept="image/png,image/jpeg" disabled={isSaving} onChange={(e) => void changeLogo(e)} type="file" /></label>
+            {settings.receiptLogoIsCustom && <button className="ghost small" disabled={isSaving} onClick={() => void resetLogo()} type="button">Usar logo genérico</button>}
+          </div>
           <label>Nombre del acueducto<input maxLength={120} onChange={(e) => setLayout({ orgName: e.target.value })} value={layout.orgName} /></label>
           <label>Línea 1 (tipo de organización)<input maxLength={160} onChange={(e) => setLayout({ orgLine1: e.target.value })} value={layout.orgLine1} /></label>
           <label>Línea 2 (NIT, dirección o teléfono)<input maxLength={160} onChange={(e) => setLayout({ orgLine2: e.target.value })} value={layout.orgLine2} /></label>

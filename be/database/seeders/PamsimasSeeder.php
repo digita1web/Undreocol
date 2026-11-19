@@ -273,7 +273,7 @@ class PamsimasSeeder extends Seeder
                 'period_year' => $periodYear,
                 'printed_at' => '2026-08-10 09:00:00',
                 'printed_by' => $admin->id,
-                'receipt_number' => 'KWT-202608-'.str_pad((string) ($index + 1), 3, '0', STR_PAD_LEFT),
+                'receipt_number' => 'REC-202608-'.str_pad((string) ($index + 1), 3, '0', STR_PAD_LEFT),
                 'status' => 'printed',
                 'template_snapshot' => ['template' => 'kwitansi-resmi-pamsimas'],
             ]);

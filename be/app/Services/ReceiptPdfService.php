@@ -39,7 +39,6 @@ class ReceiptPdfService
             'currentLayout' => ReceiptLayout::current(),
             'dueDay' => $dueDay,
             'lateFee' => $lateFee,
-            'logoBase64' => $this->logoBase64(),
             'pages' => $pages,
         ])->setPaper('a4', 'portrait')->output();
 
@@ -56,12 +55,5 @@ class ReceiptPdfService
         Storage::disk('local')->put($relativePath, $pdfContent);
 
         return $relativePath;
-    }
-
-    private function logoBase64(): string
-    {
-        $path = resource_path('images/logo-pamsimas.png');
-
-        return 'data:image/png;base64,'.base64_encode(file_get_contents($path));
     }
 }

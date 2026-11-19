@@ -13,6 +13,7 @@ use App\Support\RealtimeNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class SettingController extends Controller
 {
@@ -24,7 +25,11 @@ class SettingController extends Controller
                 'active_tariff' => Tariff::query()->where('is_active', true)->latest('effective_from')->first(),
                 'settings' => [
                     ...Setting::all()->pluck('value', 'key')->all(),
-                    ReceiptLayout::SETTING_KEY => ReceiptLayout::current(),
+                    ReceiptLayout::SETTING_KEY => $layout = ReceiptLayout::current(),
+                ],
+                'receipt_logo' => [
+                    'data_uri' => ReceiptLayout::logoDataUri($layout['logo_path']),
+                    'is_custom' => $layout['logo_path'] !== null,
                 ],
                 'templates' => DocumentTemplate::latest()->get(),
             ],
@@ -50,7 +55,12 @@ class SettingController extends Controller
         ]);
 
         if (isset($validated['settings']['receipt_layout'])) {
-            $validated['settings']['receipt_layout'] = ReceiptLayout::merge($validated['settings']['receipt_layout']);
+            // logo_path is owned by uploadReceiptLogo(); never trust it from
+            // the form payload (it is read from disk when rendering PDFs).
+            $validated['settings']['receipt_layout'] = [
+                ...ReceiptLayout::merge($validated['settings']['receipt_layout']),
+                'logo_path' => ReceiptLayout::current()['logo_path'],
+            ];
         }
 
         DB::transaction(function () use ($request, $validated) {
@@ -83,6 +93,45 @@ class SettingController extends Controller
         RealtimeNotifier::updated(['settings', 'dashboard', 'receipts', 'field'], 'admin.settings.updated');
 
         return $this->index();
+    }
+
+    public function uploadReceiptLogo(Request $request, AuditLogger $auditLogger): JsonResponse
+    {
+        $validated = $request->validate([
+            // PNG/JPG only: SVG can carry scripts and dompdf renders it poorly.
+            'logo' => ['required', 'file', 'mimes:png,jpg,jpeg', 'max:1024', 'dimensions:min_width=32,min_height=32,max_width=2000,max_height=2000'],
+        ]);
+
+        $file = $validated['logo'];
+        $extension = $file->getMimeType() === 'image/png' ? 'png' : 'jpg';
+        // Content-addressed name: old files are never overwritten or deleted,
+        // so receipts already printed with a previous logo keep rendering it.
+        $path = ReceiptLayout::LOGO_DIR.'/receipt-logo-'.sha1_file($file->getRealPath()).'.'.$extension;
+        Storage::disk('local')->putFileAs(ReceiptLayout::LOGO_DIR, $file, basename($path));
+
+        $this->storeLogoPath($path);
+        $auditLogger->write($request->user(), 'settings.receipt_logo.updated', 'Logo del recibo actualizado.');
+        RealtimeNotifier::updated(['settings', 'receipts'], 'admin.settings.updated');
+
+        return $this->index();
+    }
+
+    public function deleteReceiptLogo(Request $request, AuditLogger $auditLogger): JsonResponse
+    {
+        // Only unlinks the logo from the layout; the file stays for old receipts.
+        $this->storeLogoPath(null);
+        $auditLogger->write($request->user(), 'settings.receipt_logo.removed', 'Logo del recibo restablecido al genérico.');
+        RealtimeNotifier::updated(['settings', 'receipts'], 'admin.settings.updated');
+
+        return $this->index();
+    }
+
+    private function storeLogoPath(?string $path): void
+    {
+        Setting::updateOrCreate(
+            ['key' => ReceiptLayout::SETTING_KEY],
+            ['value' => [...ReceiptLayout::current(), 'logo_path' => $path]],
+        );
     }
 
     public function storeFaq(Request $request): JsonResponse
