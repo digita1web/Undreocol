@@ -9,7 +9,7 @@ type FieldProfilePageProps = {
 export function FieldProfilePage({ profile }: FieldProfilePageProps) {
   return (
     <>
-      <PageHeader subtitle="Informasi akun dibuat dan dikelola oleh Admin PAMSIMAS." title="Profil Petugas" />
+      <PageHeader subtitle="La cuenta la crea y administra el administrador del acueducto." title="Mi perfil" />
       <div className="field-profile-clean read-only-profile">
         <section className="panel field-profile-summary">
           <div className="field-profile-photo">
@@ -29,18 +29,18 @@ export function FieldProfilePage({ profile }: FieldProfilePageProps) {
         <section className="panel account-panel">
           <div className="panel-title">
             <div>
-              <h3>Informasi Akun</h3>
-              <p>Hubungi Admin jika nama, nomor HP, wilayah tugas, atau kredensial perlu diperbarui.</p>
+              <h3>Datos de la cuenta</h3>
+              <p>Si necesita cambiar nombre, celular, zona o contraseña, pídaselo a la administración.</p>
             </div>
           </div>
           <dl className="profile-readonly-list">
-            <div><dt>Nama Lengkap</dt><dd>{profile.name}</dd></div>
-            <div><dt>Username</dt><dd>{profile.username}</dd></div>
-            <div><dt>Nomor HP</dt><dd>{profile.phone}</dd></div>
-            <div><dt>Wilayah Tugas</dt><dd>{profile.area}</dd></div>
-            <div><dt>Jenis Kelamin</dt><dd>{profile.gender}</dd></div>
+            <div><dt>Nombre completo</dt><dd>{profile.name}</dd></div>
+            <div><dt>Usuario</dt><dd>{profile.username}</dd></div>
+            <div><dt>Celular</dt><dd>{profile.phone}</dd></div>
+            <div><dt>Zona asignada</dt><dd>{profile.area}</dd></div>
+            <div><dt>Género</dt><dd>{profile.gender}</dd></div>
           </dl>
-          <p className="inline-note">Catatan: nomor HP adalah password login Petugas. Perubahan nomor dan akses akun hanya dapat dilakukan Admin melalui menu Data Petugas.</p>
+          <p className="inline-note">Nota: el número de celular es su contraseña. Solo la administración puede cambiarlo desde el menú Lectores.</p>
         </section>
       </div>
     </>

@@ -23,7 +23,7 @@ export function FieldCustomerDetailPage({ customer, onPay, setPage }: FieldCusto
         <Icon name="back" />
         Kembali
       </button>
-      <PageTitle title="Detail Pelanggan" />
+      <PageTitle title="Detalle del suscriptor" />
       <div className="detail-grid field-detail-clean field-customer-detail-grid">
         <section className="profile-card">
           <div className="big-avatar">
@@ -32,67 +32,67 @@ export function FieldCustomerDetailPage({ customer, onPay, setPage }: FieldCusto
           <h2>{customer.name}</h2>
           <Badge status="Aktif" />
           <dl>
-            <dt>Zona Wilayah</dt>
+            <dt>Zona</dt>
             <dd>{customer.zone}</dd>
-            <dt>Kampung</dt>
+            <dt>Barrio</dt>
             <dd>{customer.kampung}</dd>
-            <dt>Alamat</dt>
+            <dt>Dirección</dt>
             <dd>{customer.address}</dd>
-            <dt>Input Meter Terakhir</dt>
-            <dd>{customer.meterSubmittedAt ?? 'Belum ada input bulan ini'}</dd>
-            <dt>Status Tagihan</dt>
+            <dt>Última lectura</dt>
+            <dd>{customer.meterSubmittedAt ?? 'Sin lectura este mes'}</dd>
+            <dt>Estado de la factura</dt>
             <dd>{paymentStatus}</dd>
           </dl>
         </section>
 
         <section className="panel bill-highlight field-bill-card">
           <div className="panel-title">
-            <h3><Icon name="receipt" />Tagihan Bulan Ini</h3>
+            <h3><Icon name="receipt" />Factura del mes</h3>
             <span className="pill-soft">{formatPeriodLabel(customer.billingPeriod)}</span>
           </div>
           <div className="stat-grid three compact-stats">
             <div>
-              <small>Pemakaian</small>
+              <small>Consumo</small>
               <strong>{usage} m3</strong>
             </div>
             <div>
-              <small>Total Tagihan</small>
+              <small>Total</small>
               <strong className={customer.billStatus === 'Lunas' ? 'money-blue' : 'money-red'}>{formatRupiah(customer.billAmount)}</strong>
             </div>
             <div>
-              <small>Status</small>
+              <small>Estado</small>
               <span className="field-status-inline"><Badge status={paymentStatus} /></span>
             </div>
           </div>
           {paymentStatus === 'Belum Input Meter' ? (
             <button className="ghost block" onClick={() => setPage('field-meter')}>
               <Icon name="chart" />
-              Input Meter Dulu
+              Registrar lectura primero
             </button>
           ) : (
             <button className="primary block" disabled={paymentStatus !== 'Belum Membayar'} onClick={() => onPay(customer)}>
               <Icon name="money" />
-              {paymentStatus === 'Belum Membayar' ? 'Membayar' : 'Selesai Membayar'}
+              {paymentStatus === 'Belum Membayar' ? 'Registrar pago' : 'Pago registrado'}
             </button>
           )}
         </section>
       </div>
 
       <div className="field-history-separated">
-        <TableCard title="Riwayat Pemakaian & Transaksi">
+        <TableCard title="Historial de consumo y pagos">
           <thead>
             <tr>
-              <th>Periode</th>
-              <th>Meter Lalu</th>
-              <th>Meter Ini</th>
-              <th>Pemakaian</th>
-              <th>Tagihan</th>
-              <th>Status</th>
+              <th>Periodo</th>
+              <th>Lectura anterior</th>
+              <th>Lectura actual</th>
+              <th>Consumo</th>
+              <th>Factura</th>
+              <th>Estado</th>
             </tr>
           </thead>
           <tbody>
             {history.length === 0 ? (
-              <tr><td colSpan={6}>Belum ada riwayat pemakaian untuk pelanggan ini.</td></tr>
+              <tr><td colSpan={6}>Este suscriptor todavía no tiene historial.</td></tr>
             ) : history.map((reading) => (
               <tr key={reading.period}>
                 <td><strong>{formatPeriodLabel(reading.period)}</strong></td>

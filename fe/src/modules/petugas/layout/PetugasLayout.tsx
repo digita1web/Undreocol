@@ -6,9 +6,9 @@ import { logout } from '../../../app/services/authService'
 import type { FieldProfile } from '../data/petugasData'
 
 const petugasNav: Array<{ icon: string; label: string; page: Page }> = [
-  { icon: 'grid', label: 'Dashboard', page: 'field-dashboard' },
+  { icon: 'grid', label: 'Inicio', page: 'field-dashboard' },
   { icon: 'user', label: 'Suscriptores', page: 'field-customers' },
-  { icon: 'chart', label: 'Input Meter', page: 'field-meter' },
+  { icon: 'chart', label: 'Lectura', page: 'field-meter' },
   { icon: 'wallet', label: 'Cobros', page: 'field-payments' },
   { icon: 'receipt', label: 'Entregas', page: 'field-deposits' },
 ]
@@ -64,7 +64,7 @@ export function PetugasLayout({ children, page, profile, setPage }: PetugasLayou
             }}
           >
             <Icon name="help" />
-            Panduan
+            Ayuda
           </a>
           <a
             className={page === 'field-profile' ? 'active' : ''}
@@ -91,18 +91,18 @@ export function PetugasLayout({ children, page, profile, setPage }: PetugasLayou
         </div>
       </aside>
       <button
-        aria-label="Tutup menu"
+        aria-label="Cerrar menú"
         className="sidebar-backdrop"
         onClick={() => setIsSidebarOpen(false)}
         type="button"
       />
       <main className="main-panel">
         <header className="topbar">
-          <button aria-label="Buka menu" className="mobile-menu-button" onClick={() => setIsSidebarOpen(true)} type="button">
+          <button aria-label="Abrir menú" className="mobile-menu-button" onClick={() => setIsSidebarOpen(true)} type="button">
             <Icon name="menu" />
           </button>
           <div className="topbar-actions">
-            <button className="topbar-help" onClick={() => navigate('field-help')} type="button"><Icon name="help" />Panduan</button>
+            <button className="topbar-help" onClick={() => navigate('field-help')} type="button"><Icon name="help" />Ayuda</button>
             <div className="admin-pill">
               <div>
                 <strong>{profile.name}</strong>

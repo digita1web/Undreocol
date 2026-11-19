@@ -33,7 +33,7 @@ export function PublicMapSettingsPage({
     <>
       <button className="back-link" onClick={() => setPage('public-home')} type="button">
         <Icon name="back" />
-        Kembali ke Halaman Publik
+        Ver sitio público
       </button>
       <PageHeader
         action={
@@ -44,11 +44,11 @@ export function PublicMapSettingsPage({
                 isEditing.current = false
                 setDraftState(mapSettings)
                 setPendingImageFile(null)
-                notify('Perubahan yang belum disimpan berhasil dihapus.')
+                notify('Se descartaron los cambios sin guardar.')
               }}
               type="button"
             >
-              Hapus Perubahan
+              Descartar cambios
             </button>
             <button
               className="primary"
@@ -58,28 +58,28 @@ export function PublicMapSettingsPage({
                 try {
                   await onSave(draft, pendingImageFile)
                   setPendingImageFile(null)
-                  notify('Pengaturan publik berhasil disimpan.')
+                  notify('Sitio público actualizado.')
                 } catch (error) {
-                  notify(error instanceof Error ? error.message : 'Pengaturan publik gagal disimpan.')
+                  notify(error instanceof Error ? error.message : 'No se pudo guardar el sitio público.')
                 } finally {
                   setIsSaving(false)
                 }
               }}
               type="button"
             >
-              {isSaving ? 'Menyimpan...' : 'Simpan Pengaturan'}
+              {isSaving ? 'Guardando...' : 'Guardar'}
             </button>
           </div>
         }
-        subtitle="Kelola gambar peta publik serta panduan dan kontak WhatsApp yang digunakan warga."
-        title="Pengaturan Peta Jaringan Publik"
+        subtitle="Administre la imagen del mapa, la guía y el contacto de WhatsApp para los usuarios."
+        title="Mapa público de la red"
       />
 
       <div className="public-map-admin-page">
         <section className="panel map-preview-admin">
           <div className="map-preview-admin__header">
-            <h3>Tampilan Publik versi Admin</h3>
-            <p>Bagian ini menampilkan hasil sebelum disimpan dan dipublikasikan.</p>
+            <h3>Vista previa del sitio público</h3>
+            <p>Así se verá antes de guardar y publicar.</p>
           </div>
           <PublicMapGuideSection mapSettings={draft} previewMode />
         </section>
@@ -87,24 +87,24 @@ export function PublicMapSettingsPage({
         <div className="detail-grid public-map-admin-grid">
           <section className="panel">
             <div className="panel-title">
-              <h3 className="strong-section-title">Gambar Peta Publik</h3>
+              <h3 className="strong-section-title">Imagen del mapa</h3>
               <Icon name="map" />
             </div>
             <div className="form-grid settings-form public-map-settings-form">
               <label>
-                Judul Section
+                Título de la sección
                 <input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
               </label>
               <label>
-                Deskripsi Section
+                Descripción de la sección
                 <textarea rows={4} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
               </label>
               <label>
-                Deskripsi Cakupan Layanan
+                Cobertura del servicio
                 <textarea rows={3} value={draft.coverage} onChange={(event) => setDraft({ ...draft, coverage: event.target.value })} />
               </label>
               <label>
-                Upload Gambar Peta
+                Subir imagen del mapa
                 <input
                   accept="image/png,image/jpeg,image/webp"
                   onChange={(event) => {
@@ -126,7 +126,7 @@ export function PublicMapSettingsPage({
                 />
               </label>
               <label>
-                Catatan Bawah Peta
+                Nota bajo el mapa
                 <textarea rows={3} value={draft.mapNote} onChange={(event) => setDraft({ ...draft, mapNote: event.target.value })} />
               </label>
             </div>
@@ -139,39 +139,39 @@ export function PublicMapSettingsPage({
                 }}
                 type="button"
               >
-                Hapus Perubahan Gambar
+                Descartar imagen nueva
               </button>
             </div>
           </section>
 
           <section className="panel">
             <div className="panel-title">
-              <h3>Panduan & Kontak Publik</h3>
+              <h3>Guía y contacto</h3>
               <Icon name="phone" />
             </div>
             <div className="form-grid settings-form public-map-settings-form">
               <label>
-                Judul Panduan
+                Título de la guía
                 <input value={draft.guideTitle} onChange={(event) => setDraft({ ...draft, guideTitle: event.target.value })} />
               </label>
               <label>
-                Deskripsi Panduan
+                Descripción de la guía
                 <textarea rows={3} value={draft.guideDescription} onChange={(event) => setDraft({ ...draft, guideDescription: event.target.value })} />
               </label>
               <label>
-                Teks Kontak
+                Texto de contacto
                 <input value={draft.contactLabel} onChange={(event) => setDraft({ ...draft, contactLabel: event.target.value })} />
               </label>
               <label>
-                Nomor / Link WhatsApp
+                Número o enlace de WhatsApp
                 <input value={draft.contactWhatsapp} onChange={(event) => setDraft({ ...draft, contactWhatsapp: event.target.value })} />
               </label>
             </div>
             <div className="public-map-guide-editor">
               <div className="public-map-guide-editor__head">
                 <div>
-                  <h4>Langkah Panduan Bernomor</h4>
-                  <p>Setiap langkah akan tampil berurutan pada halaman publik.</p>
+                  <h4>Pasos numerados</h4>
+                  <p>Cada paso se muestra en orden en el sitio público.</p>
                 </div>
                 <button
                   className="ghost small"
@@ -183,7 +183,7 @@ export function PublicMapSettingsPage({
                   }
                   type="button"
                 >
-                  Tambah Langkah
+                  Agregar paso
                 </button>
               </div>
               <div className="public-map-guide-editor__list">
@@ -197,7 +197,7 @@ export function PublicMapSettingsPage({
                           guideSteps: current.guideSteps.map((item, itemIndex) => (itemIndex === index ? event.target.value : item)),
                         }))
                       }
-                      placeholder={`Langkah ${index + 1}`}
+                      placeholder={`Paso ${index + 1}`}
                       value={step}
                     />
                     <button

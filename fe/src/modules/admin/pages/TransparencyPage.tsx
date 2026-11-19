@@ -44,30 +44,30 @@ export function TransparencyPage({ setPage }: { setPage: SetPage }) {
   return (
     <>
       <PageHeader
-        subtitle="Monitoring tingkat pembayaran per wilayah, dihitung langsung dari data pelanggan aktif."
-        title="Transparansi Wilayah"
+        subtitle="Nivel de pago por zona, calculado con los suscriptores activos."
+        title="Transparencia por zona"
       />
       <section className="filter-bar compact-filter">
         <label>
-          Bulan
+          Mes
           <select className="input-select compact-select" onChange={(event) => setMonth(event.target.value)} value={month}>
             {MONTHS.map((monthName) => <option key={monthName}>{monthName}</option>)}
           </select>
         </label>
         <label>
-          Tahun
+          Año
           <select className="input-select compact-select" onChange={(event) => setYear(event.target.value)} value={year}>
             {availablePeriodYears(availablePeriods).map((yearItem) => <option key={yearItem}>{yearItem}</option>)}
           </select>
         </label>
-        <button className="primary small" onClick={() => { setAppliedMonth(month); setAppliedYear(year) }}>Terapkan Filter</button>
+        <button className="primary small" onClick={() => { setAppliedMonth(month); setAppliedYear(year) }}>Aplicar filtro</button>
       </section>
       <p className="period-info">Periode transparansi: {appliedMonth} {appliedYear}</p>
-      <p className="period-info subtle-period">Data dusun di bawah ini dihitung langsung dari data pelanggan aktif, sama dengan yang tampil di halaman Publik.</p>
+      <p className="period-info subtle-period">Los datos por sector se calculan con los suscriptores activos, igual que en el sitio público.</p>
       {appliedMonth === MONTHS[new Date().getMonth()] && appliedYear === String(new Date().getFullYear()) && (
-        <p className="transparency-live-note">Periode ini masih berjalan. Persentase belum final dan terus dihitung sampai akhir bulan dari pembayaran pelanggan yang telah diverifikasi.</p>
+        <p className="transparency-live-note">Este periodo sigue abierto. El porcentaje no es definitivo: se actualiza hasta fin de mes con los pagos verificados.</p>
       )}
-      {dusunStats.length === 0 && <section className="panel empty-state">Belum ada informasi transparansi untuk periode yang dipilih.</section>}
+      {dusunStats.length === 0 && <section className="panel empty-state">No hay información para el periodo seleccionado.</section>}
       <section className="stat-grid three">
         {dusunStats.map((stat) => (
           <article className={`region-card ${stat.progress >= 80 ? 'blue' : stat.progress >= 50 ? 'orange' : 'red'}`} key={stat.name} onClick={() => {
@@ -76,9 +76,9 @@ export function TransparencyPage({ setPage }: { setPage: SetPage }) {
             setPage('dusun-detail')
           }}>
             <h3>{stat.name}</h3>
-            <p>Total Tagihan: {formatMoney(stat.billTotal)}</p>
-            <strong>{stat.progress}%<span> Lunas</span></strong>
-            <small>{stat.paid} / {stat.total} KK telah membayar</small>
+            <p>Total facturado: {formatMoney(stat.billTotal)}</p>
+            <strong>{stat.progress}%<span> pagado</span></strong>
+            <small>{stat.paid} / {stat.total} hogares han pagado</small>
             <div className="progress"><span style={{ width: `${stat.progress}%` }} /></div>
           </article>
         ))}

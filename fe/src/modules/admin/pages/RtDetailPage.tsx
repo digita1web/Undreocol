@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Badge } from '../../../components/Badge'
 import { Icon } from '../../../components/Icon'
 import { PageHeader } from '../../../components/PageHeader'
@@ -6,6 +7,7 @@ import { TableCard } from '../../../components/TableCard'
 import { getAdminTransparency } from '../../../app/services/transparencyRepository'
 import { getTransparencyPeriod, type RegionRtStat } from '../../../utils/regionStats'
 import type { SetPage } from '../../../types'
+import { formatMoney, MONTH_NAMES_ES } from '../../../utils/locale'
 
 type SelectedRt = { dusun: string; kampung: string; rt: string; rw: string }
 
@@ -28,22 +30,22 @@ export function RtDetailPage({ setPage }: { setPage: SetPage }) {
   return (
     <>
       <button className="back-link" onClick={() => setPage('dusun-detail')}><Icon name="back" />Transparansi Wilayah / {selected.dusun} / {selected.rt}</button>
-      <PageHeader subtitle={`Daftar pelanggan berdasarkan status pembayaran di Kampung ${selected.kampung}.`} title={`Pembayaran ${selected.rt} - ${selected.kampung}`} />
+      <PageHeader subtitle={`Suscriptores por estado de pago en el barrio ${selected.kampung}.`} title={`Pagos — ${selected.rt} - ${selected.kampung}`} />
       <p className="period-info">Periode transparansi otomatis: {period.month} {period.year}</p>
-      <p className="transparency-live-note">Data periode berjalan belum final dan terus dihitung dari pembayaran pelanggan yang telah diverifikasi Admin.</p>
+      <p className="transparency-live-note">Los datos del periodo abierto no son definitivos: se actualizan con los pagos verificados.</p>
       <section className="stat-grid four">
-        <StatCard stat={{ label: 'Total Pelanggan', value: String(total) }} />
-        <StatCard stat={{ label: 'Sudah Bayar', value: String(paid), tone: 'blue' }} />
-        <StatCard stat={{ label: 'Belum Bayar', value: String(total - paid), tone: 'red' }} />
-        <StatCard stat={{ label: 'Persentase', value: `${stat?.progress ?? 0}%`, tone: 'blue' }} />
+        <StatCard stat={{ label: 'Suscriptores', value: String(total) }} />
+        <StatCard stat={{ label: 'Pagaron', value: String(paid), tone: 'blue' }} />
+        <StatCard stat={{ label: 'Sin pagar', value: String(total - paid), tone: 'red' }} />
+        <StatCard stat={{ label: 'Porcentaje', value: `${stat?.progress ?? 0}%`, tone: 'blue' }} />
       </section>
-      <TableCard title={`Daftar Pelanggan (${total})`}>
-        <thead><tr><th>ID Pelanggan</th><th>Nama Pelanggan</th><th>Alamat</th><th>Tagihan</th><th>Status</th></tr></thead>
+      <TableCard title={`Suscriptores (${total})`}>
+        <thead><tr><th>Código</th><th>Nombre</th><th>Dirección</th><th>Factura</th><th>Estado</th></tr></thead>
         <tbody>
           {(stat?.customers ?? []).map((row) => (
             <tr key={row.customer.id}>
-              <td>{row.customer.id}</td><td>{row.customer.name}</td><td>{row.customer.address}</td><td>Rp{row.billAmount.toLocaleString('id-ID')}</td>
-              <td><Badge status={row.paid ? 'Lunas' : 'Belum Bayar'} /></td>
+              <td>{row.customer.id}</td><td>{row.customer.name}</td><td>{row.customer.address}</td><td>{formatMoney(row.billAmount)}</td>
+              <td><Badge status={row.paid ? 'Lunas' : 'Sin pagar'} /></td>
             </tr>
           ))}
         </tbody>
@@ -58,8 +60,6 @@ function readSelectedRt(): SelectedRt {
   try {
     return JSON.parse(sessionStorage.getItem('pamsimas-transparency-rt') ?? '') as SelectedRt
   } catch {
-    return { dusun: 'Dusun 3', kampung: 'Pasir Peucang', rt: 'RT 02', rw: 'RW 06' }
+    return { dusun: '-', kampung: '-', rt: '-', rw: '-' }
   }
 }
-import { useEffect, useState } from 'react'
-import { MONTH_NAMES_ES } from '../../../utils/locale'

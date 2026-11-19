@@ -4,21 +4,21 @@ import { PageHeader } from '../../../components/PageHeader'
 const guideCards = [
   {
     icon: 'chart',
-    title: 'Input Meter',
-    points: ['Buka menu Input Meter.', 'Cari pelanggan dari nama atau ID.', 'Masukkan angka meter saat ini.', 'Klik Simpan & Buat Tagihan, tanggal input otomatis tercatat.'],
-    note: 'Angka meter tidak boleh lebih kecil dari pembacaan periode sebelumnya.',
+    title: 'Lectura de medidor',
+    points: ['Abra el menú Lectura de medidor.', 'Busque al suscriptor por nombre o código.', 'Escriba el número que marca el medidor.', 'Pulse Guardar y generar factura; la fecha queda registrada sola.'],
+    note: 'La lectura no puede ser menor que la del periodo anterior.',
   },
   {
     icon: 'wallet',
-    title: 'Pelanggan Bayar',
-    points: ['Buka menu Pelanggan Bayar.', 'Filter RT/status bila data terlalu banyak.', 'Klik Membayar hanya pada status Belum Membayar.', 'Pilih Tunai atau QRIS lalu simpan bukti transaksi.'],
-    note: 'Foto kwitansi fisik tercap wajib. Untuk QRIS, unggah juga bukti transaksi QRIS maksimal 2 MB.',
+    title: 'Cobros',
+    points: ['Abra el menú Cobros.', 'Filtre por manzana o estado si hay muchos suscriptores.', 'Pulse Registrar pago solo en los que están Sin pagar.', 'Elija el medio de pago y guarde el comprobante.'],
+    note: 'La foto del recibo sellado es obligatoria (máximo 2 MB).',
   },
   {
     icon: 'receipt',
-    title: 'Setoran',
-    points: ['Pastikan pembayaran tunai dan QRIS sudah tercatat.', 'Buka menu Setoran.', 'Periksa nominal tunai dan QRIS pada card ringkasan.', 'Klik Setorkan untuk menyerahkan data ke admin.'],
-    note: 'Pembayaran yang sudah masuk setoran tidak boleh dimasukkan kembali ke setoran berikutnya.',
+    title: 'Entregas',
+    points: ['Verifique que todos los pagos estén registrados.', 'Abra el menú Entregas.', 'Revise los totales en el resumen.', 'Pulse Entregar para enviar el dinero a la administración.'],
+    note: 'Un pago que ya está en una entrega no se puede incluir en otra.',
   },
 ]
 
@@ -26,20 +26,19 @@ export function FieldHelpPage() {
   return (
     <>
       <PageHeader
-        subtitle="Panduan singkat petugas lapangan dan kontak bantuan developer."
-        title="Panduan Petugas"
+        subtitle="Guía rápida para el lector en campo."
+        title="Ayuda"
       />
       <section className="help-hero panel">
         <div>
           <span className="stat-icon"><Icon name="help" /></span>
-          <h2>Butuh Panduan Saat Bertugas?</h2>
-          <p>Catat kendala layar, nama pelanggan, dan langkah terakhir yang dilakukan agar tim developer bisa menelusuri masalah lebih cepat.</p>
+          <h2>¿Necesita ayuda en campo?</h2>
+          <p>Anote qué pantalla falló, el suscriptor y el último paso que hizo, y avise a la administración.</p>
         </div>
         <div className="developer-card">
-          <small>Developer Support</small>
-          <strong>Ratu Qurratul Aini</strong>
-          <span>WhatsApp: 0857-2389-1658</span>
-          <span>Email: ratuquratul@gmail.com</span>
+          <small>Undrecol</small>
+          <strong>Creador: Mateo Castro</strong>
+          <span>Software libre (licencia MIT)</span>
         </div>
       </section>
       <section className="help-card-grid">
@@ -48,7 +47,7 @@ export function FieldHelpPage() {
             <span className="stat-icon"><Icon name={card.icon} /></span>
             <h3>{card.title}</h3>
             <ol>{card.points.map((point) => <li key={point}>{point}</li>)}</ol>
-            <p className="help-note"><strong>Catatan:</strong> {card.note}</p>
+            <p className="help-note"><strong>Nota:</strong> {card.note}</p>
           </article>
         ))}
       </section>

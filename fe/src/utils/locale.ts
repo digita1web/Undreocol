@@ -91,6 +91,7 @@ const STATUS_LABELS: Record<string, string> = {
   'Sudah Dicatat': 'Lectura registrada',
   'Belum Dicatat': 'Sin lectura',
   'Terinput Meter': 'Lectura registrada',
+  'Belum Input Meter': 'Sin lectura',
   // Deposits (entregas del lector)
   'Belum Disetorkan': 'Por entregar',
   'Belum Diserahkan': 'Por entregar',
@@ -123,6 +124,9 @@ const STATUS_LABELS: Record<string, string> = {
   Tunai: 'Efectivo',
   tunai: 'Efectivo',
   Transfer: 'Transferencia',
+  // Gender (DB enum laki-laki / perempuan)
+  'Laki-laki': 'Hombre',
+  Perempuan: 'Mujer',
   // Misc
   YA: 'SÍ',
   TIDAK: 'NO',

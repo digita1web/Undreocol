@@ -10,7 +10,7 @@ import { MONTH_NAMES_ES } from '../../../utils/locale'
 
 export function DusunDetailPage({ setPage }: { setPage: SetPage }) {
   const period = getTransparencyPeriod()
-  const selectedDusun = sessionStorage.getItem('pamsimas-transparency-dusun') ?? 'Dusun 3'
+  const selectedDusun = sessionStorage.getItem('pamsimas-transparency-dusun') ?? '-'
   const [stat, setStat] = useState<RegionMonthlyStat>()
   useEffect(() => {
     const monthNumber = String(MONTHS.indexOf(period.month) + 1).padStart(2, '0')
@@ -25,20 +25,20 @@ export function DusunDetailPage({ setPage }: { setPage: SetPage }) {
   return (
     <>
       <button className="back-link" onClick={() => setPage('transparency')}><Icon name="back" />Kembali / Transparansi Wilayah / {selectedDusun}</button>
-      <PageHeader subtitle="Pantau tingkat pembayaran pelanggan berdasarkan RT dan kampung." title={`Pembayaran ${selectedDusun}`} />
+      <PageHeader subtitle="Nivel de pago de los suscriptores por manzana y barrio." title={`Pagos — ${selectedDusun}`} />
       <p className="period-info">Periode transparansi otomatis: {period.month} {period.year}</p>
-      <p className="transparency-live-note">Data periode berjalan belum final dan terus dihitung dari pembayaran pelanggan yang telah diverifikasi Admin.</p>
-      {!stat ? <section className="panel empty-state">Belum ada informasi transparansi pada periode ini.</section> : (
+      <p className="transparency-live-note">Los datos del periodo abierto no son definitivos: se actualizan con los pagos verificados.</p>
+      {!stat ? <section className="panel empty-state">No hay información para este periodo.</section> : (
         <>
           <section className="stat-grid four">
-            <StatCard stat={{ label: 'Total Pelanggan', value: String(total) }} />
-            <StatCard stat={{ label: 'Sudah Bayar', value: String(paid), tone: 'green' }} />
-            <StatCard stat={{ label: 'Belum Bayar', value: String(total - paid), tone: 'red' }} />
-            <StatCard stat={{ label: 'Persentase', value: `${progress}%`, tone: 'blue' }} />
+            <StatCard stat={{ label: 'Suscriptores', value: String(total) }} />
+            <StatCard stat={{ label: 'Pagaron', value: String(paid), tone: 'green' }} />
+            <StatCard stat={{ label: 'Sin pagar', value: String(total - paid), tone: 'red' }} />
+            <StatCard stat={{ label: 'Porcentaje', value: `${progress}%`, tone: 'blue' }} />
           </section>
           <div className="progress"><span style={{ width: `${progress}%` }} /></div>
           <TableCard>
-            <thead><tr><th>RT</th><th>RW</th><th>Kampung</th><th>Total Pelanggan</th><th>Sudah Bayar</th><th>Belum Bayar</th><th>Pembayaran</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>Manzana</th><th>Zona</th><th>Barrio</th><th>Suscriptores</th><th>Pagaron</th><th>Sin pagar</th><th>Pago</th><th>Acciones</th></tr></thead>
             <tbody>
               {stat.rts.map((row) => (
                 <tr key={`${row.rw}-${row.rt}`}>
@@ -46,7 +46,7 @@ export function DusunDetailPage({ setPage }: { setPage: SetPage }) {
                   <td><button className="ghost small" onClick={() => {
                     sessionStorage.setItem('pamsimas-transparency-rt', JSON.stringify({ dusun: selectedDusun, kampung: row.kampung, rt: row.rt, rw: row.rw }))
                     setPage('rt-detail')
-                  }}>Lihat Detail</button></td>
+                  }}>Ver detalle</button></td>
                 </tr>
               ))}
             </tbody>

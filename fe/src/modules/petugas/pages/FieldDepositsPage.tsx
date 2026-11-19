@@ -44,14 +44,14 @@ export function FieldDepositsPage({ customers, deposits, onCreateDeposit }: Fiel
         id: `SET-${String(deposits.length + 1).padStart(3, '0')}`,
         cash: cashTotal,
         customerCount: payableCustomers.length,
-        date: 'Hari ini',
+        date: 'Hoy',
         period: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,
         qris: qrisTotal,
         status: 'Menunggu Verifikasi',
       }, payableCustomers.map((customer) => customer.id))
       setIsModalOpen(false)
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : 'Setoran gagal disimpan, silakan coba lagi.')
+      setSubmitError(error instanceof Error ? error.message : 'No se pudo guardar la entrega; intente de nuevo.')
     } finally {
       setIsSubmitting(false)
     }
@@ -59,10 +59,10 @@ export function FieldDepositsPage({ customers, deposits, onCreateDeposit }: Fiel
 
   return (
     <>
-      <PageHeader subtitle="Riwayat pembayaran pelanggan yang telah dikumpulkan dan diserahkan kepada Admin." title="Setoran" />
+      <PageHeader subtitle="Dinero cobrado y entregado a la administración." title="Entregas" />
       <section className="panel deposit-primary-card">
         <div>
-          <p className="eyebrow">Setoran Belum Diserahkan</p>
+          <p className="eyebrow">Dinero por entregar</p>
           <h2>{formatRupiah(cashTotal + qrisTotal)}</h2>
           <p>Tunai {formatRupiah(cashTotal)} <span aria-hidden="true">|</span> QRIS {formatRupiah(qrisTotal)}</p>
         </div>
@@ -70,26 +70,26 @@ export function FieldDepositsPage({ customers, deposits, onCreateDeposit }: Fiel
           <span><Icon name="check" /> {payableCustomers.length} pembayaran siap disetorkan</span>
           <button className="primary" disabled={payableCustomers.length === 0} onClick={() => setIsModalOpen(true)} type="button">
             <Icon name="check" />
-            Ceklis & Setorkan
+            Entregar
           </button>
         </div>
       </section>
 
       <div className="deposit-status-grid">
-        <section className="panel deposit-status-card"><span>Menunggu Verifikasi</span><strong>{formatRupiah(pendingTotal)}</strong><small>oleh admin</small></section>
-        <section className="panel deposit-status-card"><span>Sudah Diverifikasi</span><strong>{formatRupiah(verifiedTotal)}</strong><small>oleh sistem</small></section>
+        <section className="panel deposit-status-card"><span>En verificación</span><strong>{formatRupiah(pendingTotal)}</strong><small>por la administración</small></section>
+        <section className="panel deposit-status-card"><span>Verificado</span><strong>{formatRupiah(verifiedTotal)}</strong><small>en caja</small></section>
       </div>
 
-      <TableCard title="Daftar Setoran">
+      <TableCard title="Entregas">
         <thead>
           <tr>
-            <th>Tanggal</th>
-            <th>Periode</th>
-            <th>Jml Pelanggan</th>
-            <th>Tunai</th>
+            <th>Fecha</th>
+            <th>Periodo</th>
+            <th>Suscriptores</th>
+            <th>Efectivo</th>
             <th>QRIS</th>
             <th>Total</th>
-            <th>Status</th>
+            <th>Estado</th>
           </tr>
         </thead>
         <tbody>
@@ -122,8 +122,8 @@ export function FieldDepositsPage({ customers, deposits, onCreateDeposit }: Fiel
           <section className="modal payment-modal">
             <div className="modal-head">
               <div>
-                <h2>Buat Setoran Baru</h2>
-                <p>Setoran akan masuk status menunggu verifikasi admin.</p>
+                <h2>Nueva entrega</h2>
+                <p>La entrega queda pendiente de verificación por la administración.</p>
               </div>
               <button className="icon-btn" onClick={() => setIsModalOpen(false)} type="button">
                 <Icon name="close" />
@@ -131,16 +131,16 @@ export function FieldDepositsPage({ customers, deposits, onCreateDeposit }: Fiel
             </div>
             <div className="modal-grid one-column">
               <section className="mini-summary wide-summary">
-                <span>Total Tunai <b>{formatRupiah(cashTotal)}</b></span>
+                <span>Total efectivo <b>{formatRupiah(cashTotal)}</b></span>
                 <span>Total QRIS <b>{formatRupiah(qrisTotal)}</b></span>
-                <span>Total Setoran <b className="money-blue">{formatRupiah(cashTotal + qrisTotal)}</b></span>
+                <span>Total de la entrega <b className="money-blue">{formatRupiah(cashTotal + qrisTotal)}</b></span>
               </section>
               {submitError && <p className="error-panel">{submitError}</p>}
             </div>
             <div className="modal-foot">
-              <button className="ghost" onClick={() => setIsModalOpen(false)} type="button">Batal</button>
+              <button className="ghost" onClick={() => setIsModalOpen(false)} type="button">Cancelar</button>
               <button className="primary" disabled={isSubmitting || payableCustomers.length === 0} onClick={() => void createDeposit()} type="button">
-                {isSubmitting ? 'Mengirim...' : 'Kirim Setoran'}
+                {isSubmitting ? 'Enviando...' : 'Enviar entrega'}
               </button>
             </div>
           </section>

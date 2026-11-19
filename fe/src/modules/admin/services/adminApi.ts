@@ -839,7 +839,7 @@ export async function removeReceiptLogo(): Promise<SystemSettings> {
 }
 
 export async function getAdminAccount(signal?: AbortSignal): Promise<AdminAccount> {
-  const fallback: AdminAccount = { avatar: 'AU', email: 'admin@pamsimas.local', gender: 'Perempuan', name: 'Admin Utama', photo: '', username: 'admin' }
+  const fallback: AdminAccount = { avatar: 'AU', email: 'admin@acueducto.local', gender: 'Perempuan', name: 'Administrador', photo: '', username: 'admin' }
   if (appEnvironment.useMockApi) {
     try {
       const stored = window.localStorage.getItem('pamsimas.mock.admin.account.v1')

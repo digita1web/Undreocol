@@ -34,18 +34,18 @@ export function FieldCustomersPage({ customers, onSelectCustomer, setPage }: Fie
 
   return (
     <>
-      <PageHeader subtitle="Daftar pelanggan yang menjadi wilayah tugas Anda." title="Data Pelanggan" />
+      <PageHeader subtitle="Suscriptores de su zona." title="Suscriptores" />
       <section className="filter-bar compact-filter">
         <label className="search-field">
           <Icon name="search" />
           <input
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Cari nama atau ID pelanggan..."
+            placeholder="Buscar por nombre o código..."
             value={query}
           />
         </label>
         <select className="input-select compact-select" onChange={(event) => setRt(event.target.value)} value={rt}>
-          <option>Semua RT</option>
+          <option value="Semua RT">Todas las manzanas</option>
           {uniqueRt.map((item) => <option key={item}>{item}</option>)}
         </select>
       </section>
@@ -56,12 +56,12 @@ export function FieldCustomersPage({ customers, onSelectCustomer, setPage }: Fie
       >
         <thead>
           <tr>
-            <th>ID Pelanggan</th>
-            <th>Nama</th>
-            <th>Alamat</th>
-            <th>RT</th>
-            <th>Kampung</th>
-            <th>Aksi</th>
+            <th>Código</th>
+            <th>Nombre</th>
+            <th>Dirección</th>
+            <th>Manzana</th>
+            <th>Barrio</th>
+            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>

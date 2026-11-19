@@ -9,6 +9,7 @@ import { formatRupiah, getFieldBillingSettings } from '../data/petugasData'
 import { buildPaginationSummary } from '../../../utils/pagination'
 import { buildPeriodOptions, currentPeriod, formatPeriodLabel } from '../../../utils/periods'
 import type { PaymentProof } from '../../../app/services/fieldRepository'
+import { statusLabel } from '../../../utils/locale'
 
 type FieldPaymentsPageProps = {
   activePeriod?: string
@@ -21,7 +22,7 @@ type FieldPaymentsPageProps = {
 }
 
 /**
- * The petugas can browse any month in "Pelanggan Bayar", but a FieldCustomer
+ * The petugas can browse any month in "Cobros", but a FieldCustomer
  * only carries its CURRENT bill at the top level — everything else lives in
  * meterHistory. This resolves what should actually be shown/acted on for the
  * period currently selected in the dropdown, instead of always falling back
@@ -146,20 +147,20 @@ export function FieldPaymentsPage({ activePeriod, billing, customers, onEditPaym
 
   return (
     <>
-      <PageHeader subtitle="Pantau pembayaran pelanggan kepada petugas di wilayah tugas Anda." title="Pelanggan Bayar" />
-      <p className="period-info">Aksi Pelanggan Bayar digunakan untuk mencatat uang yang diterima petugas secara langsung di lapangan.</p>
+      <PageHeader subtitle="Pagos que los suscriptores de su zona le hacen a usted." title="Cobros" />
+      <p className="period-info">Use esta pantalla para registrar el dinero que recibe en campo.</p>
       <section className={dueDateRange.isOverdue ? 'panel billing-window-banner is-overdue' : 'panel billing-window-banner'}>
         <div className="billing-window-banner__head">
           <span>Batas Waktu Bayar Tanpa Denda &ndash; {formatPeriodLabel(billingPeriod)}</span>
-          {dueDateRange.isOverdue && <span className="badge danger">Lewat Jatuh Tempo</span>}
+          {dueDateRange.isOverdue && <span className="badge danger">Vencido</span>}
         </div>
         <strong className="billing-window-banner__range">
           Tanggal 1 &ndash; {dueDateRange.dueDay} {formatPeriodLabel(billingPeriod)}
         </strong>
         <p>
           {dueDateRange.isOverdue
-            ? `Sudah lewat batas waktu. Sampaikan ke pelanggan yang belum bayar bahwa tagihan otomatis bertambah denda ${formatRupiah(dueDateRange.lateFee)}.`
-            : `Ingatkan pelanggan untuk membayar sebelum tanggal ${dueDateRange.dueDay} agar tidak terkena denda keterlambatan ${formatRupiah(dueDateRange.lateFee)}.`}
+            ? `Ya pasó la fecha límite. Avise a quienes no han pagado que la factura tiene un recargo por mora de ${formatRupiah(dueDateRange.lateFee)}.`
+            : `Recuerde a los suscriptores pagar antes del día ${dueDateRange.dueDay} para evitar el recargo por mora de ${formatRupiah(dueDateRange.lateFee)}.`}
         </p>
       </section>
       <section className="filter-bar compact-filter split-filter">
@@ -167,21 +168,21 @@ export function FieldPaymentsPage({ activePeriod, billing, customers, onEditPaym
           {periodOptions.map((period) => <option key={period.value} value={period.value}>{period.label}</option>)}
         </select>
         <select className="input-select compact-select" onChange={(event) => setDraftFilters({ ...draftFilters, rt: event.target.value })} value={draftFilters.rt}>
-          <option value="">Semua RT</option>
+          <option value="">Todas las manzanas</option>
           {uniqueRt.map((rt) => <option key={rt}>{rt}</option>)}
         </select>
         <select className="input-select compact-select" onChange={(event) => setDraftFilters({ ...draftFilters, status: event.target.value })} value={draftFilters.status}>
-          <option value="">Semua Status</option>
-          <option>Belum Input Meter</option>
-          <option>Terinput Meter</option>
-          <option>Belum Membayar</option>
-          <option>Sudah Membayar</option>
+          <option value="">Todos los estados</option>
+          <option value="Belum Input Meter">Sin lectura</option>
+          <option value="Terinput Meter">Lectura registrada</option>
+          <option value="Belum Membayar">Sin pagar</option>
+          <option value="Sudah Membayar">Pagó (por entregar)</option>
           <option value="Lunas">Pagado</option>
         </select>
-        <button className="primary small" onClick={() => { setFilters(draftFilters); setPageNumber(1) }}>Terapkan Filter</button>
+        <button className="primary small" onClick={() => { setFilters(draftFilters); setPageNumber(1) }}>Aplicar filtro</button>
         <label className="search-field push-right">
           <Icon name="search" />
-          <input onChange={(event) => setQuery(event.target.value)} placeholder="Cari nama/ID..." value={query} />
+          <input onChange={(event) => setQuery(event.target.value)} placeholder="Buscar nombre/código..." value={query} />
         </label>
       </section>
 
@@ -191,19 +192,19 @@ export function FieldPaymentsPage({ activePeriod, billing, customers, onEditPaym
       >
         <thead>
           <tr>
-            <th>ID PGN</th>
-            <th>Nama Pelanggan</th>
-            <th>RT</th>
-            <th>Kampung</th>
-            <th>Meter Awal</th>
-            <th>Meter Akhir</th>
-            <th>Total Meter</th>
-            <th>Biaya Admin</th>
-            <th>Total Tagihan</th>
-            <th>Metode</th>
-            <th>Status</th>
-            <th>Bukti Bayar</th>
-            <th>Aksi</th>
+            <th>Código</th>
+            <th>Nombre</th>
+            <th>Manzana</th>
+            <th>Barrio</th>
+            <th>Lectura anterior</th>
+            <th>Lectura actual</th>
+            <th>Consumo</th>
+            <th>Cargo fijo</th>
+            <th>Total</th>
+            <th>Medio</th>
+            <th>Estado</th>
+            <th>Comprobante</th>
+            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -271,7 +272,7 @@ function PaymentRow({ customer, onEditProof, onInputMeter, onPay, view }: {
         <strong>{formatRupiah(view.totalAmount)}</strong>
         {view.lateFee > 0 && <small className="table-subtext">Termasuk denda {formatRupiah(view.lateFee)}</small>}
       </td>
-      <td>{view.paymentMethod ?? '-'}</td>
+      <td>{view.paymentMethod ? statusLabel(view.paymentMethod) : '-'}</td>
       <td><Badge status={view.status} /></td>
       <td>
         {view.status === 'Lunas' || view.status === 'Sudah Membayar' ? (
@@ -279,19 +280,19 @@ function PaymentRow({ customer, onEditProof, onInputMeter, onPay, view }: {
             <div className="payment-proof-thumbnails">
               {view.paymentProofPreview && (
                 <a href={view.paymentProofPreview} rel="noreferrer" target="_blank">
-                  <img alt={`Bukti kwitansi ${customer.name}`} src={view.paymentProofPreview} />
-                  <span>Kwitansi</span>
+                  <img alt={`Recibo de ${customer.name}`} src={view.paymentProofPreview} />
+                  <span>Recibo</span>
                 </a>
               )}
               {view.qrisProofPreview && (
                 <a href={view.qrisProofPreview} rel="noreferrer" target="_blank">
-                  <img alt={`Bukti QRIS ${customer.name}`} src={view.qrisProofPreview} />
+                  <img alt={`Comprobante QRIS de ${customer.name}`} src={view.qrisProofPreview} />
                   <span>QRIS</span>
                 </a>
               )}
-              {!view.paymentProofPreview && !view.qrisProofPreview && <span className="muted">Belum ada foto</span>}
+              {!view.paymentProofPreview && !view.qrisProofPreview && <span className="muted">Sin foto</span>}
             </div>
-            {view.paymentId && <button className="link proof-edit-link" onClick={() => onEditProof(customer, view)} type="button">Edit bukti</button>}
+            {view.paymentId && <button className="link proof-edit-link" onClick={() => onEditProof(customer, view)} type="button">Cambiar comprobante</button>}
           </div>
         ) : <span className="muted">-</span>}
       </td>
@@ -299,17 +300,17 @@ function PaymentRow({ customer, onEditProof, onInputMeter, onPay, view }: {
           {view.status === 'Belum Input Meter' ? (
             <button className="ghost small" onClick={() => onInputMeter(customer)}>
               <Icon name="chart" />
-              Input Meter
+              Registrar lectura
             </button>
           ) : canPay ? (
             <button className="primary small" onClick={() => onPay(customer, view)}>
               <Icon name="money" />
-              Membayar
+              Registrar pago
             </button>
           ) : view.status === 'Lunas' || view.status === 'Sudah Membayar' ? (
-            <button className="ghost small" disabled>Selesai Membayar</button>
+            <button className="ghost small" disabled>Pago registrado</button>
           ) : (
-            <button className="ghost small" disabled>{view.status}</button>
+            <button className="ghost small" disabled>{statusLabel(view.status)}</button>
           )}
         </td>
     </tr>
@@ -344,11 +345,11 @@ export function PaymentModal({
   async function submitPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!proof) {
-      setProofError('Foto kwitansi tercap wajib diunggah.')
+      setProofError('Debe subir la foto del recibo sellado.')
       return
     }
     if (method === 'QRIS' && !proof.qrisName) {
-      setQrisProofError('Bukti transaksi QRIS wajib diunggah.')
+      setQrisProofError('Debe subir el comprobante QRIS.')
       return
     }
     setIsSubmitting(true)
@@ -357,7 +358,7 @@ export function PaymentModal({
       await onSubmit(method, proof)
       onClose()
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : 'Pembayaran gagal disimpan, silakan coba lagi.')
+      setSubmitError(error instanceof Error ? error.message : 'No se pudo guardar el pago; intente de nuevo.')
     } finally {
       setIsSubmitting(false)
     }
@@ -371,12 +372,12 @@ export function PaymentModal({
     }
     if (!file.type.startsWith('image/')) {
       setProof(null)
-      setProofError('Bukti harus berupa foto JPG, JPEG, atau PNG.')
+      setProofError('El comprobante debe ser una foto JPG, JPEG o PNG.')
       return
     }
     if (file.size > 2 * 1024 * 1024) {
       setProof(null)
-      setProofError('Ukuran foto kwitansi maksimal 2 MB.')
+      setProofError('La foto del recibo puede pesar máximo 2 MB.')
       return
     }
     const reader = new FileReader()
@@ -396,11 +397,11 @@ export function PaymentModal({
       return
     }
     if (!file.type.startsWith('image/')) {
-      setQrisProofError('Bukti QRIS harus berupa foto JPG, JPEG, atau PNG.')
+      setQrisProofError('El comprobante QRIS debe ser JPG, JPEG o PNG.')
       return
     }
     if (file.size > 2 * 1024 * 1024) {
-      setQrisProofError('Ukuran bukti QRIS maksimal 2 MB.')
+      setQrisProofError('El comprobante QRIS puede pesar máximo 2 MB.')
       return
     }
     const reader = new FileReader()
@@ -420,7 +421,7 @@ export function PaymentModal({
       <form className="modal payment-modal" onSubmit={submitPayment}>
         <div className="modal-head">
           <div>
-            <h2>{isEditingProof ? 'Perbarui Bukti Bayar' : 'Membayar Pelanggan'}</h2>
+            <h2>{isEditingProof ? 'Cambiar comprobante' : 'Registrar pago'}</h2>
             <p>INV-202608-{customer.id}</p>
           </div>
           <button className="icon-btn" onClick={onClose} type="button">
@@ -429,14 +430,14 @@ export function PaymentModal({
         </div>
         <div className="modal-grid one-column">
           <section className="mini-summary wide-summary">
-            <span>Pelanggan <b>{customer.name}</b></span>
-            <span>Tagihan pokok <b>{formatRupiah(view.baseAmount)}</b></span>
-            {view.lateFee > 0 && <span>Denda keterlambatan <b className="money-red">{formatRupiah(view.lateFee)}</b></span>}
-            <span>Total yang harus dibayar <b className="money-blue">{formatRupiah(view.totalAmount)}</b></span>
+            <span>Suscriptor <b>{customer.name}</b></span>
+            <span>Valor de la factura <b>{formatRupiah(view.baseAmount)}</b></span>
+            {view.lateFee > 0 && <span>Recargo por mora <b className="money-red">{formatRupiah(view.lateFee)}</b></span>}
+            <span>Total a pagar <b className="money-blue">{formatRupiah(view.totalAmount)}</b></span>
           </section>
           {!isEditingProof && (
             <>
-              <label>Metode Pembayaran Langsung</label>
+              <label>Medio de pago</label>
               <div className="payment-methods">
                 {(['Tunai', 'QRIS'] as const).map((item) => (
                   <button
@@ -446,16 +447,16 @@ export function PaymentModal({
                     type="button"
                   >
                     <Icon name={item === 'Tunai' ? 'money' : 'grid'} />
-                    {item}
+                    {statusLabel(item)}
                   </button>
                 ))}
               </div>
             </>
           )}
           <label>
-            Foto Kwitansi Fisik Tercap
+            Foto del recibo sellado
             <input accept="image/png,image/jpeg" onChange={(event) => changeProof(event.target.files?.[0])} type="file" />
-            <small>Maksimal 2 MB, format JPG/JPEG/PNG.</small>
+            <small>Máximo 2 MB, formato JPG/JPEG/PNG.</small>
             {proof && <span className="file-status">{proof.name}</span>}
             {proofError && <span className="field-error">{proofError}</span>}
           </label>
@@ -463,22 +464,22 @@ export function PaymentModal({
             <label>
               Bukti Transaksi QRIS
               <input accept="image/png,image/jpeg" onChange={(event) => changeQrisProof(event.target.files?.[0])} type="file" />
-              <small>Wajib untuk QRIS. Maksimal 2 MB, format JPG/JPEG/PNG.</small>
+              <small>Obligatorio para QRIS. Máximo 2 MB, JPG/JPEG/PNG.</small>
               {proof?.qrisName && <span className="file-status">{proof.qrisName}</span>}
               {qrisProofError && <span className="field-error">{qrisProofError}</span>}
             </label>
           )}
           <label>
             Catatan
-            <textarea placeholder="Tambahkan catatan jika diperlukan..." />
+            <textarea placeholder="Agregue una nota si hace falta..." />
           </label>
           {submitError && <p className="error-panel">{submitError}</p>}
         </div>
         <div className="modal-foot">
-          <button className="ghost" onClick={onClose} type="button">Batal</button>
+          <button className="ghost" onClick={onClose} type="button">Cancelar</button>
           <button className="primary" disabled={isSubmitting} type="submit">
             <Icon name="wallet" />
-            {isSubmitting ? 'Menyimpan...' : isEditingProof ? 'Simpan Bukti' : 'Simpan Pembayaran'}
+            {isSubmitting ? 'Guardando...' : isEditingProof ? 'Guardar comprobante' : 'Guardar pago'}
           </button>
         </div>
       </form>

@@ -311,7 +311,7 @@ function EditExpenseModal({
         </div>
         <div className="modal-foot">
           <button className="ghost" onClick={onClose} type="button">Cancelar</button>
-          <button className="primary" disabled={isSaving} type="submit">{isSaving ? 'Menyimpan...' : 'Guardar cambios'}</button>
+          <button className="primary" disabled={isSaving} type="submit">{isSaving ? 'Guardando...' : 'Guardar cambios'}</button>
         </div>
       </form>
     </div>

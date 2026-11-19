@@ -22,17 +22,17 @@ export function FieldMeterPage({ activePeriod, billing, customers, isLoading = f
     return (
       <>
         <PageHeader
-          subtitle="Catat pemakaian air pelanggan untuk membuat tagihan bulan berjalan."
-          title="Input Meter"
+          subtitle="Registre la lectura del medidor para generar la factura del mes."
+          title="Lectura de medidor"
         />
         <section className="panel stacked-panel meter-search-panel" aria-live="polite">
-          <strong>{isLoading ? 'Memuat data pelanggan...' : 'Belum ada pelanggan di wilayah tugas'}</strong>
+          <strong>{isLoading ? 'Cargando suscriptores...' : 'No hay suscriptores en su zona'}</strong>
           <p className="helper">
             {isLoading
-              ? 'Data wilayah tugas sedang diambil dari server.'
-              : 'Minta Admin menambahkan pelanggan dan menetapkan wilayah sebelum melakukan input meter.'}
+              ? 'Cargando los datos de su zona.'
+              : 'Pida a la administración que registre suscriptores y le asigne una zona.'}
           </p>
-          {!isLoading && <button className="ghost" onClick={() => setPage('field-dashboard')} type="button">Kembali ke Dashboard</button>}
+          {!isLoading && <button className="ghost" onClick={() => setPage('field-dashboard')} type="button">Volver al inicio</button>}
         </section>
       </>
     )
@@ -120,7 +120,7 @@ function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selecte
       await onSaveMeter(customer.id, numericPreviousMeter, numericMeter, total, submittedAt, billingPeriod)
       setPage('field-payments')
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : 'Meter gagal disimpan, silakan coba lagi.')
+      setSaveError(error instanceof Error ? error.message : 'No se pudo guardar la lectura; intente de nuevo.')
     } finally {
       setIsSaving(false)
     }
@@ -129,95 +129,95 @@ function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selecte
   return (
     <>
       <PageHeader
-        subtitle="Catat pemakaian air pelanggan untuk membuat tagihan bulan berjalan."
-        title="Input Meter"
+        subtitle="Registre la lectura del medidor para generar la factura del mes."
+        title="Lectura de medidor"
       />
 
       <section className="panel stacked-panel meter-search-panel">
         <label>
-          Cari Pelanggan
+          Suscriptor
           <select className={hasRecordedThisMonth ? 'input-select recorded-select' : 'input-select'} onChange={(event) => changeCustomer(event.target.value)} value={customer.id}>
             {customers.map((item) => (
               <option disabled={item.meterHistory?.some((reading) => reading.period === billingPeriod)} key={item.id} value={item.id}>
-                {item.name} - {item.kampung}{item.meterHistory?.some((reading) => reading.period === billingPeriod) ? ' (sudah input)' : ''}
+                {item.name} - {item.kampung}{item.meterHistory?.some((reading) => reading.period === billingPeriod) ? ' (ya registrado)' : ''}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Bulan Tagihan
+          Mes facturado
           <select className="input-select" onChange={(event) => setBillingPeriod(event.target.value)} value={billingPeriod}>
             {periodOptions.map((period) => <option key={period.value} value={period.value}>{period.label}</option>)}
           </select>
         </label>
-        {hasRecordedThisMonth && <p className="helper danger-helper">Pelanggan ini sudah diinput bulan ini, pilih pelanggan lain yang belum dicatat.</p>}
+        {hasRecordedThisMonth && <p className="helper danger-helper">Este suscriptor ya tiene lectura este mes; elija otro.</p>}
       </section>
 
       <section className="panel customer-strip field-meter-strip">
         <div className="avatar bright-avatar field-meter-avatar">{customer.name.slice(0, 2).toUpperCase()}</div>
         <div className="field-meter-main-info">
-          <small>Informasi Pelanggan</small>
+          <small>Datos del suscriptor</small>
           <h2>{customer.name}</h2>
           <p><span>{customer.id}</span><span>{customer.address}</span><Badge status="Aktif" /></p>
         </div>
           <div className="meter-info-grid">
-            <span><small>Wilayah</small><b>{customer.rt} / {customer.kampung}</b></span>
-            <span><small>Meter Terakhir</small><b>{numericPreviousMeter} m3</b></span>
-            <span><small>Tanggal Input Otomatis</small><b>{submittedAt}</b></span>
+            <span><small>Zona</small><b>{customer.rt} / {customer.kampung}</b></span>
+            <span><small>Última lectura</small><b>{numericPreviousMeter} m3</b></span>
+            <span><small>Fecha de registro</small><b>{submittedAt}</b></span>
           </div>
         </section>
 
       <div className="field-meter-grid">
         <section className="panel meter-input-panel">
-          <h3>Catatan Meter Air</h3>
+          <h3>Lectura del medidor</h3>
           <label>
-            Meter Bulan Lalu (m3)
+            Lectura anterior (m³)
             <input
               disabled={!isFirstReading}
               min={0}
               onChange={(event) => setPreviousMeter(event.target.value)}
               type="number"
-              placeholder={isFirstReading ? 'Masukkan meter awal pelanggan' : undefined}
+              placeholder={isFirstReading ? 'Lectura inicial del medidor' : undefined}
               value={previousMeter}
             />
-            <small>{isFirstReading ? 'Input pertama: default 0, ubah jika meter awal pelanggan berbeda.' : 'Diambil otomatis dari meter akhir periode sebelumnya.'}</small>
+            <small>{isFirstReading ? 'Primera lectura: por defecto 0; cámbiela si el medidor arrancó en otro número.' : 'Se toma de la lectura del periodo anterior.'}</small>
           </label>
           <label>
-            Meter Saat Ini (m3)
+            Lectura actual (m³)
             <input
               min={numericPreviousMeter}
               onChange={(event) => setCurrentMeter(event.target.value)}
               type="number"
-              placeholder="Masukkan angka meter saat ini"
+              placeholder="Número que marca el medidor"
               value={currentMeter}
             />
           </label>
           <label>
-            Catatan Meter Bulan Lalu
-            <textarea onChange={(event) => setMeterNote(event.target.value)} placeholder="Tambahkan catatan jika meter bulan lalu ada catatan khusus." value={meterNote} />
+            Nota sobre la lectura anterior
+            <textarea onChange={(event) => setMeterNote(event.target.value)} placeholder="Agregue una nota si la lectura anterior tuvo alguna novedad." value={meterNote} />
           </label>
-          <p className="helper">Pemakaian: <strong>{usage} m3</strong></p>
+          <p className="helper">Consumo: <strong>{usage} m³</strong></p>
         </section>
 
         <section className="panel invoice-summary-panel">
-          <h3><Icon name="receipt" />Ringkasan Tagihan</h3>
+          <h3><Icon name="receipt" />Resumen de la factura</h3>
           <div className="invoice-summary-grid">
-            <span><small>Meter Lalu</small><b>{numericPreviousMeter} m3</b></span>
+            <span><small>Lectura anterior</small><b>{numericPreviousMeter} m3</b></span>
             <span><small>Meter Ini</small><b>{numericMeter === null ? '-' : `${numericMeter} m3`}</b></span>
-            <span><small>Total Pemakaian</small><b>{usage} m3</b></span>
-            <span><small>Bulan Tagihan</small><b>{billingMonth}</b></span>
-            <span><small>Tarif Air</small><b>{formatRupiah(billingSettings.waterRate)} / m3</b></span>
-            <span><small>Biaya Admin</small><b>{formatRupiah(billingSettings.adminFee)}</b></span>
+            <span><small>Consumo total</small><b>{usage} m3</b></span>
+            <span><small>Mes facturado</small><b>{billingMonth}</b></span>
+            <span><small>Valor del m³</small><b>{formatRupiah(billingSettings.waterRate)} / m3</b></span>
+            <span><small>Cargo fijo</small><b>{formatRupiah(billingSettings.adminFee)}</b></span>
           </div>
           <div className="total-box">
-            <span>Total Tagihan</span>
+            <span>Total</span>
             <strong>{formatRupiah(total)}</strong>
           </div>
           <div className="button-group align-right">
-            <button className="ghost small" onClick={() => setPage('field-dashboard')}>Batal</button>
+            <button className="ghost small" onClick={() => setPage('field-dashboard')}>Cancelar</button>
             <button className="primary small" disabled={isSaving || hasRecordedThisMonth || numericMeter === null || numericMeter <= numericPreviousMeter} onClick={() => void saveMeter()}>
               <Icon name="wallet" />
-              {isSaving ? 'Menyimpan...' : 'Simpan & Buat Tagihan'}
+              {isSaving ? 'Guardando...' : 'Guardar y generar factura'}
             </button>
           </div>
           {saveError && <p className="error-panel">{saveError}</p>}

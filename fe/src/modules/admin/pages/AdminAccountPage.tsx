@@ -4,9 +4,10 @@ import { PasswordInput } from '../../../components/PasswordInput'
 import { PhotoCropModal } from '../../../components/PhotoCropModal'
 import { getAdminAccount, saveAdminAccount } from '../services/adminApi'
 import { requestOtp, resetPasswordWithOtp } from '../../../app/services/authService'
+import { statusLabel } from '../../../utils/locale'
 
 export function AdminAccountPage({ notify }: { notify: (message: string) => void }) {
-  const storedAccount = { avatar: 'AU', email: 'admin@pamsimas.local', gender: 'Perempuan', name: 'Admin Utama', photo: '', username: 'admin' }
+  const storedAccount = { avatar: 'AU', email: 'admin@acueducto.local', gender: 'Perempuan', name: 'Administrador', photo: '', username: 'admin' }
   const [name, setName] = useState(storedAccount.name)
   const [username, setUsername] = useState(storedAccount.username)
   const [email, setEmail] = useState(storedAccount.email)
@@ -35,7 +36,7 @@ export function AdminAccountPage({ notify }: { notify: (message: string) => void
       setUsername(account.username)
     }).catch((error) => {
       if (error instanceof DOMException && error.name === 'AbortError') return
-      notifyAccount(error instanceof Error ? error.message : 'Akun admin gagal dimuat.')
+      notifyAccount(error instanceof Error ? error.message : 'No se pudo cargar la cuenta.')
     })
     return () => controller.abort()
   }, [])
@@ -49,9 +50,9 @@ export function AdminAccountPage({ notify }: { notify: (message: string) => void
       setName(savedAccount.name)
       setPhoto(savedAccount.photo)
       setUsername(savedAccount.username)
-      notify('Akun admin berhasil diperbarui.')
+      notify('Cuenta actualizada.')
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Akun admin gagal diperbarui.')
+      notify(error instanceof Error ? error.message : 'No se pudo actualizar la cuenta.')
     }
   }
 
@@ -66,7 +67,7 @@ export function AdminAccountPage({ notify }: { notify: (message: string) => void
 
   async function sendPasswordOtp() {
     if (!email.trim()) {
-      notify('Lengkapi email akun terlebih dahulu sebelum mengganti password.')
+      notify('Primero registre el correo de la cuenta para poder cambiar la contraseña.')
       return
     }
     setIsOtpBusy(true)
@@ -75,7 +76,7 @@ export function AdminAccountPage({ notify }: { notify: (message: string) => void
       setOtpInfo(message)
       setOtpStep('reset')
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Kode OTP gagal dikirim.')
+      notify(error instanceof Error ? error.message : 'No se pudo enviar el código.')
     } finally {
       setIsOtpBusy(false)
     }
@@ -83,11 +84,11 @@ export function AdminAccountPage({ notify }: { notify: (message: string) => void
 
   async function submitPasswordOtp() {
     if (newPassword.length < 8) {
-      notify('Password baru minimal 8 karakter.')
+      notify('La nueva contraseña debe tener al menos 8 caracteres.')
       return
     }
     if (newPassword !== passwordConfirmation) {
-      notify('Konfirmasi password baru tidak sesuai.')
+      notify('La confirmación de la nueva contraseña no coincide.')
       return
     }
     setIsOtpBusy(true)
@@ -100,7 +101,7 @@ export function AdminAccountPage({ notify }: { notify: (message: string) => void
       setPasswordConfirmation('')
       setOtpInfo('')
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Password gagal diperbarui.')
+      notify(error instanceof Error ? error.message : 'No se pudo actualizar la contraseña.')
     } finally {
       setIsOtpBusy(false)
     }
@@ -108,7 +109,7 @@ export function AdminAccountPage({ notify }: { notify: (message: string) => void
 
   return (
     <>
-      <PageHeader subtitle="Kelola identitas akun yang sedang login." title="Akun Admin" />
+      <PageHeader subtitle="Datos de la cuenta con la que inició sesión." title="Mi cuenta" />
       <section className="field-profile-clean">
         <article className="panel field-profile-summary">
           <div className="field-profile-photo">
@@ -116,33 +117,33 @@ export function AdminAccountPage({ notify }: { notify: (message: string) => void
             <input accept="image/*" onChange={(event) => {
               const file = event.target.files?.[0]
               if (!file) return
-              if (file.size > 2 * 1024 * 1024) { notify('Ukuran foto maksimal 2MB.'); return }
+              if (file.size > 2 * 1024 * 1024) { notify('La foto puede pesar máximo 2 MB.'); return }
               setPhotoDraftUrl(URL.createObjectURL(file))
             }} type="file" />
           </div>
           <div>
             <h2>{name}</h2>
-            <p>Administrator PAMSIMAS</p>
+            <p>Administrador del acueducto</p>
             <div className="profile-chip-row">
-              <span>Aktif</span>
-              <span>{gender}</span>
-              <span>Pengelola Sistem</span>
+              <span>Activo</span>
+              <span>{statusLabel(gender)}</span>
+              <span>Administra el sistema</span>
             </div>
           </div>
         </article>
         <article className="panel account-edit-form">
-          <label>Nama Lengkap<input onChange={(e) => setName(e.target.value)} value={name} /></label>
-          <label>Username<input onChange={(e) => setUsername(e.target.value)} value={username} /></label>
-          <label>Email<input onChange={(e) => setEmail(e.target.value)} value={email} /></label>
+          <label>Nombre completo<input onChange={(e) => setName(e.target.value)} value={name} /></label>
+          <label>Usuario<input onChange={(e) => setUsername(e.target.value)} value={username} /></label>
+          <label>Correo<input onChange={(e) => setEmail(e.target.value)} value={email} /></label>
           <label>
-            Jenis Kelamin
+            Género
             <select className="input-select" onChange={(e) => setGender(e.target.value)} value={gender}>
-              <option>Perempuan</option>
-              <option>Laki-laki</option>
+              <option value="Perempuan">Mujer</option>
+              <option value="Laki-laki">Hombre</option>
             </select>
           </label>
           <div className="avatar-picker">
-            <span>Avatar Bawaan</span>
+            <span>Avatar predeterminado</span>
             <div>
               {avatarOptions.map((option) => (
                 <button className={avatar === option ? 'avatar-option active' : 'avatar-option'} key={option} onClick={() => setAvatar(option)} type="button">
@@ -151,43 +152,43 @@ export function AdminAccountPage({ notify }: { notify: (message: string) => void
               ))}
             </div>
           </div>
-          <button className="primary" onClick={() => void saveAccount()} type="button">Simpan Akun</button>
+          <button className="primary" onClick={() => void saveAccount()} type="button">Guardar cuenta</button>
           {!isPasswordPanelOpen ? (
-            <button className="ghost" onClick={openPasswordPanel} type="button">Ganti Password via OTP Email</button>
+            <button className="ghost" onClick={openPasswordPanel} type="button">Cambiar contraseña con código por correo</button>
           ) : (
             <>
-              <p className="muted">Kode OTP akan dikirim ke <strong>{email || 'email akun ini'}</strong>.</p>
+              <p className="muted">El código se enviará a <strong>{email || 'el correo de esta cuenta'}</strong>.</p>
               {otpStep === 'request' ? (
                 <button className="primary" disabled={isOtpBusy} onClick={() => void sendPasswordOtp()} type="button">
-                  {isOtpBusy ? 'Mengirim...' : 'Kirim Kode OTP'}
+                  {isOtpBusy ? 'Enviando...' : 'Enviar código'}
                 </button>
               ) : (
                 <>
                   {otpInfo && <p className="muted">{otpInfo}</p>}
-                  <label>Kode OTP<input maxLength={6} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))} placeholder="123456" value={otpCode} /></label>
-                  <label>Password Baru<PasswordInput onChange={setNewPassword} placeholder="Minimal 8 karakter" value={newPassword} /></label>
-                  <label>Konfirmasi Password<PasswordInput onChange={setPasswordConfirmation} placeholder="Ulangi password baru" value={passwordConfirmation} /></label>
-                  <button className="ghost" disabled={isOtpBusy} onClick={() => void sendPasswordOtp()} type="button">Kirim Ulang Kode</button>
+                  <label>Código recibido<input maxLength={6} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))} placeholder="123456" value={otpCode} /></label>
+                  <label>Nueva contraseña<PasswordInput onChange={setNewPassword} placeholder="Mínimo 8 caracteres" value={newPassword} /></label>
+                  <label>Confirmar contraseña<PasswordInput onChange={setPasswordConfirmation} placeholder="Repita la nueva contraseña" value={passwordConfirmation} /></label>
+                  <button className="ghost" disabled={isOtpBusy} onClick={() => void sendPasswordOtp()} type="button">Reenviar código</button>
                   <button className="primary" disabled={isOtpBusy} onClick={() => void submitPasswordOtp()} type="button">
-                    {isOtpBusy ? 'Menyimpan...' : 'Simpan Password Baru'}
+                    {isOtpBusy ? 'Guardando...' : 'Guardar nueva contraseña'}
                   </button>
                 </>
               )}
-              <button className="ghost" onClick={() => setIsPasswordPanelOpen(false)} type="button">Batal</button>
+              <button className="ghost" onClick={() => setIsPasswordPanelOpen(false)} type="button">Cancelar</button>
             </>
           )}
         </article>
       </section>
       {photoDraftUrl && (
         <PhotoCropModal
-          description="Atur posisi gambar agar avatar tampil kotak dan rapi."
+          description="Ajuste la imagen para que el avatar quede centrado."
           imageUrl={photoDraftUrl}
           onApply={(data) => {
             setPhoto(data.dataUrl)
             setPhotoDraftUrl(null)
           }}
           onCancel={() => setPhotoDraftUrl(null)}
-          title="Crop Avatar Admin"
+          title="Recortar avatar"
         />
       )}
     </>
