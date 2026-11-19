@@ -5,11 +5,11 @@ import { scrollToPublicSection, usePublicScrollSpy, type PublicSectionId } from 
 import '../styles/public.css'
 
 const publicNav: { id: PublicSectionId; label: string }[] = [
-  { id: 'home', label: 'Beranda' },
-  { id: 'map', label: 'Peta Air' },
-  { id: 'transparency', label: 'Transparansi' },
-  { id: 'about', label: 'Tentang Kami' },
-  { id: 'faq', label: 'FAQ' },
+  { id: 'home', label: 'Inicio' },
+  { id: 'map', label: 'Red de agua' },
+  { id: 'transparency', label: 'Transparencia' },
+  { id: 'about', label: 'Nosotros' },
+  { id: 'faq', label: 'Preguntas' },
 ]
 
 export function PublicLayout({ children, setPage }: { children: ReactNode; page: Page; setPage: SetPage }) {
@@ -37,7 +37,7 @@ export function PublicLayout({ children, setPage }: { children: ReactNode; page:
             <span>Undrecol</span>
           </button>
 
-          <nav className="public-nav-spa" aria-label="Navigasi publik">
+          <nav className="public-nav-spa" aria-label="Navegación">
             {publicNav.map((item) => (
               <button
                 className={activeSection === item.id ? 'active' : ''}
@@ -51,15 +51,15 @@ export function PublicLayout({ children, setPage }: { children: ReactNode; page:
           </nav>
 
           <div className="public-header-actions">
-            <button className="public-login-button" onClick={goToLogin} type="button">Login</button>
-            <button className="public-menu-button" onClick={() => setMenuOpen((isOpen) => !isOpen)} type="button" aria-label="Buka menu publik">
+            <button className="public-login-button" onClick={goToLogin} type="button">Ingresar</button>
+            <button className="public-menu-button" onClick={() => setMenuOpen((isOpen) => !isOpen)} type="button" aria-label="Abrir menú">
               <Icon name="menu" />
             </button>
           </div>
         </div>
 
         {menuOpen && (
-          <nav className="public-mobile-nav" aria-label="Navigasi publik mobile">
+          <nav className="public-mobile-nav" aria-label="Navegación móvil">
             {publicNav.map((item) => (
               <button
                 className={activeSection === item.id ? 'active' : ''}
@@ -70,7 +70,7 @@ export function PublicLayout({ children, setPage }: { children: ReactNode; page:
                 {item.label}
               </button>
             ))}
-            <button className="public-login-button mobile" onClick={goToLogin} type="button">Login Petugas</button>
+            <button className="public-login-button mobile" onClick={goToLogin} type="button">Ingreso de lectores</button>
           </nav>
         )}
       </header>
@@ -83,7 +83,7 @@ export function PublicLayout({ children, setPage }: { children: ReactNode; page:
           <p>Información del servicio de agua, red de acueducto, transparencia de cobros y guía para los usuarios.</p>
         </div>
         <div>
-          <span>Kontak Layanan</span>
+          <span>Contacto</span>
           <b>+62 812-3456-7890</b>
         </div>
       </footer>

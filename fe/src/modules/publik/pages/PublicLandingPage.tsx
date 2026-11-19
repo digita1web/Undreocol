@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Icon } from '../../../components/Icon'
-import heroImage from '../../../assets/pamsimas-water-forest.jpg'
+import heroImage from '../../../assets/portada-agua.jpg'
 import type { Customer } from '../../../types'
 import { getPublicTransparency } from '../../../app/services/transparencyRepository'
 import { appEnvironment } from '../../../app/config/environment'
@@ -21,7 +21,7 @@ import '../styles/public.css'
 import { PublicMapGuideSection } from '../components/PublicMapGuideSection'
 import { PublicProfileSection } from '../components/PublicProfileSection'
 import { PublicFooterSection } from '../components/PublicFooterSection'
-import { MONTH_NAMES_ES, formatMoney } from '../../../utils/locale'
+import { MONTH_NAMES_ES, formatMoney, toWhatsappNumber } from '../../../utils/locale'
 
 type PublicLandingPageProps = {
   customers?: Customer[]
@@ -35,12 +35,12 @@ type PublicLandingPageProps = {
 }
 
 const navItems = [
-  { id: 'beranda', label: 'Beranda' },
-  { id: 'peta-air', label: 'Jalur Air' },
-  { id: 'pemasukan', label: 'Pemasukan' },
-  { id: 'pengeluaran', label: 'Pengeluaran' },
-  { id: 'tentang-kami', label: 'Profil' },
-  { id: 'faq', label: 'FAQ' },
+  { id: 'beranda', label: 'Inicio' },
+  { id: 'peta-air', label: 'Red de agua' },
+  { id: 'pemasukan', label: 'Recaudo' },
+  { id: 'pengeluaran', label: 'Gastos' },
+  { id: 'tentang-kami', label: 'Nosotros' },
+  { id: 'faq', label: 'Preguntas' },
 ]
 
 type PublicNavSection = typeof navItems[number]['id']
@@ -82,19 +82,19 @@ export function PublicLandingPage({
   }, [activeCustomers, mapSettings.coverage])
   const activeCustomerCount = summary?.activeCustomers ?? activeCustomers.length
   const servedAreas = summary
-    ? (summary.servedAreas.length ? summary.servedAreas.join(', ') : 'Belum ada wilayah terlayani')
+    ? (summary.servedAreas.length ? summary.servedAreas.join(', ') : 'Aún no hay zonas atendidas')
     : fallbackServedAreas
   const overduePercentage = summary?.overduePercentage ?? (activeCustomers.length > 0 ? Math.round((overdueCustomers.length / activeCustomers.length) * 100) : 0)
   const statCards = [
-    { icon: 'team', label: 'Total Pelanggan', note: 'Pelanggan aktif dari data admin', value: String(activeCustomerCount) },
-    { icon: 'map', label: 'Wilayah Terlayani', note: 'Wilayah aktif layanan air', value: servedAreas },
-    { icon: 'money', label: 'Persentase Tunggakan', note: 'Tingkat tunggakan iuran', value: `${overduePercentage}%` },
+    { icon: 'team', label: 'Suscriptores', note: 'Suscriptores activos', value: String(activeCustomerCount) },
+    { icon: 'map', label: 'Zonas atendidas', note: 'Zonas con servicio activo', value: servedAreas },
+    { icon: 'money', label: 'Porcentaje en mora', note: 'Suscriptores con pagos atrasados', value: `${overduePercentage}%` },
   ]
   const isCurrentIncomePeriod = incomeMonth === defaultMonth && incomeYear === defaultYear
   const expenseTotal = useMemo(() => filteredExpenses.reduce((total, expense) => total + parseRupiah(expense[7] ?? expense[6] ?? ''), 0), [filteredExpenses])
   const activeNavId = activeSection
   const isTransparentNav = isAtTop && !isMenuOpen
-  const whatsappNumber = normalizeWhatsappNumber(mapSettings.contactWhatsapp)
+  const whatsappNumber = toWhatsappNumber(mapSettings.contactWhatsapp)
   const fieldOfficerWhatsappUrl = whatsappNumber ? `https://wa.me/${whatsappNumber}` : ''
 
   useEffect(() => {
@@ -108,7 +108,7 @@ export function PublicLandingPage({
       setFilteredExpenses(data.expenses.map((expense) => [
         formatPublicExpenseDate(expense.expense_date),
         expense.category,
-        'Kas PAMSIMAS',
+        'Caja del acueducto',
         expense.description,
         '1',
         'transaksi',
@@ -262,8 +262,8 @@ export function PublicLandingPage({
               <Icon name="drop" />
             </span>
             <span className="leading-none">
-              <span className={`block text-lg font-black tracking-tight transition-colors duration-500 sm:text-xl ${isTransparentNav ? 'text-white' : 'text-[#0070A8]'}`}>PAMSIMAS</span>
-              <span className={`block text-[11px] font-bold uppercase tracking-[0.16em] transition-colors duration-500 ${isTransparentNav ? 'text-white/75' : 'text-sky-700/70'}`}>Tanjungsari</span>
+              <span className={`block text-lg font-black tracking-tight transition-colors duration-500 sm:text-xl ${isTransparentNav ? 'text-white' : 'text-[#0070A8]'}`}>{profile.name || 'Acueducto'}</span>
+              <span className={`block text-[11px] font-bold uppercase tracking-[0.16em] transition-colors duration-500 ${isTransparentNav ? 'text-white/75' : 'text-sky-700/70'}`}>Undrecol</span>
             </span>
           </button>
 
@@ -315,7 +315,7 @@ export function PublicLandingPage({
 
       <main className="w-full max-w-full overflow-x-hidden">
         <section className="relative flex min-h-[88vh] flex-col items-center justify-center overflow-hidden bg-slate-950 px-4 pb-56 pt-28 text-center sm:px-6 sm:pt-32 lg:px-8" id="beranda">
-          <img alt="Sungai jernih di hutan hijau" className="public-hero-zoom absolute inset-0 h-full w-full object-cover" src={heroImage} />
+          <img alt="Río de agua limpia en un bosque verde" className="public-hero-zoom absolute inset-0 h-full w-full object-cover" src={heroImage} />
           <div className="absolute inset-0 bg-gradient-to-b from-slate-950/18 via-sky-950/10 to-slate-950/52" />
           <div className="absolute inset-0 bg-white/12" />
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_34%,rgba(255,255,255,0.16),rgba(14,165,233,0.08)_34%,rgba(10,156,168,0.035)_62%,transparent_78%)]" />
@@ -325,27 +325,27 @@ export function PublicLandingPage({
 
           <div className="relative z-10 flex w-full max-w-6xl flex-col items-center gap-6">
             <h1 className="hero-copy hero-copy-1 max-w-5xl font-black leading-[1.05] tracking-tight text-white drop-shadow-[0_26px_56px_rgba(0,0,0,0.68)]">
-              {/* Tambahkan text-3xl sm:text-5xl md:text-6xl di span ini */}
+              {/* Título principal */}
               <span className="hero-title-ink block text-3xl sm:text-5xl md:text-6xl">
-                Layanan Air Bersih Rumah Tangga
+                Servicio de agua para cada hogar
               </span>
 
-              {/* Baris PAMSIMAS menggunakan ukuran sedang */}
+              {/* Nombre del acueducto en tamaño medio */}
               <span className="hero-title-brand block text-2xl sm:text-4xl md:text-5xl bg-gradient-to-r from-white via-sky-100 to-sky-300 bg-clip-text text-transparent mt-1">
-                PAMSIMAS Desa Tanjung Sari
+                {profile.name || 'Acueducto comunitario'}
               </span>
             </h1>
             <p className="hero-copy hero-copy-2 max-w-3xl text-base font-semibold leading-relaxed text-white drop-shadow-[0_12px_30px_rgba(0,0,0,0.45)] md:text-xl">
-              Lihatlah jaringan air, status iuran, pengeluaran operasional, dan informasi pengurus dalam satu ruang publik yang tenang dan mudah dibaca.
+              Consulte la red de agua, el estado de los pagos, los gastos de operación y la junta directiva en un solo lugar.
             </p>
             <div className="hero-copy hero-copy-3 mt-2 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
               {fieldOfficerWhatsappUrl && (
                 <a className="rounded-full bg-[#0070A8] px-7 py-3.5 text-sm font-black text-white shadow-lg shadow-sky-700/25 transition-all duration-300 hover:-translate-y-1.5 hover:bg-[#0A9CA8] hover:shadow-2xl hover:shadow-sky-700/25" href={fieldOfficerWhatsappUrl} rel="noreferrer" target="_blank">
-                  Daftar Layanan Sekarang
+                  Solicitar el servicio
                 </a>
               )}
               <button className="rounded-full border border-white/30 bg-white/15 px-7 py-3.5 text-sm font-black text-white backdrop-blur-md transition-all duration-300 hover:-translate-y-1.5 hover:bg-white/25" onClick={() => scrollTo('peta-air')} type="button">
-                Lihat Peta Air
+                Ver la red de agua
               </button>
             </div>
           </div>
@@ -369,9 +369,9 @@ export function PublicLandingPage({
                     </span>
                     <p className="text-[10px] font-black uppercase tracking-[0.11em] text-slate-400">{stat.label}</p>
                   </div>
-                  <strong className={`block min-h-6 font-black leading-tight text-[#0070A8] ${stat.label === 'Persentase Tunggakan' ? 'text-base sm:text-lg' : 'text-base sm:text-lg md:text-xl'}`}>{stat.value}</strong>
+                  <strong className={`block min-h-6 font-black leading-tight text-[#0070A8] ${stat.label === 'Porcentaje en mora' ? 'text-base sm:text-lg' : 'text-base sm:text-lg md:text-xl'}`}>{stat.value}</strong>
                   <span className="mt-1.5 block text-[11px] font-semibold leading-relaxed text-slate-500 sm:text-xs">{stat.note}</span>
-                  {stat.label === 'Persentase Tunggakan' && (
+                  {stat.label === 'Porcentaje en mora' && (
                     <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
                       <div className="animated-progress h-full rounded-full bg-gradient-to-r from-[#0070A8] to-[#0A9CA8]" style={{ '--target-width': `${overduePercentage}%` } as CSSProperties} />
                     </div>
@@ -392,11 +392,11 @@ export function PublicLandingPage({
 
           <section className="public-section-flow public-section-income relative mx-auto w-full max-w-7xl overflow-hidden px-4 py-24 sm:px-6 lg:px-8" id="pemasukan">
             <SectionHeader
-              title={`Pemasukan PAMSIMAS Bulan ${incomeMonth} ${incomeYear}`}
-              text="Ringkasan ini membantu warga melihat partisipasi pembayaran per dusun tanpa perlu membaca tabel panjang."
+              title={`Recaudo de ${incomeMonth} ${incomeYear}`}
+              text="Resumen del pago por sector, sin tablas largas."
             />
             <div className="glass-panel public-reveal mt-8 rounded-[2rem] p-5 shadow-card-elevated sm:p-7">
-              <p className="mb-2 text-xs font-semibold text-slate-400">Statistik dusun mengikuti data pelanggan aktif terkini (sama dengan data Admin).</p>
+              <p className="mb-2 text-xs font-semibold text-slate-400">Las cifras por sector usan los suscriptores activos (los mismos datos de la administración).</p>
               <PeriodFilter month={incomeMonth} onMonthChange={setIncomeMonth} onYearChange={setIncomeYear} year={incomeYear} />
               {isCurrentIncomePeriod && (
                 <p className="transparency-live-note public-transparency-period-note">
@@ -435,10 +435,10 @@ export function PublicLandingPage({
               <aside className="public-reveal lg:sticky lg:top-28 lg:self-start">
                 <div className="glass-panel public-expense-summary-card rounded-[2rem] p-6 shadow-card-elevated transition-all duration-300 hover:-translate-y-1 hover:shadow-glass-glow sm:p-7">
                   <h2 className="public-gradient-heading text-3xl font-black leading-tight tracking-tight md:text-4xl">Pengeluaran PAMSIMAS Bulan {expenseMonth} {expenseYear}</h2>
-                  <p className="mt-4 text-base font-semibold leading-relaxed text-slate-500">Filter periode dan lihat total pengeluaran operasional bulan aktif.</p>
+                  <p className="mt-4 text-base font-semibold leading-relaxed text-slate-500">Elija el periodo para ver el total de gastos de operación.</p>
                   <PeriodFilter month={expenseMonth} onMonthChange={setExpenseMonth} onYearChange={setExpenseYear} year={expenseYear} />
                   <div className="mt-6 rounded-2xl bg-gradient-to-br from-[#0070A8] via-sky-700 to-[#0A9CA8] p-6 text-white shadow-lg shadow-sky-700/20 transition-all duration-300 hover:scale-[1.025] hover:shadow-2xl hover:shadow-sky-700/25">
-                    <p className="text-xs font-black uppercase tracking-[0.14em] text-white/70">Total Pengeluaran</p>
+                    <p className="text-xs font-black uppercase tracking-[0.14em] text-white/70">Total de gastos</p>
                     <strong className="mt-2 block text-3xl font-black sm:text-4xl">{formatRupiah(expenseTotal)}</strong>
                     <span className="mt-3 block text-sm font-semibold text-white/78">{filteredExpenses.length} transaksi pada periode aktif</span>
                   </div>
@@ -448,19 +448,19 @@ export function PublicLandingPage({
               <div className="glass-panel public-reveal public-expense-card overflow-hidden rounded-[2rem] shadow-card-elevated">
                 <div className="flex flex-col gap-2 border-b border-sky-50 px-6 py-6 sm:flex-row sm:items-end sm:justify-between">
                   <div>
-                    <h3 className="text-xl font-black text-slate-800">Data Pengeluaran</h3>
-                    <p className="mt-1 text-sm font-semibold text-slate-500">Catatan operasional yang tampil di publik.</p>
+                    <h3 className="text-xl font-black text-slate-800">Gastos</h3>
+                    <p className="mt-1 text-sm font-semibold text-slate-500">Gastos de operación publicados.</p>
                   </div>
-                  <span className="w-max rounded-full bg-sky-50 px-4 py-2 text-xs font-black uppercase tracking-[0.12em] text-[#0070A8]">Scroll vertikal</span>
+                  <span className="w-max rounded-full bg-sky-50 px-4 py-2 text-xs font-black uppercase tracking-[0.12em] text-[#0070A8]">Desplace verticalmente</span>
                 </div>
                 <div className="public-expense-table-wrap">
                   <table className="expense-clean-table w-full">
                     <thead>
                       <tr>
-                        <th className="w-[140px]">Tanggal</th>
-                        <th className="min-w-[300px]">Keterangan</th>
-                        <th className="w-[150px]">Kategori</th>
-                        <th className="w-[160px] text-right">Nominal</th>
+                        <th className="w-[140px]">Fecha</th>
+                        <th className="min-w-[300px]">Descripción</th>
+                        <th className="w-[150px]">Categoría</th>
+                        <th className="w-[160px] text-right">Valor</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -472,7 +472,7 @@ export function PublicLandingPage({
                               <p className="font-black text-slate-800">{expense[3] ?? expense[1]}</p>
                             </td>
                             <td>
-                              <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-500">{expense[1] ?? 'Operasional'}</span>
+                              <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-500">{expense[1] ?? 'Operación'}</span>
                             </td>
                             <td className="text-right font-black text-rose-500">{expense[7] ?? expense[6]}</td>
                           </tr>
@@ -489,7 +489,7 @@ export function PublicLandingPage({
                   <p className="text-sm font-semibold text-slate-500">
                     Menampilkan {filteredExpenses.length} data pengeluaran pada periode aktif
                   </p>
-                  <span className="rounded-full bg-slate-100 px-4 py-2 text-xs font-black uppercase tracking-[0.12em] text-slate-500">Scroll tabel</span>
+                  <span className="rounded-full bg-slate-100 px-4 py-2 text-xs font-black uppercase tracking-[0.12em] text-slate-500">Desplace la tabla</span>
                 </div>
               </div>
             </div>
@@ -499,15 +499,15 @@ export function PublicLandingPage({
 
           <section className="public-section-flow public-section-faq relative mx-auto w-full max-w-6xl overflow-hidden px-4 py-24 sm:px-6 lg:px-8" id="faq">
             <div className="public-reveal max-w-4xl">
-              <h2 className="public-gradient-heading text-4xl font-black tracking-tight md:text-6xl">FAQ</h2>
+              <h2 className="public-gradient-heading text-4xl font-black tracking-tight md:text-6xl">Preguntas frecuentes</h2>
               <p className="mt-5 text-base font-semibold leading-relaxed text-slate-600 md:text-lg">
-                Pertanyaan umum seputar layanan air, pembayaran, pemasangan baru, dan pelaporan gangguan PAMSIMAS Desa Tanjung Sari.
+                Preguntas comunes sobre el servicio, los pagos, las conexiones nuevas y el reporte de fallas.
               </p>
             </div>
             <div className="public-faq-list public-reveal mt-10">
               {faqs.length === 0 && (
                 <p className="rounded-3xl border border-sky-100 bg-white/80 px-6 py-8 text-sm font-semibold text-slate-500">
-                  Belum ada FAQ yang dipublikasikan oleh admin.
+                  Aún no hay preguntas publicadas.
                 </p>
               )}
               {faqs.map((faq, index) => {
@@ -534,7 +534,7 @@ export function PublicLandingPage({
 
       <PublicFooterSection onMapClick={() => scrollTo('peta-air')} onTransparencyClick={() => scrollTo('pemasukan')} profile={profile} />
       {fieldOfficerWhatsappUrl && (
-        <a className="public-wa-float" href={fieldOfficerWhatsappUrl} rel="noreferrer" target="_blank" aria-label="Hubungi PAMSIMAS lewat WhatsApp">
+        <a className="public-wa-float" href={fieldOfficerWhatsappUrl} rel="noreferrer" target="_blank" aria-label="Escríbanos por WhatsApp">
           <Icon name="whatsapp" />
         </a>
       )}
@@ -567,13 +567,13 @@ function PeriodFilter({
   return (
     <div className="public-period-filter glass-panel public-reveal mt-6">
       <label className="public-period-field">
-        <span>Bulan</span>
+        <span>Mes</span>
         <select onChange={(event) => onMonthChange(event.target.value)} value={month}>
           {monthNames.map((monthName) => <option key={monthName}>{monthName}</option>)}
         </select>
       </label>
       <label className="public-period-field">
-        <span>Tahun</span>
+        <span>Año</span>
         <select onChange={(event) => onYearChange(event.target.value)} value={year}>
           {years.map((yearValue) => <option key={yearValue}>{yearValue}</option>)}
         </select>
@@ -611,16 +611,3 @@ function getProgressSpectrumStyle(progress: number): CSSProperties {
   }
 }
 
-function normalizeWhatsappNumber(value: string) {
-  const digits = value.replace(/[^\d]/g, '')
-
-  if (digits.startsWith('62')) {
-    return digits
-  }
-
-  if (digits.startsWith('0')) {
-    return `62${digits.slice(1)}`
-  }
-
-  return digits
-}

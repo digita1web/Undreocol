@@ -127,6 +127,12 @@ const STATUS_LABELS: Record<string, string> = {
   // Gender (DB enum laki-laki / perempuan)
   'Laki-laki': 'Hombre',
   Perempuan: 'Mujer',
+  // Public map / complaints
+  'Sistem Normal': 'Servicio normal',
+  'Perlu Perhatian': 'Requiere atención',
+  Baru: 'Nuevo',
+  Diproses: 'En proceso',
+  Selesai: 'Resuelto',
   // Misc
   YA: 'SÍ',
   TIDAK: 'NO',
@@ -138,4 +144,19 @@ const STATUS_LABELS: Record<string, string> = {
 export function statusLabel(code: string | null | undefined) {
   if (!code) return '-'
   return STATUS_LABELS[code] ?? code
+}
+
+export const COUNTRY_CALLING_CODE = '57'
+
+/**
+ * Normalises a Colombian phone number for https://wa.me/<number>.
+ * "300 123 4567", "+57 300-123-4567", "573001234567" -> "573001234567".
+ * Returns '' when the input has no digits.
+ */
+export function toWhatsappNumber(value: string | null | undefined) {
+  const digits = (value ?? '').replace(/\D/g, '')
+  if (!digits) return ''
+  if (digits.startsWith(COUNTRY_CALLING_CODE) && digits.length === 12) return digits
+  if (digits.length === 10 && digits.startsWith('3')) return `${COUNTRY_CALLING_CODE}${digits}`
+  return digits
 }

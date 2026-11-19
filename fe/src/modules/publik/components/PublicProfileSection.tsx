@@ -32,9 +32,9 @@ export function PublicProfileSection({
         <>
           <div className={revealClassName ? `${revealClassName} mt-14 flex flex-col justify-between gap-3 md:flex-row md:items-end` : 'mt-14 flex flex-col justify-between gap-3 md:flex-row md:items-end'}>
             <div>
-              <h3 className="public-gradient-heading text-3xl font-black tracking-tight md:text-4xl">Kenapa harus layanan kami?</h3>
+              <h3 className="public-gradient-heading text-3xl font-black tracking-tight md:text-4xl">¿Por qué nuestro servicio?</h3>
               <p className="mt-2 max-w-2xl text-sm font-semibold leading-relaxed text-slate-500">
-                Tiga alasan dasar kenapa layanan PAMSIMAS membantu rumah tangga desa mengakses air bersih dengan lebih tertib.
+                Tres razones por las que el acueducto comunitario ayuda a cada hogar a tener agua de forma ordenada.
               </p>
             </div>
           </div>
@@ -61,9 +61,9 @@ export function PublicProfileSection({
         <div className={revealClassName ? `${revealClassName} mt-16` : 'mt-16'}>
           <div className="mb-7 flex flex-col justify-between gap-3 md:flex-row md:items-end">
             <div>
-              <h3 className="public-gradient-heading text-3xl font-black tracking-tight md:text-4xl">Profil pengurus</h3>
+              <h3 className="public-gradient-heading text-3xl font-black tracking-tight md:text-4xl">Junta directiva</h3>
               <p className="mt-2 max-w-2xl text-sm font-semibold leading-relaxed text-slate-500">
-                Pengurus ditampilkan ringkas dulu, lalu detail tugasnya muncul saat kartu disentuh atau diarahkan kursor.
+                Toque o pase el cursor sobre cada tarjeta para ver las funciones.
               </p>
             </div>
           </div>

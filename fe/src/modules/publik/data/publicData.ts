@@ -1,5 +1,3 @@
-import waterMapImage from '../../../assets/jalur-air-dusun-2-dan-3.png'
-import { makeAvatarPhoto } from '../../../utils/avatar'
 
 export type PublicServiceCard = {
   desc: string
@@ -52,122 +50,84 @@ export type PublicComplaint = {
   createdAt: string
 }
 
+// Default public content for a fresh installation. It is deliberately
+// generic: no real map, people or phone numbers. Each aqueduct fills in its
+// own data from the admin panel (Perfil público / Mapa de la red).
 export const defaultPublicMapSettings: PublicMapSettings = {
-  title: 'Jalur air dan Panduan Pemasangan',
+  title: 'Red de agua y guía de conexión',
   description:
-    'Peta jaringan ditampilkan sebagai gambar resmi yang diunggah admin, sementara panduan pemasangan tampil langsung agar warga mudah memahaminya.',
-  mapNote: 'Gambar peta publik ini dikelola admin dan diperbarui mengikuti kondisi jaringan lapangan terbaru.',
-  coverage: 'Dusun 1 dan Dusun 3',
-  contactLabel: 'Hubungi petugas untuk pendaftaran sambungan baru',
-  contactWhatsapp: '6281234567890',
-  image: waterMapImage,
+    'El mapa de la red lo publica la administración; la guía de conexión se muestra aquí para que cualquier persona la entienda.',
+  mapNote: 'La administración actualiza el mapa según el estado de la red.',
+  coverage: 'Zonas por definir',
+  contactLabel: 'Contacte a la administración para solicitar una conexión nueva',
+  contactWhatsapp: '',
+  image: '',
   status: 'Sistem Normal',
-  guideTitle: 'Panduan pemasangan instalasi air',
+  guideTitle: 'Guía para conectarse al servicio',
   guideDescription:
-    'Panduan ditampilkan langsung di website publik agar warga bisa membaca alur pendaftaran tanpa harus membuka dokumen lain.',
+    'Pasos para solicitar una conexión nueva al acueducto.',
   guideSteps: [
-    'Hubungi petugas atau pengurus wilayah melalui WhatsApp untuk menyampaikan nama dan alamat rumah.',
-    'Petugas mengecek lokasi rumah terhadap jalur pipa pada peta jaringan resmi PAMSIMAS.',
-    'Admin dan petugas menyiapkan jadwal survey atau pemasangan sesuai kebutuhan lapangan.',
-    'Warga menunggu konfirmasi lanjutan dari petugas sampai sambungan siap dikerjakan.',
+    'Escriba por WhatsApp a la administración con su nombre y la dirección de la vivienda.',
+    'Un lector revisa si la vivienda está cerca de la red de tubería.',
+    'La administración programa la visita técnica o la instalación del medidor.',
+    'Espere la confirmación para la conexión.',
   ],
 }
 
 export const defaultPublicProfile: PublicProfileContent = {
-  address: 'Balai Desa Tanjungsari, Dusun 3',
-  contactLabel: 'Nomor WA Narahubung',
-  contactWhatsapp: '6281234567890',
+  address: 'Dirección por definir',
+  contactLabel: 'WhatsApp de contacto',
+  contactWhatsapp: '',
   description:
-    'PAMSIMAS Desa Tanjung Sari adalah layanan air bersih berbasis masyarakat yang mengelola distribusi air rumah tangga, pencatatan pelanggan, pemeliharaan jalur pipa, dan iuran operasional desa secara gotong royong.',
-  established: 'Berdiri sejak 2018',
-  name: 'PAMSIMAS Tanjungsari',
-  officeHoursDays: 'Senin sampai Jumat',
+    'Acueducto comunitario administrado por sus usuarios: distribuye el agua a los hogares, registra lecturas y pagos y mantiene la red.',
+  established: '',
+  name: 'Acueducto comunitario',
+  officeHoursDays: 'Lunes a viernes',
   officeHoursTime: '08:00 - 16:00',
-  title: 'Dikelola warga, dibaca warga.',
+  title: 'Administrado por la comunidad, abierto a la comunidad.',
 }
 
 export const defaultPublicServiceCards: PublicServiceCard[] = [
   {
-    desc: 'Peta jalur, data pelanggan, dan setoran iuran saling terhubung agar warga bisa melihat kondisi layanan dengan tenang.',
+    desc: 'Mapa de la red, suscriptores y pagos conectados para que todos vean el estado del servicio.',
     icon: 'drop',
-    title: 'Layanan air yang terbaca jelas',
+    title: 'Servicio transparente',
   },
   {
-    desc: 'Ringkasan pemasukan dan pengeluaran dibuat sederhana, bukan sekadar angka mentah.',
+    desc: 'Resumen sencillo de ingresos y gastos.',
     icon: 'money',
-    title: 'Kas lebih mudah diawasi',
+    title: 'Caja bajo control',
   },
   {
-    desc: 'Petugas lapangan dan admin bekerja dari catatan yang sama untuk mengurangi selisih data.',
+    desc: 'Lectores y administración trabajan con los mismos registros.',
     icon: 'shield',
-    title: 'Operasional lebih tertib',
+    title: 'Operación ordenada',
   },
 ]
 
-export const defaultPublicMembers: PublicMember[] = [
-  {
-    description: 'Mengawasi arah layanan, keputusan operasional, dan koordinasi warga.',
-    id: 'member-1',
-    image: makeAvatarPhoto('Budi Santoso'),
-    name: 'Budi Santoso',
-    role: 'Ketua PAMSIMAS',
-  },
-  {
-    description: 'Merapikan pencatatan kas, dokumen, laporan, dan arsip pembayaran.',
-    id: 'member-2',
-    image: makeAvatarPhoto('Siti Aminah'),
-    name: 'Siti Aminah',
-    role: 'Sekretaris & Bendahara',
-  },
-  {
-    description: 'Memantau jalur pipa, pompa, dan penanganan gangguan lapangan.',
-    id: 'member-3',
-    image: makeAvatarPhoto('Joko Rianto'),
-    name: 'Joko Rianto',
-    role: 'Koordinator Teknis',
-  },
-  {
-    description: 'Menerima pertanyaan warga dan membantu proses pemasangan baru.',
-    id: 'member-4',
-    image: makeAvatarPhoto('Ahmad Fauzi'),
-    name: 'Ahmad Fauzi',
-    role: 'Layanan Pelanggan',
-  },
-]
-
-export const publicStats = [
-  { label: 'Total Pelanggan', value: '1,245', icon: 'team' },
-  { label: 'Wilayah Terlayani', value: 'Dusun 3+', icon: 'map' },
-  { label: 'Pembayaran Aktif', value: '82%', icon: 'money' },
-  { label: 'Pengaduan Aktif', value: '3', icon: 'shield' },
-]
-
-export const publicIssues = [
-  ['11 Agu 2026', 'RT 02 Dusun 3', 'Tekanan air menurun', 'Diproses'],
-  ['09 Agu 2026', 'RT 04 Dusun 3', 'Kebocoran pipa sekunder', 'Selesai'],
-  ['04 Agu 2026', 'Dusun 1 RW 05', 'Pembersihan jalur pipa', 'Selesai'],
-]
+// No fictitious people: the board is added from the admin panel.
+export const defaultPublicMembers: PublicMember[] = []
 
 export const publicFaq = [
   {
-    category: 'Pembayaran',
+    category: 'Pagos',
     items: [
       {
-        question: 'Bagaimana cara bayar tagihan air?',
-        answer: 'Pembayaran dapat dilakukan melalui petugas penagih wilayah atau QRIS resmi PAMSIMAS saat tersedia.',
+        question: '¿Cómo pago la factura del agua?',
+        answer: 'Puede pagar al lector de su zona cuando le entregue el recibo, o en la oficina del acueducto.',
       },
       {
-        question: 'Kapan jatuh tempo pembayaran setiap bulannya?',
-        answer: 'Pembayaran dianjurkan dilakukan sebelum tanggal 25 agar status pelanggan tetap tercatat lunas.',
+        question: '¿Hasta qué día puedo pagar sin recargo?',
+        answer: 'La fecha límite aparece en el recibo. Después de esa fecha se cobra el recargo por mora.',
       },
     ],
   },
   {
-    category: 'Pengaduan',
+    category: 'Reclamos',
     items: [
       {
-        question: 'Bagaimana cara melaporkan pipa bocor?',
-        answer: 'Gunakan menu Pengaduan, isi lokasi detail, kategori kebocoran pipa, dan unggah foto bila ada.',
+        question: '¿Cómo reporto una fuga?',
+        answer: 'Escriba por WhatsApp a la administración con la dirección exacta y, si puede, una foto.',
       },
     ],
   },
@@ -175,8 +135,3 @@ export const publicFaq = [
 
 export const publicProfile = defaultPublicProfile
 export const publicServiceCards = defaultPublicServiceCards
-export const organizationMembers = defaultPublicMembers.map((member) => [member.name, member.role] as const)
-export const organizationMemberNotes: Record<string, string> = Object.fromEntries(
-  defaultPublicMembers.map((member) => [member.role, member.description]),
-)
-

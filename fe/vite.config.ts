@@ -61,7 +61,7 @@ export default defineConfig({
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/api\//],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-        globIgnores: ['**/jalur-air-*.png', '**/pamsimas-dusun-*-map-*.png'],
+        globIgnores: [],
         runtimeCaching: [
           {
             urlPattern: ({ request, url }) => request.method === 'GET' && url.pathname.startsWith('/api/publik/'),

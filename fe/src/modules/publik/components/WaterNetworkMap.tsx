@@ -12,7 +12,7 @@ export function WaterNetworkMap({ settings }: WaterNetworkMapProps) {
           <img alt={settings.title} className="h-full w-full object-contain" decoding="sync" loading="eager" src={settings.image} />
         ) : (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm font-bold text-slate-400">
-            Gambar peta belum dipublikasikan.
+            El mapa aún no se ha publicado.
           </div>
         )}
       </div>

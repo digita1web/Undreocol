@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { Icon } from '../../../components/Icon'
 import type { PublicMapSettings } from '../data/publicData'
 import { WaterNetworkMap } from './WaterNetworkMap'
+import { toWhatsappNumber } from '../../../utils/locale'
 
 export function PublicMapGuideSection({
   mapSettings,
@@ -10,7 +11,7 @@ export function PublicMapGuideSection({
   mapSettings: PublicMapSettings
   previewMode?: boolean
 }) {
-  const whatsappNumber = normalizeWhatsappNumber(mapSettings.contactWhatsapp)
+  const whatsappNumber = toWhatsappNumber(mapSettings.contactWhatsapp)
   const fieldOfficerWhatsappUrl = whatsappNumber ? `https://wa.me/${whatsappNumber}` : ''
   const hasGuideDescription = mapSettings.guideDescription.trim().length > 0
   const sectionClassName = previewMode
@@ -29,12 +30,12 @@ export function PublicMapGuideSection({
       <div className={revealClassName ? `${revealClassName} lg:col-span-7` : 'lg:col-span-7'}>
         <div className="elevated-card public-map-card public-map-card-equal">
           <div className="public-map-shell relative overflow-hidden rounded-t-[1.35rem] bg-white shadow-[inset_0_0_30px_rgba(15,23,42,0.08)]">
-            <Suspense fallback={<div className="flex aspect-video items-center justify-center text-sm font-black text-slate-400">Memuat peta air...</div>}>
+            <Suspense fallback={<div className="flex aspect-video items-center justify-center text-sm font-black text-slate-400">Cargando el mapa...</div>}>
               <WaterNetworkMap settings={mapSettings} />
             </Suspense>
           </div>
           <p className="public-map-note">
-            <span>Catatan:</span> {mapSettings.mapNote}
+            <span>Nota:</span> {mapSettings.mapNote}
           </p>
         </div>
       </div>
@@ -76,16 +77,3 @@ export function PublicMapGuideSection({
   )
 }
 
-function normalizeWhatsappNumber(value: string) {
-  const digits = value.replace(/[^\d]/g, '')
-
-  if (digits.startsWith('62')) {
-    return digits
-  }
-
-  if (digits.startsWith('0')) {
-    return `62${digits.slice(1)}`
-  }
-
-  return digits
-}
