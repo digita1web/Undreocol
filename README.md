@@ -4,6 +4,11 @@ Sistema de código abierto para **acueductos comunitarios**: suscriptores, lectu
 
 Creado por **Mateo Castro**. Está basado en [PAMSIMAS](https://github.com/luminariadev/pamsimas) de luminariadev, publicado con licencia MIT; ver [LICENSE](LICENSE) y [docs/legacy/README-PAMSIMAS.md](docs/legacy/README-PAMSIMAS.md).
 
+## Documentos de control
+
+- [HARNESS.md](HARNESS.md): entorno, verificaciones obligatorias, reglas y trampas conocidas.
+- [CHANGELOG.md](CHANGELOG.md): registro de cambios.
+
 ## Cómo funciona
 
 - **Una instalación por acueducto.** Cada acueducto usa su propio equipo y su propia base SQLite, y desde **Ajustes** configura su nombre, su tarifa y el formato del recibo.
@@ -14,11 +19,11 @@ Creado por **Mateo Castro**. Está basado en [PAMSIMAS](https://github.com/lumin
 
 | Funcionalidad | Estado |
 |---|---|
-| Recibo editable en español y COP | ✅ |
+| Recibo editable en español y COP, con logo propio | ✅ |
 | Lectura de medidor sin conexión | ❌ pendiente (la PWA solo guarda archivos estáticos) |
 | Foto / escaneo (OCR) del medidor analógico | ❌ pendiente |
 | Medidores digitales | ❌ más adelante |
-| Traducción completa al español | 🟡 en progreso (quedan textos en indonesio) |
+| Interfaz completa en español | ✅ (verificado con `scripts/check_i18n.py` y prueba en navegador) |
 | Pagos QRIS (Indonesia) | 🟡 por retirar |
 
 ## Requisitos
@@ -51,6 +56,7 @@ npm run dev -- --host
 ```bash
 cd be && php artisan test
 cd fe && npm run build && npm run lint
+python3 scripts/check_i18n.py
 ```
 
 ## Licencia

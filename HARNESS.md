@@ -1,0 +1,162 @@
+# HARNESS — cómo se trabaja y se verifica Undrecol
+
+Este documento es el **arnés de control** del proyecto: cómo preparar el entorno, qué debe pasar antes de cada commit, las reglas que no se rompen y las trampas ya conocidas. Si un cambio contradice algo de aquí, se actualiza este archivo en el mismo commit.
+
+El historial de cambios está en [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+## 1. Entorno de desarrollo
+
+| Herramienta | Versión | Nota |
+|---|---|---|
+| PHP | 8.4 con `pdo_sqlite`, `sqlite3`, `gd`, `mbstring` | `composer.json` exige `^8.4` |
+| Composer | 2.x | |
+| Node.js | 22 | Vite 8; el script de humo usa el `WebSocket` nativo de Node 22 |
+| Base de datos | SQLite | Una base por instalación (un acueducto = una instalación) |
+
+**Sin sudo (Linux):** se puede usar el binario estático de PHP de [static-php-cli](https://static-php.dev) (licencia MIT):
+
+```bash
+# PHP 8.4 y Composer en ~/.local/bin
+export PATH=~/.local/bin:$PATH
+php -v && composer -V
+```
+
+Primer arranque:
+
+```bash
+cd be && cp .env.example .env && php artisan key:generate
+touch database/database.sqlite && php artisan migrate --seed
+cd ../fe && cp .env.example .env && npm ci
+```
+
+> `fe/.env`: `VITE_USE_MOCK_API=false`. Si `VITE_REVERB_APP_KEY` tiene valor, el frontend intenta conectarse a Reverb; como no lo usamos, déjelo **vacío**.
+
+---
+
+## 2. Puertas de calidad (antes de cada commit)
+
+Las cuatro deben pasar. El CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) ejecuta las tres primeras.
+
+| # | Comando | Qué garantiza |
+|---|---|---|
+| 1 | `cd be && php artisan test` | Backend: 48 tests (SQLite en memoria) |
+| 2 | `cd fe && npm run build && npm run lint` | Tipos TypeScript + bundle; el lint no debe sumar avisos nuevos |
+| 3 | `python3 scripts/check_i18n.py` | Ningún texto visible en indonesio (sale con 1 si encuentra) |
+| 4 | Prueba de humo en navegador (sección 3) | La app real carga, inicia sesión y no muestra errores ni indonesio |
+
+La puerta 4 es obligatoria cuando el cambio toca pantallas. **Revise las capturas**: el resultado en texto solo no basta (ver trampa T6).
+
+---
+
+## 3. Prueba de humo en navegador
+
+Se usa [scripts/smoke_ui.mjs](scripts/smoke_ui.mjs), sin dependencias: Node 22 más un Chromium headless.
+
+```bash
+# 1. Base limpia con el seeder de instalación real
+DB=/tmp/undrecol-smoke.sqlite; rm -f $DB; touch $DB
+cd be
+DB_CONNECTION=sqlite DB_DATABASE=$DB INITIAL_ADMIN_PASSWORD=Prueba-2026 php artisan migrate --seed --force
+
+# 2. Backend: desde be/public y con php -S (NO "artisan serve", ver trampa T1)
+cd public && DB_CONNECTION=sqlite DB_DATABASE=$DB BROADCAST_CONNECTION=log \
+  php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+
+# 3. Frontend (otra terminal)
+cd fe && VITE_REVERB_APP_KEY= npx vite --host 127.0.0.1 --port 5173
+
+# 4. Recorrido (otra terminal)
+CHROME_BIN=/ruta/a/chrome-headless-shell SMOKE_USER=admin SMOKE_PASS=Prueba-2026 \
+  node scripts/smoke_ui.mjs /tmp/capturas /admin/inicio /admin/ajustes /admin/suscriptores \
+  /admin/lectores /admin/recibos /admin/verificar-entregas /admin/caja /admin/gastos \
+  /admin/reportes /admin/transparencia-por-zona /admin/perfil-acueducto /admin/mapa-publico \
+  /admin/mi-cuenta /admin/ayuda /sitio
+```
+
+Para el módulo del lector hay que crear antes una zona, un lector y un suscriptor, desde el panel o por la API, y repetir el paso 4 con `SMOKE_USER=<usuario del lector>` y `SMOKE_PASS=<su celular>` en las rutas `/lector/...`.
+
+El script **sale con código 1 si el login falla**. Por cada página devuelve la ruta final, las líneas sospechosas y los errores de consola.
+
+---
+
+## 4. Reglas del proyecto
+
+### R1. Un acueducto = una instalación
+Nada específico de un acueducto va en el código: nombre, NIT, ciudad, logo, tarifa, firmante, notas del recibo, mapa, perfil público. Todo se configura en **Ajustes** o en **Perfil público**. Los valores por defecto son genéricos.
+
+### R2. Códigos internos ≠ textos visibles
+Los códigos heredados de PAMSIMAS forman parte del contrato API/BD y **no se renombran**: `lunas`, `menunggak`, `tunai`, `aktif`, `'Sudah Dicatat'`, `'Menunggu Verifikasi'`, `dusun/rw/rt`, rol `petugas`, etc. Se traducen **solo al mostrarse**:
+- `statusLabel(codigo)` en [fe/src/utils/locale.ts](fe/src/utils/locale.ts). `Badge` ya lo usa.
+- En `<option>`: `<option value="Aktif">Activo</option>`, con el valor como código y la etiqueta en español.
+- Nunca se compara contra un texto traducido.
+
+### R3. Formato regional en un solo lugar
+Moneda, fechas, meses y WhatsApp salen de `fe/src/utils/locale.ts`: `formatMoney`, `formatDate*`, `formatMonthYear`, `MONTH_NAMES_ES`, `toWhatsappNumber` (+57). Prohibido `Intl` con otro locale, `Rp`, `IDR` o `Asia/Jakarta`. Zona horaria: `America/Bogota`.
+
+### R4. Lo impreso no cambia
+Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el formato (`layout`), el firmante y la ruta del logo. Cambiar Ajustes no altera recibos ya impresos. Los logos se guardan con nombre por hash y nunca se borran.
+
+### R5. Seguridad de archivos
+`logo_path` solo lo asigna el servidor. Rutas fuera de `branding/` o con `..` caen al logo genérico. Logos: solo PNG/JPG (sin SVG), máximo 1 MB.
+
+### R6. Base de datos
+- Las migraciones ya creadas **no se editan**: se agrega una nueva, reversible, que solo toca datos que conservan los valores heredados.
+- Los seeders son idempotentes y **no sobrescriben** lo configurado (`firstOrCreate`).
+- Al modelo `Setting` (cast `array`) se le pasan valores PHP, **nunca** `json_encode()` (ver trampa T3).
+
+### R7. Licencia
+MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](LICENSE); Undrecol (Mateo Castro) se agrega encima.
+
+### Terminología
+
+| Código interno (indonesio) | En pantalla |
+|---|---|
+| pelanggan | suscriptor (códigos `SUS-001`) |
+| petugas | lector / cobrador (códigos `LEC-001`) |
+| setoran | entrega (de dinero a caja) |
+| kwitansi / tagihan | recibo (`REC-…`) / factura |
+| kas tunai / kas qris | caja efectivo / caja digital |
+| dusun / rw / rt / kampung | sector / zona / manzana / barrio |
+| admin_fee | cargo fijo (por defecto "Mantenimiento alcantarillado") |
+| denda | recargo por mora |
+
+---
+
+## 5. Decisiones tomadas
+
+| Fecha | Decisión |
+|---|---|
+| 2026-11-19 | Una instalación por acueducto (SQLite propio). No multi-tenant. |
+| 2026-11-19 | Tarifa: `consumo (m³) × valor del m³ + cargo fijo`. Cargo fijo = mantenimiento del alcantarillado ($ 5.000). Sin estratos ni subsidios. |
+| 2026-11-19 | Formato del recibo editable por acueducto, incluido el logo. |
+| 2026-11-19 | Medidores analógicos con lectura por foto/OCR (pendiente); digitales más adelante. |
+| 2026-11-19 | Rutas en español: `/sitio`, `/admin/...`, `/lector/...`. |
+
+---
+
+## 6. Trampas conocidas
+
+| # | Trampa | Cómo evitarla |
+|---|---|---|
+| T1 | `php artisan serve` **no pasa** variables como `DB_DATABASE` al proceso hijo: termina usando el `.env` | Usar `php -S` desde `be/public` (sección 3) |
+| T2 | `php -S` desde `be/` responde 500/HTML en `/api/*` (`index.php` no encontrado) | Ejecutarlo desde `be/public` |
+| T3 | `Setting::updateOrCreate([... 'value' => json_encode(...)])` codifica dos veces; quien lee recibe texto y cae a los valores por defecto sin avisar | Pasar arreglos o escalares |
+| T4 | Al reemplazar un formateador por el central, una función local con el mismo nombre queda llamándose a sí misma (recursión infinita) | Compilar (`npm run build`) tras cada reemplazo masivo; TypeScript lo marca como conflicto de import |
+| T5 | Un reemplazo de texto que admite cualquier espacio como límite cambia códigos (`'Belum Input Meter'` → roto) | Reemplazar solo literales completos o texto JSX; revisar comparaciones (`===`, `includes`, `startsWith`) |
+| T6 | Una prueba de navegador sin login exitoso "pasa" mostrando solo el login | `smoke_ui.mjs` falla si sigue en `/login`; revise las capturas |
+| T7 | Los detectores por lista de palabras no ven modales cerrados ni palabras cortas ("Meter Ini") | `check_i18n.py` más la prueba de humo más la revisión de capturas |
+| T8 | La validación de Laravel muestra claves crudas (`validation.required`) si `APP_LOCALE` no tiene archivo de idioma | `APP_LOCALE=es`, `APP_FALLBACK_LOCALE=en`; textos en `be/lang/es/validation.php` |
+
+---
+
+## 7. Pendientes conocidos
+
+1. **Seguridad:** contraseñas por defecto (`INITIAL_ADMIN_PASSWORD=password`; la contraseña del lector es su celular) y 13 avisos de `composer audit`.
+2. **QRIS (Indonesia):** retirar o reemplazar por un medio de pago colombiano. Los códigos `qris` siguen en BD y API.
+3. **Lectura de medidor:** foto obligatoria, OCR de medidor analógico (Tesseract.js) con confirmación manual y cola sin conexión (IndexedDB).
+4. **Datos demo** (`PamsimasSeeder`, `SEED_DEMO_DATA=true`) y repositorios *mock* del frontend siguen con nombres y zonas de Indonesia; los usan 11 archivos de test.
+5. Documentación en `docs/` todavía en indonesio; `docker-compose.yml` sin adaptar (no se usa Docker).
+6. Anclas del sitio público en indonesio (`/sitio#peta-air`, `#pemasukan`).
+7. El frontend no tiene ejecutor de tests unitarios; `toWhatsappNumber` se probó con un script aparte.
