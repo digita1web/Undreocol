@@ -18,7 +18,7 @@ class EnsureIdempotentRequest
         if ($key === '') {
             return new JsonResponse([
                 'code' => 'VALIDATION_ERROR',
-                'errors' => ['idempotency_key' => ['Header Idempotency-Key wajib dikirim.']],
+                'errors' => ['idempotency_key' => ['Debe enviar el encabezado Idempotency-Key.']],
                 'message' => 'Datos no válidos.',
             ], 422);
         }

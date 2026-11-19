@@ -16,7 +16,7 @@ class DepositResource extends JsonResource
             'id' => $this->id,
             'note' => $this->verification_note ?? $this->rejection_reason,
             'officer' => $this->whenLoaded('officer', fn () => [
-                'code' => sprintf('PTG-%03d', $this->officer_id),
+                'code' => sprintf('LEC-%03d', $this->officer_id),
                 'id' => $this->officer_id,
                 'name' => $this->officer?->name,
             ]),

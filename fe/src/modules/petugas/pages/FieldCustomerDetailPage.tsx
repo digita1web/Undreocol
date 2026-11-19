@@ -4,7 +4,7 @@ import { TableCard } from '../../../components/TableCard'
 import type { SetPage } from '../../../types'
 import type { FieldCustomer } from '../data/petugasData'
 import { getFieldPaymentStatus } from '../data/petugasData'
-import { formatMoney, formatMonthYear } from '../../../utils/locale'
+import { formatMoney, formatMonthYear, statusLabel } from '../../../utils/locale'
 
 type FieldCustomerDetailPageProps = {
   customer: FieldCustomer
@@ -21,7 +21,7 @@ export function FieldCustomerDetailPage({ customer, onPay, setPage }: FieldCusto
     <>
       <button className="back-link" onClick={() => setPage('field-customers')}>
         <Icon name="back" />
-        Kembali
+        Volver
       </button>
       <PageTitle title="Detalle del suscriptor" />
       <div className="detail-grid field-detail-clean field-customer-detail-grid">
@@ -41,7 +41,7 @@ export function FieldCustomerDetailPage({ customer, onPay, setPage }: FieldCusto
             <dt>Última lectura</dt>
             <dd>{customer.meterSubmittedAt ?? 'Sin lectura este mes'}</dd>
             <dt>Estado de la factura</dt>
-            <dd>{paymentStatus}</dd>
+            <dd>{statusLabel(paymentStatus)}</dd>
           </dl>
         </section>
 

@@ -53,7 +53,7 @@ class PublicMapController extends Controller
     {
         return PublicMapSetting::firstOrCreate([], [
             'status' => 'normal',
-            'title' => 'Peta Jaringan Air',
+            'title' => 'Red de agua',
         ]);
     }
 

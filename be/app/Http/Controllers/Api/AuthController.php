@@ -36,10 +36,10 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        app(AuditLogger::class)->write($request->user(), 'auth.logout', 'Pengguna keluar dari aplikasi.');
+        app(AuditLogger::class)->write($request->user(), 'auth.logout', 'Cierre de sesión.');
         $request->user()?->currentAccessToken()?->delete();
 
-        return response()->json(['message' => 'Berhasil logout.']);
+        return response()->json(['message' => 'Sesión cerrada.']);
     }
 
     public function me(Request $request): JsonResponse

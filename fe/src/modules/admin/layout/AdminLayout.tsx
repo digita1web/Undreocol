@@ -22,7 +22,7 @@ export function AdminLayout({ children, page, setPage }: AdminLayoutProps) {
     <div className={`app-shell ${isSidebarOpen ? 'sidebar-open' : ''}`}>
       <Sidebar page={page} setPage={navigate} />
       <button
-        aria-label="Tutup menu"
+        aria-label="Cerrar menú"
         className="sidebar-backdrop"
         onClick={() => setIsSidebarOpen(false)}
         type="button"

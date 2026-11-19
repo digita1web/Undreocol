@@ -93,9 +93,9 @@ export function Sidebar({ page, setPage }: SidebarProps) {
       <div className="sidebar-footer">
         <button onClick={() => setPage('system-settings')}>
           <Icon name="grid" />
-          Pengaturan Sistem
+          Ajustes
         </button>
-        <button className="danger" onClick={() => { logout(); setPage('login') }}>Logout</button>
+        <button className="danger" onClick={() => { logout(); setPage('login') }}>Cerrar sesión</button>
       </div>
     </aside>
   )

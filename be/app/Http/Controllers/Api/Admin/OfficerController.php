@@ -144,7 +144,7 @@ class OfficerController extends Controller
 
         return [
             'id' => $officer->id,
-            'officer_code' => 'PTG-'.str_pad((string) $officer->id, 3, '0', STR_PAD_LEFT),
+            'officer_code' => 'LEC-'.str_pad((string) $officer->id, 3, '0', STR_PAD_LEFT),
             'name' => $officer->name,
             'username' => $officer->username,
             'phone' => $officer->phone,

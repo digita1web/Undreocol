@@ -212,7 +212,7 @@ export function PamsimasProfilePage({
                     }} type="file" />
                   </label>
                   <label>Nombre<input onChange={(e) => setMembers((current) => current.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} placeholder="Nombre del integrante" value={member.name} /></label>
-                  <label>Cargo<input onChange={(e) => setMembers((current) => current.map((item, i) => i === index ? { ...item, role: e.target.value } : item))} placeholder="Jabatan" value={member.role} /></label>
+                  <label>Cargo<input onChange={(e) => setMembers((current) => current.map((item, i) => i === index ? { ...item, role: e.target.value } : item))} placeholder="Cargo" value={member.role} /></label>
                   <label>Funciones<textarea onChange={(e) => setMembers((current) => current.map((item, i) => i === index ? { ...item, description: e.target.value } : item))} placeholder="Descripción breve de sus funciones" rows={4} value={member.description} /></label>
                 </div>
               ))}

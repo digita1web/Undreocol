@@ -135,7 +135,7 @@ export function PhotoCropModal({ description, imageUrl, onApply, onCancel, title
             width={BOX_SIZE}
           />
           <div className="photo-crop-zoom">
-            <button aria-label="Perkecil" onClick={() => applyZoom(zoom - ZOOM_STEP)} type="button">−</button>
+            <button aria-label="Alejar" onClick={() => applyZoom(zoom - ZOOM_STEP)} type="button">−</button>
             <input
               max={MAX_ZOOM}
               min={MIN_ZOOM}
@@ -144,12 +144,12 @@ export function PhotoCropModal({ description, imageUrl, onApply, onCancel, title
               type="range"
               value={zoom}
             />
-            <button aria-label="Perbesar" onClick={() => applyZoom(zoom + ZOOM_STEP)} type="button">+</button>
+            <button aria-label="Acercar" onClick={() => applyZoom(zoom + ZOOM_STEP)} type="button">+</button>
           </div>
         </div>
         <div className="modal-foot">
-          <button className="ghost" onClick={onCancel} type="button">Batal</button>
-          <button className="primary" onClick={handleApply} type="button">Gunakan Foto</button>
+          <button className="ghost" onClick={onCancel} type="button">Cancelar</button>
+          <button className="primary" onClick={handleApply} type="button">Usar foto</button>
         </div>
       </div>
     </div>

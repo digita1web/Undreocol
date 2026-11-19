@@ -62,7 +62,7 @@ export function TransparencyPage({ setPage }: { setPage: SetPage }) {
         </label>
         <button className="primary small" onClick={() => { setAppliedMonth(month); setAppliedYear(year) }}>Aplicar filtro</button>
       </section>
-      <p className="period-info">Periode transparansi: {appliedMonth} {appliedYear}</p>
+      <p className="period-info">Periodo: {appliedMonth} {appliedYear}</p>
       <p className="period-info subtle-period">Los datos por sector se calculan con los suscriptores activos, igual que en el sitio público.</p>
       {appliedMonth === MONTHS[new Date().getMonth()] && appliedYear === String(new Date().getFullYear()) && (
         <p className="transparency-live-note">Este periodo sigue abierto. El porcentaje no es definitivo: se actualiza hasta fin de mes con los pagos verificados.</p>

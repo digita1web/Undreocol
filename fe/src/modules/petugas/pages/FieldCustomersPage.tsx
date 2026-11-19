@@ -74,7 +74,7 @@ export function FieldCustomersPage({ customers, onSelectCustomer, setPage }: Fie
               <td>{customer.kampung}</td>
               <td>
                 <button className="link" onClick={() => openDetail(customer.id)}>
-                  Detail
+                  Detalle
                 </button>
               </td>
             </tr>

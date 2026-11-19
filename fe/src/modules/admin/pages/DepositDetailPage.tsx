@@ -149,7 +149,7 @@ export function DepositDetailPage({ notify, setPage }: { notify: (message: strin
                   <td>{payment.customer_area ?? '-'}</td>
                   <td>{payment.total_usage} m3</td>
                   <td><strong>{formatMoney(payment.bill_amount)}</strong></td>
-                  <td>{payment.method}</td>
+                  <td>{statusLabel(payment.method)}</td>
                   <td>
                     {payment.proof_preview ? (
                       <a className="table-link" href={payment.proof_preview} rel="noreferrer" target="_blank">Ver foto</a>

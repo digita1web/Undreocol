@@ -28,21 +28,29 @@ class Customer extends Model
         return 'customer_code';
     }
 
+    /** Prefix of new subscriber codes (SUS-001, SUS-002...). */
+    public const CODE_PREFIX = 'SUS';
+
+    /**
+     * Next sequential subscriber code. Codes inherited from PAMSIMAS
+     * ("PAM-006", "PAM 009") still count for the sequence, so a database
+     * that already has them never gets a repeated number.
+     */
     public static function nextCustomerCode(): string
     {
         $lastNumber = static::query()
             ->withTrashed()
-            ->where('customer_code', 'like', 'PAM%')
+            ->where(fn ($query) => $query->where('customer_code', 'like', self::CODE_PREFIX.'%')->orWhere('customer_code', 'like', 'PAM%'))
             ->pluck('customer_code')
             ->reduce(function (int $max, string $code) {
-                if (preg_match('/^PAM[- ](\d+)$/', $code, $matches) === 1) {
+                if (preg_match('/^(?:'.self::CODE_PREFIX.'|PAM)[- ](\d+)$/', $code, $matches) === 1) {
                     return max($max, (int) $matches[1]);
                 }
 
                 return $max;
             }, 0);
 
-        return sprintf('PAM-%03d', $lastNumber + 1);
+        return sprintf(self::CODE_PREFIX.'-%03d', $lastNumber + 1);
     }
 
     public function dusun(): BelongsTo

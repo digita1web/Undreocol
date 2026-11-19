@@ -1,6 +1,7 @@
 import { Badge } from '../../../components/Badge'
 import { PageHeader } from '../../../components/PageHeader'
 import type { FieldProfile } from '../data/petugasData'
+import { statusLabel } from '../../../utils/locale'
 
 type FieldProfilePageProps = {
   profile: FieldProfile
@@ -20,7 +21,7 @@ export function FieldProfilePage({ profile }: FieldProfilePageProps) {
             <p>{profile.role}</p>
             <div className="profile-chip-row">
               <Badge status={profile.status} />
-              <span>{profile.gender}</span>
+              <span>{statusLabel(profile.gender)}</span>
               <span>{profile.area}</span>
             </div>
           </div>
@@ -38,7 +39,7 @@ export function FieldProfilePage({ profile }: FieldProfilePageProps) {
             <div><dt>Usuario</dt><dd>{profile.username}</dd></div>
             <div><dt>Celular</dt><dd>{profile.phone}</dd></div>
             <div><dt>Zona asignada</dt><dd>{profile.area}</dd></div>
-            <div><dt>Género</dt><dd>{profile.gender}</dd></div>
+            <div><dt>Género</dt><dd>{statusLabel(profile.gender)}</dd></div>
           </dl>
           <p className="inline-note">Nota: el número de celular es su contraseña. Solo la administración puede cambiarlo desde el menú Lectores.</p>
         </section>

@@ -222,7 +222,7 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
         <section className="panel empty-state period-empty-state">
           <span className="stat-icon"><Icon name="receipt" /></span>
           <h3>No hay recibos</h3>
-          <p>Belum ada kwitansi siap cetak untuk {month} {year} dan petugas yang dipilih.</p>
+          <p>No hay recibos para imprimir de {month} {year} y el lector seleccionado.</p>
         </section>
       ) : (
       <TableCard
@@ -242,7 +242,7 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
                 type="checkbox"
               />
             </th>
-            <th>No Kwitansi</th>
+            <th>N.º recibo</th>
             <th>Suscriptor</th>
             <th>Lectura anterior</th>
             <th>Lectura actual</th>
@@ -290,9 +290,9 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
 
       {selectedIds.length > 0 && (
         <div className="selection-bar">
-          <strong>{selectedIds.length} tagihan dipilih</strong>
+          <strong>{selectedIds.length} facturas seleccionadas</strong>
           <span>Listo para la hoja A4</span>
-          <button className="primary" onClick={openPrintPreview}>Siapkan {selectedIds.length} Kwitansi</button>
+          <button className="primary" onClick={openPrintPreview}>Preparar {selectedIds.length} recibos</button>
         </div>
       )}
 

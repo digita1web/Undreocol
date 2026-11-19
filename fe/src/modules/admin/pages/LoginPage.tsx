@@ -183,7 +183,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
         </div>
         <div className="modal-body grid gap-4">
           <label className="grid gap-2 text-sm font-bold text-slate-700">
-            Email
+            Correo
             <input
               className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium text-slate-800 outline-none focus:border-[#0070A8] disabled:bg-slate-100"
               disabled={step === 'reset'}

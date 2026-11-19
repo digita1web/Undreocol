@@ -65,7 +65,7 @@ export function FieldDepositsPage({ customers, deposits, onCreateDeposit }: Fiel
         <div>
           <p className="eyebrow">Dinero por entregar</p>
           <h2>{formatMoney(cashTotal + qrisTotal)}</h2>
-          <p>Tunai {formatMoney(cashTotal)} <span aria-hidden="true">|</span> QRIS {formatMoney(qrisTotal)}</p>
+          <p>Efectivo {formatMoney(cashTotal)} <span aria-hidden="true">|</span> QRIS {formatMoney(qrisTotal)}</p>
         </div>
         <div className="deposit-checklist">
           <span><Icon name="check" /> {payableCustomers.length} pembayaran siap disetorkan</span>

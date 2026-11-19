@@ -400,13 +400,13 @@ export function PublicLandingPage({
               <PeriodFilter month={incomeMonth} onMonthChange={setIncomeMonth} onYearChange={setIncomeYear} year={incomeYear} />
               {isCurrentIncomePeriod && (
                 <p className="transparency-live-note public-transparency-period-note">
-                  Data {incomeMonth} {incomeYear} belum final. Persentase terus dihitung otomatis sampai akhir bulan dari status pembayaran pelanggan yang telah diverifikasi Admin.
+                  Los datos de {incomeMonth} {incomeYear} no son definitivos: el porcentaje se actualiza hasta fin de mes con los pagos verificados.
                 </p>
               )}
               <div className="mt-8 grid gap-7">
                 {incomeRows.length === 0 && (
                   <div className="public-empty-period">
-                    Belum ada informasi transparansi untuk periode {incomeMonth} {incomeYear}.
+                    No hay información para {incomeMonth} {incomeYear}.
                   </div>
                 )}
                 {incomeRows.map((row, index) => (
@@ -414,7 +414,7 @@ export function PublicLandingPage({
                     <div className="mb-4 flex items-end justify-between gap-5">
                       <div>
                         <h3 className="text-xl font-black text-[#0070A8]">{row.name}</h3>
-                        <p className="mt-1 text-sm font-semibold text-slate-500">{row.paid} dari {row.total} pelanggan sudah membayar</p>
+                        <p className="mt-1 text-sm font-semibold text-slate-500">{row.paid} de {row.total} suscriptores han pagado</p>
                       </div>
                       <strong className="text-3xl font-black text-[#0070A8]">{row.progress}%</strong>
                     </div>
@@ -434,13 +434,13 @@ export function PublicLandingPage({
             <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-6 px-4 py-24 sm:px-6 lg:grid-cols-[1fr_3fr] lg:px-8" id="pengeluaran">
               <aside className="public-reveal lg:sticky lg:top-28 lg:self-start">
                 <div className="glass-panel public-expense-summary-card rounded-[2rem] p-6 shadow-card-elevated transition-all duration-300 hover:-translate-y-1 hover:shadow-glass-glow sm:p-7">
-                  <h2 className="public-gradient-heading text-3xl font-black leading-tight tracking-tight md:text-4xl">Pengeluaran PAMSIMAS Bulan {expenseMonth} {expenseYear}</h2>
+                  <h2 className="public-gradient-heading text-3xl font-black leading-tight tracking-tight md:text-4xl">Gastos de {expenseMonth} {expenseYear}</h2>
                   <p className="mt-4 text-base font-semibold leading-relaxed text-slate-500">Elija el periodo para ver el total de gastos de operación.</p>
                   <PeriodFilter month={expenseMonth} onMonthChange={setExpenseMonth} onYearChange={setExpenseYear} year={expenseYear} />
                   <div className="mt-6 rounded-2xl bg-gradient-to-br from-[#0070A8] via-sky-700 to-[#0A9CA8] p-6 text-white shadow-lg shadow-sky-700/20 transition-all duration-300 hover:scale-[1.025] hover:shadow-2xl hover:shadow-sky-700/25">
                     <p className="text-xs font-black uppercase tracking-[0.14em] text-white/70">Total de gastos</p>
                     <strong className="mt-2 block text-3xl font-black sm:text-4xl">{formatMoney(expenseTotal)}</strong>
-                    <span className="mt-3 block text-sm font-semibold text-white/78">{filteredExpenses.length} transaksi pada periode aktif</span>
+                    <span className="mt-3 block text-sm font-semibold text-white/78">{filteredExpenses.length} movimientos en el periodo</span>
                   </div>
                 </div>
               </aside>
@@ -479,7 +479,7 @@ export function PublicLandingPage({
                         ))
                        ) : (
                          <tr>
-                           <td className="text-center font-semibold text-slate-500" colSpan={4}>Belum ada data pengeluaran untuk periode {expenseMonth} {expenseYear}.</td>
+                           <td className="text-center font-semibold text-slate-500" colSpan={4}>No hay gastos en {expenseMonth} {expenseYear}.</td>
                         </tr>
                       )}
                     </tbody>

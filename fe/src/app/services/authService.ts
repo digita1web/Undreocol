@@ -53,13 +53,13 @@ export async function requestOtp(email: string): Promise<string> {
   })
   const payload = await response.json().catch(() => ({})) as { message?: string }
   if (!response.ok) throw new Error(payload.message ?? 'No se pudo enviar el código.')
-  return payload.message ?? 'Jika email terdaftar, kode OTP telah dikirim.'
+  return payload.message ?? 'Si el correo está registrado, se envió el código.'
 }
 
 export async function resetPasswordWithOtp(email: string, code: string, password: string, passwordConfirmation: string): Promise<string> {
   if (appEnvironment.useMockApi) {
     if (code !== '123456') throw new Error('El código no es correcto. (Modo de prueba: use 123456)')
-    if (password.length < 8) throw new Error('Password baru minimal 8 karakter.')
+    if (password.length < 8) throw new Error('La nueva contraseña debe tener al menos 8 caracteres.')
     if (password !== passwordConfirmation) throw new Error('La confirmación de la nueva contraseña no coincide.')
     return 'Contraseña actualizada. Inicie sesión con la nueva contraseña.'
   }

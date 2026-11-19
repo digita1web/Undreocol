@@ -31,7 +31,7 @@ export function RtDetailPage({ setPage }: { setPage: SetPage }) {
     <>
       <button className="back-link" onClick={() => setPage('dusun-detail')}><Icon name="back" />Transparansi Wilayah / {selected.dusun} / {selected.rt}</button>
       <PageHeader subtitle={`Suscriptores por estado de pago en el barrio ${selected.kampung}.`} title={`Pagos — ${selected.rt} - ${selected.kampung}`} />
-      <p className="period-info">Periode transparansi otomatis: {period.month} {period.year}</p>
+      <p className="period-info">Periodo: {period.month} {period.year}</p>
       <p className="transparency-live-note">Los datos del periodo abierto no son definitivos: se actualizan con los pagos verificados.</p>
       <section className="stat-grid four">
         <StatCard stat={{ label: 'Suscriptores', value: String(total) }} />

@@ -1,10 +1,10 @@
-name: Pamsimas CI
+name: Undrecol CI
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "acueducto-colombia" ]
   pull_request:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "acueducto-colombia" ]
 
 jobs:
   frontend-build:
@@ -17,7 +17,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
           cache-dependency-path: fe/package-lock.json
 
@@ -29,6 +29,20 @@ jobs:
         working-directory: ./fe
         run: npm run build
 
+      - name: Lint
+        working-directory: ./fe
+        run: npm run lint
+
+  i18n-check:
+    name: Textos visibles en español (sin indonesio)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run scripts/check_i18n.py
+        run: python3 scripts/check_i18n.py
+
   backend-check:
     name: Verify Laravel Backend
     runs-on: ubuntu-latest
@@ -39,12 +53,24 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
-          extensions: mbstring, dom, fileinfo, pdo, pdo_mysql
+          php-version: '8.4'
+          extensions: mbstring, dom, fileinfo, pdo, pdo_sqlite, sqlite3, gd, zip
+          tools: composer:v2
 
       - name: Verify PHP syntax across backend
         run: |
           find be/app -type f -name "*.php" -exec php -l {} +
+
+      - name: Install dependencies
+        working-directory: ./be
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Run test suite (SQLite in memory, see phpunit.xml)
+        working-directory: ./be
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan test
 
   docker-compose-validate:
     name: Validate Docker Compose Configuration

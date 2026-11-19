@@ -56,7 +56,7 @@ export const navGroups: NavEntry[] = [
       { page: 'map-settings', label: 'Mapa de la red' },
     ],
   },
-  { type: 'link', page: 'reports', label: 'Laporan Bulanan', icon: 'chart' },
+  { type: 'link', page: 'reports', label: 'Informes', icon: 'chart' },
 ]
 
 export const billRows = presentationBills.map((row) => [

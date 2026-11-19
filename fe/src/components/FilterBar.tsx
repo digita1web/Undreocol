@@ -10,7 +10,7 @@ export function FilterBar({ labels }: { labels: string[] }) {
       ))}
       <button className="ghost">
         <Icon name="filter" />
-        Terapkan Filter
+        Aplicar filtro
       </button>
     </section>
   )

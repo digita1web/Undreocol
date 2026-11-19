@@ -189,13 +189,13 @@ export function ReportsPage({ notify, setPage }: { notify: (message: string) => 
       {report.discrepancy_total !== 0 && (
         <section className="error-panel compact-error">
           <strong>Atención</strong>
-          <p>Total selisih setoran terverifikasi periode ini: {formatMoney(report.discrepancy_total)} dari {report.verified_deposit_count} setoran.</p>
+          <p>Diferencia total en entregas verificadas del periodo: {formatMoney(report.discrepancy_total)} en {report.verified_deposit_count} entregas.</p>
         </section>
       )}
       {!hasReportRows ? (
         <section className="panel empty-state period-empty-state">
           <h3>No hay datos para el informe</h3>
-          <p>Belum ada transaksi untuk {periodLabel}.</p>
+          <p>No hay movimientos en {periodLabel}.</p>
         </section>
       ) : (
         <TableCard title="Movimientos de ingresos y gastos">

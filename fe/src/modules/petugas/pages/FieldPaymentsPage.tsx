@@ -151,11 +151,11 @@ export function FieldPaymentsPage({ activePeriod, billing, customers, onEditPaym
       <p className="period-info">Use esta pantalla para registrar el dinero que recibe en campo.</p>
       <section className={dueDateRange.isOverdue ? 'panel billing-window-banner is-overdue' : 'panel billing-window-banner'}>
         <div className="billing-window-banner__head">
-          <span>Batas Waktu Bayar Tanpa Denda &ndash; {formatPeriodLabel(billingPeriod)}</span>
+          <span>Plazo para pagar sin recargo &ndash; {formatPeriodLabel(billingPeriod)}</span>
           {dueDateRange.isOverdue && <span className="badge danger">Vencido</span>}
         </div>
         <strong className="billing-window-banner__range">
-          Tanggal 1 &ndash; {dueDateRange.dueDay} {formatPeriodLabel(billingPeriod)}
+          Del 1 al {dueDateRange.dueDay} de {formatPeriodLabel(billingPeriod)}
         </strong>
         <p>
           {dueDateRange.isOverdue
@@ -462,7 +462,7 @@ export function PaymentModal({
           </label>
           {method === 'QRIS' && (
             <label>
-              Bukti Transaksi QRIS
+              Comprobante QRIS
               <input accept="image/png,image/jpeg" onChange={(event) => changeQrisProof(event.target.files?.[0])} type="file" />
               <small>Obligatorio para QRIS. Máximo 2 MB, JPG/JPEG/PNG.</small>
               {proof?.qrisName && <span className="file-status">{proof.qrisName}</span>}
@@ -470,7 +470,7 @@ export function PaymentModal({
             </label>
           )}
           <label>
-            Catatan
+            Nota
             <textarea placeholder="Agregue una nota si hace falta..." />
           </label>
           {submitError && <p className="error-panel">{submitError}</p>}

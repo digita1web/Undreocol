@@ -135,7 +135,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
     setApiError(null)
 
     const nextCustomer = {
-      id: form.id.trim() || `PAM-${String(summary.total + 1).padStart(3, '0')}`,
+      id: form.id.trim() || `SUS-${String(summary.total + 1).padStart(3, '0')}`,
       name: form.name.trim(),
       address: form.address.replace(/^\[rw:[^\]]+\]\s*/, '').trim(),
       area: formatCustomerAreaFromForm(form, regionSource),
@@ -403,7 +403,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
                   <option value="">Seleccione manzana / barrio</option>
                   {selectedRtRegions.map((region) => (
                     <option key={region.id} value={region.id}>
-                      {region.rt} - {region.kampung} - {region.households} rumah
+                      {region.rt} - {region.kampung} - {region.households} casas
                     </option>
                   ))}
                 </select>
@@ -424,7 +424,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
             <div className="modal-foot">
               <span className="helper">Los datos se guardan en el servidor. Si no hay conexión, verá un mensaje de error.</span>
               <button className="ghost" onClick={() => { setIsAddModalOpen(false); setEditingCustomerId(null); setForm(defaultForm) }} type="button">
-                Batal
+                Cancelar
               </button>
               <button className="primary" disabled={isSaving} type="submit">
                 {isSaving ? 'Guardando...' : 'Guardar suscriptor'}
@@ -491,7 +491,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
             <div className="modal-foot">
               <span className="helper">Si el sector o la zona ya existe, escriba exactamente el mismo nombre para no duplicarlo.</span>
               <button className="ghost" onClick={() => setIsWilayahModalOpen(false)} type="button">
-                Batal
+                Cancelar
               </button>
               <button className="primary" disabled={isSavingWilayah} type="submit">
                 {isSavingWilayah ? 'Guardando...' : 'Guardar zona'}

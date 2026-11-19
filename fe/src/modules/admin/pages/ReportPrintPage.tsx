@@ -48,7 +48,7 @@ export function ReportPrintPage({ notify, setPage }: { notify: (message: string)
           <div className="button-group">
             <button className="ghost" onClick={() => setPage('reports')}>
               <Icon name="back" />
-              Kembali
+              Volver
             </button>
             <button className="primary" onClick={handlePrint}>
               <Icon name="print" />

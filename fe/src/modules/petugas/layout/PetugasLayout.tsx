@@ -75,7 +75,7 @@ export function PetugasLayout({ children, page, profile, setPage }: PetugasLayou
             }}
           >
             <Icon name="user" />
-            Profil
+            Mi perfil
           </a>
           <a
             className="danger"
@@ -86,7 +86,7 @@ export function PetugasLayout({ children, page, profile, setPage }: PetugasLayou
               navigate('login')
             }}
           >
-            Logout
+            Cerrar sesión
           </a>
         </div>
       </aside>

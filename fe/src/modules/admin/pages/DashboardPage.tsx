@@ -207,7 +207,7 @@ function DashboardError({ message, onRetry }: { message: string; onRetry: () => 
     <section className="error-panel">
       <div>
         <strong>No se pudieron cargar los datos del inicio</strong>
-        <p>{message}. Pastikan Laravel API berjalan dan endpoint dashboard tersedia.</p>
+        <p>{message}. Verifique que el servidor (backend) esté encendido.</p>
       </div>
       <button className="ghost" onClick={onRetry}>Reintentar</button>
     </section>

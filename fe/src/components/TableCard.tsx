@@ -43,7 +43,7 @@ export function TableCard({ children, className = '', title, footer, onDownload,
           {onDownload && (
             <button className="link" onClick={onDownload} type="button">
               <Icon name="download" />
-              Unduh Laporan
+              Descargar informe
             </button>
           )}
         </div>

@@ -204,7 +204,7 @@ function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selecte
           <h3><Icon name="receipt" />Resumen de la factura</h3>
           <div className="invoice-summary-grid">
             <span><small>Lectura anterior</small><b>{numericPreviousMeter} m3</b></span>
-            <span><small>Meter Ini</small><b>{numericMeter === null ? '-' : `${numericMeter} m3`}</b></span>
+            <span><small>Lectura actual</small><b>{numericMeter === null ? '-' : `${numericMeter} m3`}</b></span>
             <span><small>Consumo total</small><b>{usage} m3</b></span>
             <span><small>Mes facturado</small><b>{billingMonth}</b></span>
             <span><small>Valor del m³</small><b>{formatMoney(billingSettings.waterRate)} / m3</b></span>

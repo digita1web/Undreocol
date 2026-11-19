@@ -16,14 +16,14 @@ class HealthController extends Controller
 
             return response()->json([
                 'database' => 'ok',
-                'service' => 'pamsimas-laravel-api',
+                'service' => 'undrecol-api',
                 'status' => 'ok',
                 'time' => now()->toIso8601String(),
             ]);
         } catch (Throwable) {
             return response()->json([
                 'database' => 'unavailable',
-                'service' => 'pamsimas-laravel-api',
+                'service' => 'undrecol-api',
                 'status' => 'degraded',
                 'time' => now()->toIso8601String(),
             ], 503);

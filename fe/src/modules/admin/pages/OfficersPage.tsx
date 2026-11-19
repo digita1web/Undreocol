@@ -292,7 +292,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
               <td>{officer.dusun || '-'}</td>
               <td>{officer.rw || '-'} / {officer.rt || '-'}</td>
               <td>{officer.kampung || '-'}</td>
-              <td>{officer.customers} rumah</td>
+              <td>{officer.customers} casas</td>
               <td><Badge status={officer.status} /></td>
               <td className="action-cell officer-actions">
                 <button className="link" onClick={() => openEditModal(officer)}>Editar</button>
@@ -367,7 +367,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
                   </label>
                   <button className="ghost small" disabled={!selectedRtId} onClick={addSelectedRegion} type="button">
                     <Icon name="plus" />
-                    Tambahkan
+                    Agregar
                   </button>
                 </div>
                 <div className="selected-area-list">
@@ -379,7 +379,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
                     </span>
                   ))}
                 </div>
-                <strong>Total otomatis: {assignedCustomers} rumah</strong>
+                <strong>Total: {assignedCustomers} casas</strong>
               </div>
             </div>
             <div className="modal-foot">

@@ -33,15 +33,15 @@ export function Topbar({ onMenuClick, setPage }: TopbarProps) {
 
   return (
     <header className="topbar">
-      <button aria-label="Buka menu" className="mobile-menu-button" onClick={onMenuClick} type="button">
+      <button aria-label="Abrir menú" className="mobile-menu-button" onClick={onMenuClick} type="button">
         <Icon name="menu" />
       </button>
       <div className="topbar-actions">
-        <button className="topbar-help" onClick={() => setPage('admin-help')} type="button"><Icon name="help" />Panduan</button>
+        <button className="topbar-help" onClick={() => setPage('admin-help')} type="button"><Icon name="help" />Ayuda</button>
         <button className="admin-pill account-button" onClick={() => setPage('admin-account')} type="button">
           <div>
             <strong>{identity.name}</strong>
-            <span>Aktif</span>
+            <span>Activo</span>
           </div>
           <div className="avatar">{identity.photo ? <img alt={identity.name} src={identity.photo} /> : identity.avatar}</div>
         </button>

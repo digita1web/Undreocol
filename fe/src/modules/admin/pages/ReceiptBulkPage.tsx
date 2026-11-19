@@ -108,7 +108,7 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
           <div className="button-group">
             <button className="ghost" onClick={() => setPage('receipts')}>
               <Icon name="back" />
-              Kembali
+              Volver
             </button>
             <button className="primary" disabled={receipts.length === 0 || isPrinting || isPrinted} onClick={handlePrint}>
               <Icon name="print" />

@@ -732,7 +732,7 @@ export async function savePublicProfileContent(input: {
     formData.append(`members[${index}][sort_order]`, String(index + 1))
     if (/^\d+$/.test(member.id)) formData.append(`members[${index}][id]`, member.id)
     if (member.image?.startsWith('data:')) {
-      formData.append(`members[${index}][photo]`, await dataUrlToBlob(member.image), `pengurus-${index + 1}.png`)
+      formData.append(`members[${index}][photo]`, await dataUrlToBlob(member.image), `integrante-${index + 1}.png`)
     }
   }))
 
@@ -766,7 +766,8 @@ export async function getSystemSettings(signal?: AbortSignal): Promise<SystemSet
   return {
     activeMonth: MONTH_NAMES[(billing.month ?? new Date().getMonth() + 1) - 1] ?? MONTH_NAMES[0],
     activeYear: String(billing.year ?? 2026),
-    adminFee: String(tariff.admin_fee ?? baseTariff.admin_fee ?? 5000),
+    // The API sends decimals ("3000.00"); pesos are shown as integers.
+    adminFee: String(Number(tariff.admin_fee ?? baseTariff.admin_fee ?? 5000)),
     dueDate: String(billing.due_day ?? 25),
     lateFee: String(settings.late_fee ?? 2000),
     receiptLayout: mapReceiptLayout(settings.receipt_layout as ReceiptLayoutPayload | undefined),
@@ -774,7 +775,7 @@ export async function getSystemSettings(signal?: AbortSignal): Promise<SystemSet
     receiptLogoUrl: response.data.receipt_logo?.data_uri ?? '',
     signatoryName: signatory.name ?? '',
     signatoryTitle: signatory.title ?? '',
-    waterRate: String(tariff.water_rate_per_m3 ?? baseTariff.water_rate_per_m3 ?? 3000),
+    waterRate: String(Number(tariff.water_rate_per_m3 ?? baseTariff.water_rate_per_m3 ?? 3000)),
   }
 }
 

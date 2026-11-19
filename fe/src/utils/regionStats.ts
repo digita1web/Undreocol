@@ -12,7 +12,7 @@ function parseArea(area: string) {
   const [location = '', kampung = '-'] = area.split(' - ')
   const parts = location.split('/').map((part) => part.trim())
   return {
-    dusun: parts.find((part) => part.startsWith('Dusun')) ?? 'Wilayah Lain',
+    dusun: parts.find((part) => part.startsWith('Dusun')) ?? 'Otras zonas',
     kampung,
     rt: parts.find((part) => part.startsWith('RT')) ?? 'RT -',
     rw: parts.find((part) => part.startsWith('RW')) ?? 'RW -',

@@ -69,7 +69,7 @@ export function CustomerDetailPage({ setPage }: { setPage: SetPage }) {
             <span><small>Periodo</small><b>{formatPeriod(currentBill?.period)}</b></span>
             <span><small>Consumo</small><b>{currentBill?.usage ?? 0} m3</b></span>
             <span><small>Total facturado</small><b className={!isPaid && currentBill ? 'money-red' : ''}>{formatCurrency(currentBill?.amount ?? 0)}</b></span>
-            <span><small>Consumo promedio</small><b>{averageUsage} m3/bulan</b></span>
+            <span><small>Consumo promedio</small><b>{averageUsage} m³/mes</b></span>
             <span><small>Impresión del recibo</small><b>{currentBill?.printStatus === 'sudah_dicetak' ? 'Impreso' : 'Sin imprimir'}</b></span>
             <span><small>Recargo por mora</small><b>{formatCurrency(currentBill?.lateFee ?? 0)}</b></span>
           </div>
