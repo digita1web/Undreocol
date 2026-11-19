@@ -176,7 +176,7 @@ export function FieldPaymentsPage({ activePeriod, billing, customers, onEditPaym
           <option>Terinput Meter</option>
           <option>Belum Membayar</option>
           <option>Sudah Membayar</option>
-          <option>Lunas</option>
+          <option value="Lunas">Pagado</option>
         </select>
         <button className="primary small" onClick={() => { setFilters(draftFilters); setPageNumber(1) }}>Terapkan Filter</button>
         <label className="search-field push-right">

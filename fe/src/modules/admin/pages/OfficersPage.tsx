@@ -115,7 +115,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
           return
         }
 
-        setApiError(error instanceof Error ? error.message : 'Data petugas dari backend belum bisa dimuat.')
+        setApiError(error instanceof Error ? error.message : 'No se pudieron cargar los lectores desde el servidor.')
       }
     }
 
@@ -218,7 +218,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
       setIsModalOpen(false)
       setForm(defaultOfficerForm)
     } catch (error) {
-      setApiError(error instanceof Error ? error.message : 'Data petugas belum berhasil disimpan ke backend.')
+      setApiError(error instanceof Error ? error.message : 'No se pudo guardar el lector en el servidor.')
     } finally {
       setIsSaving(false)
     }
@@ -230,7 +230,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
     }
 
     if (file.size > 2 * 1024 * 1024) {
-      setApiError('Ukuran foto petugas maksimal 2MB.')
+      setApiError('La foto del lector puede pesar máximo 2 MB.')
       return
     }
 
@@ -240,36 +240,36 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
   return (
     <>
       <PageHeader
-        action={<button className="primary" onClick={openCreateModal}><Icon name="plus" />Tambah Petugas</button>}
-        subtitle="Kelola akun petugas, wilayah tugas, dan pelanggan yang otomatis masuk ke akun petugas."
-        title="Data Petugas"
+        action={<button className="primary" onClick={openCreateModal}><Icon name="plus" />Agregar lector</button>}
+        subtitle="Administre las cuentas de los lectores y sus zonas; los suscriptores de esas zonas se les asignan automáticamente."
+        title="Lectores"
       />
       <section className="stat-grid three compact-summary-cards tiny-summary-cards">
-        <StatCard stat={{ label: 'Total Petugas', value: String(officers.length), tone: 'blue' }} />
-        <StatCard stat={{ label: 'Petugas Aktif', value: String(officers.filter((officer) => officer.status === 'Aktif').length), tone: 'green' }} />
-        <StatCard stat={{ label: 'Wilayah Tugas', value: String(regionSource.length), tone: 'orange' }} />
+        <StatCard stat={{ label: 'Total de lectores', value: String(officers.length), tone: 'blue' }} />
+        <StatCard stat={{ label: 'Lectores activos', value: String(officers.filter((officer) => officer.status === 'Aktif').length), tone: 'green' }} />
+        <StatCard stat={{ label: 'Zonas asignadas', value: String(regionSource.length), tone: 'orange' }} />
       </section>
       {apiError && (
         <section className="error-panel compact-error">
-          <strong>Backend petugas belum sinkron sempurna</strong>
+          <strong>El servidor no está sincronizado por completo</strong>
           <p>{apiError}</p>
         </section>
       )}
       <section className="filter-bar compact-filter">
         <label className="search-field full-search">
           <Icon name="search" />
-          <input onChange={(event) => setQuery(event.target.value)} placeholder="Cari petugas, username, no. HP, dusun, RT, atau kampung..." value={query} />
+          <input onChange={(event) => setQuery(event.target.value)} placeholder="Buscar lector, usuario, celular, sector, manzana o barrio..." value={query} />
         </label>
         <select className="input-select compact-select" onChange={(event) => setDraftFilters({ ...draftFilters, dusun: event.target.value })} value={draftFilters.dusun}>
-          <option value="">Semua Dusun</option>
+          <option value="">Todos los sectores</option>
           {availableDusun.map((dusun) => <option key={dusun}>{dusun}</option>)}
         </select>
         <select className="input-select compact-select" onChange={(event) => setDraftFilters({ ...draftFilters, status: event.target.value })} value={draftFilters.status}>
-          <option value="">Semua Status</option>
-          <option>Aktif</option>
-          <option>Nonaktif</option>
+          <option value="">Todos los estados</option>
+          <option value="Aktif">Activo</option>
+          <option value="Nonaktif">Inactivo</option>
         </select>
-        <button className="primary small" onClick={() => { setFilters(draftFilters); setPageNumber(1) }}>Terapkan Filter</button>
+        <button className="primary small" onClick={() => { setFilters(draftFilters); setPageNumber(1) }}>Aplicar filtro</button>
       </section>
       <TableCard
         className="officers-table"
@@ -277,7 +277,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
         pagination={{ onPageChange: setPageNumber, page: pageNumber, pageSize, total: filteredOfficers.length }}
       >
         <thead>
-          <tr><th>Petugas</th><th>Akun</th><th>Dusun</th><th>RW/RT</th><th>Kampung</th><th>Pelanggan</th><th>Status</th><th>Aksi</th></tr>
+          <tr><th>Lector</th><th>Cuenta</th><th>Sector</th><th>Zona/Manzana</th><th>Barrio</th><th>Suscriptores</th><th>Estado</th><th>Acciones</th></tr>
         </thead>
         <tbody>
           {paginatedOfficers.map((officer) => (
@@ -288,15 +288,15 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
                   <span><strong>{officer.name}</strong><small>ID: {officer.id}</small></span>
                 </div>
               </td>
-              <td>{officer.username}<small>Pass: nomor HP</small></td>
+              <td>{officer.username}<small>Contraseña: celular</small></td>
               <td>{officer.dusun || '-'}</td>
               <td>{officer.rw || '-'} / {officer.rt || '-'}</td>
               <td>{officer.kampung || '-'}</td>
               <td>{officer.customers} rumah</td>
               <td><Badge status={officer.status} /></td>
               <td className="action-cell officer-actions">
-                <button className="link" onClick={() => openEditModal(officer)}>Edit</button>
-                <button className="link" onClick={() => { onSelectOfficer(officer.id); setPage('officer-detail') }}>Detail</button>
+                <button className="link" onClick={() => openEditModal(officer)}>Editar</button>
+                <button className="link" onClick={() => { onSelectOfficer(officer.id); setPage('officer-detail') }}>Detalle</button>
               </td>
             </tr>
           ))}
@@ -307,59 +307,59 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
           <form className="modal customer-modal" onSubmit={submitOfficer}>
             <div className="modal-head">
               <div>
-                <h2>{editingOfficerId ? 'Edit Wilayah Petugas' : 'Tambah Petugas'}</h2>
-                <p>Nomor HP adalah password aktif Petugas. Jika nomor diubah, password login ikut berubah.</p>
+                <h2>{editingOfficerId ? 'Editar zonas del lector' : 'Agregar lector'}</h2>
+                <p>El número de celular es la contraseña del lector. Si cambia el número, cambia la contraseña.</p>
               </div>
               <button className="icon-btn" onClick={() => { setIsModalOpen(false); setEditingOfficerId(null); setForm(defaultOfficerForm) }} type="button">
                 <Icon name="close" />
               </button>
             </div>
             <div className="modal-grid officer-modal-grid">
-              <label>Nama<input required onChange={(event) => updateField('name', event.target.value)} value={form.name} /></label>
-              <label>Username<input required onChange={(event) => updateField('username', event.target.value)} value={form.username} /></label>
+              <label>Nombre<input required onChange={(event) => updateField('name', event.target.value)} value={form.name} /></label>
+              <label>Usuario<input required onChange={(event) => updateField('username', event.target.value)} value={form.username} /></label>
               <label>No. HP / Password Login<input required onChange={(event) => updateField('phone', event.target.value)} value={form.phone} /></label>
               <label>
-                Status
+                Estado
                 <select className="input-select" onChange={(event) => updateField('status', event.target.value as Officer['status'])} value={form.status}>
-                  <option>Aktif</option>
-                  <option>Nonaktif</option>
+                  <option value="Aktif">Activo</option>
+                  <option value="Nonaktif">Inactivo</option>
                 </select>
               </label>
               <PhotoPicker
-                hint="JPG/PNG, maks 2MB"
+                hint="JPG/PNG, máx. 2 MB"
                 id="officer-photo"
-                label="Foto Petugas"
+                label="Foto del lector"
                 onSelect={(file) => void handlePhotoSelected(file)}
                 placeholder={form.name.slice(0, 2).toUpperCase() || 'PT'}
                 previewSrc={form.photoUrl}
               />
               <div className="assignment-preview assignment-checklist">
-                <b>Wilayah Penugasan</b>
+                <b>Zonas asignadas</b>
                 <div className="assignment-picker">
                   <label>
-                    Dusun
+                    Sector
                     <select className="input-select" onChange={(event) => { setSelectedDusun(event.target.value); setSelectedRw(''); setSelectedRtId('') }} value={selectedDusun}>
-                      <option value="">Pilih Dusun</option>
+                      <option value="">Seleccione sector</option>
                       {availableDusun.map((dusun) => <option key={dusun}>{dusun}</option>)}
                     </select>
                   </label>
                   <label>
                     RW
                     <select className="input-select" disabled={!selectedDusun} onChange={(event) => { setSelectedRw(event.target.value); setSelectedRtId('') }} value={selectedRw}>
-                      <option value="">Pilih RW</option>
+                      <option value="">Seleccione zona</option>
                       {availableRw.map((rw) => <option key={rw}>{rw}</option>)}
                     </select>
                   </label>
                   <label>
-                    RT / Kampung
+                    Manzana / barrio
                     <select className="input-select" disabled={!selectedRw} onChange={(event) => setSelectedRtId(event.target.value)} value={selectedRtId}>
-                      <option value="">Pilih RT / Kampung</option>
+                      <option value="">Seleccione manzana / barrio</option>
                       {selectedRwRegions.map((region) => {
                         const isTaken = assignedRegionIds.has(region.id) && !form.regionIds.includes(region.id)
 
                         return (
                           <option disabled={isTaken} key={region.id} value={region.id}>
-                            {region.rt} - {region.kampung} - {isTaken ? 'sudah ditugaskan' : `${region.households} rumah`}
+                            {region.rt} - {region.kampung} - {isTaken ? 'ya asignada' : `${region.households} casas`}
                           </option>
                         )
                       })}
@@ -371,7 +371,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
                   </button>
                 </div>
                 <div className="selected-area-list">
-                  {selectedRegions.length === 0 && <small>Belum ada wilayah dipilih.</small>}
+                  {selectedRegions.length === 0 && <small>No ha seleccionado zonas.</small>}
                   {selectedRegions.map((region) => (
                     <span className="area-chip selected-area-chip" key={region.id}>
                       {region.dusun} / {region.rw} / {region.rt} - {region.kampung}
@@ -383,16 +383,16 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
               </div>
             </div>
             <div className="modal-foot">
-              <span className="helper">Wilayah berwarna abu tidak bisa dipilih karena sudah ditugaskan ke petugas aktif lain.</span>
-              <button className="ghost" onClick={() => { setIsModalOpen(false); setEditingOfficerId(null); setForm(defaultOfficerForm) }} type="button">Batal</button>
-              <button className="primary" disabled={isSaving || form.regionIds.length === 0} type="submit">{isSaving ? 'Menyimpan...' : 'Simpan Petugas'}</button>
+              <span className="helper">Las zonas en gris no se pueden elegir porque ya están asignadas a otro lector activo.</span>
+              <button className="ghost" onClick={() => { setIsModalOpen(false); setEditingOfficerId(null); setForm(defaultOfficerForm) }} type="button">Cancelar</button>
+              <button className="primary" disabled={isSaving || form.regionIds.length === 0} type="submit">{isSaving ? 'Guardando...' : 'Guardar lector'}</button>
             </div>
           </form>
         </div>
       )}
       {photoDraftUrl && (
         <PhotoCropModal
-          description="Geser foto petugas untuk atur posisi, scroll untuk perbesar/perkecil."
+          description="Arrastre la foto para ubicarla; use la rueda del mouse para acercar o alejar."
           imageUrl={photoDraftUrl}
           onApply={({ blob, dataUrl }) => {
             setCroppedPhoto(blob)
@@ -400,7 +400,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
             setPhotoDraftUrl(null)
           }}
           onCancel={() => setPhotoDraftUrl(null)}
-          title="Crop Foto Petugas"
+          title="Recortar foto"
         />
       )}
     </>

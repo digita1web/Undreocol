@@ -5,12 +5,23 @@ type ReportMutationRow = {
   date: string
   debit: number
   description: string
-  type: 'Kredit' | 'Debit'
+  type: 'Crédito' | 'Débito'
+}
+
+/** Organisation data for the report letterhead, taken from Ajustes. */
+export type ReportHeader = {
+  city: string
+  orgLine1: string
+  orgLine2: string
+  orgName: string
+  signatoryName: string
+  signatoryTitle: string
 }
 
 export type PrintReportPayload = {
   closingBalance: number
   discrepancyTotal: number
+  header: ReportHeader
   openingBalance: number
   periodLabel: string
   printedDateLabel: string

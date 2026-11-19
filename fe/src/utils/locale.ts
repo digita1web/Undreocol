@@ -1,0 +1,137 @@
+/**
+ * Single source of truth for locale, currency and date formatting, and for
+ * the Spanish labels of status codes.
+ *
+ * Status codes coming from the API / database ('lunas', 'Sudah Dicatat',
+ * 'Menunggu Verifikasi', 'verified'...) are part of the contract inherited
+ * from PAMSIMAS and are compared in business logic, so they are NOT renamed.
+ * They are translated only when shown, through statusLabel().
+ */
+
+export const APP_LOCALE = 'es-CO'
+export const APP_TIME_ZONE = 'America/Bogota'
+export const CURRENCY_SYMBOL = '$'
+
+const numberFormat = new Intl.NumberFormat(APP_LOCALE, { maximumFractionDigits: 0 })
+
+/** 12500 -> "$ 12.500" (no decimals; the peso has no cents in practice). */
+export function formatMoney(value: number | null | undefined) {
+  return `${CURRENCY_SYMBOL} ${numberFormat.format(Math.round(Number(value) || 0))}`
+}
+
+/** 12500 -> "12.500" */
+export function formatNumber(value: number | null | undefined) {
+  return numberFormat.format(Number(value) || 0)
+}
+
+function toDate(value: Date | string | number) {
+  if (value instanceof Date) return value
+  // Plain "YYYY-MM-DD" is parsed by JS as UTC midnight, which in Bogotá
+  // (UTC-5) shows as the previous day. Treat it as a local calendar date.
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return new Date(`${value}T12:00:00`)
+  return new Date(value)
+}
+
+function safeFormat(value: Date | string | number | null | undefined, options: Intl.DateTimeFormatOptions) {
+  if (value === null || value === undefined || value === '') return '-'
+  const date = toDate(value)
+  if (Number.isNaN(date.getTime())) return '-'
+  return new Intl.DateTimeFormat(APP_LOCALE, { timeZone: APP_TIME_ZONE, ...options }).format(date)
+}
+
+/** "19 nov 2026" */
+export function formatDate(value: Date | string | number | null | undefined) {
+  return safeFormat(value, { dateStyle: 'medium' })
+}
+
+/** "19 de noviembre de 2026" */
+export function formatLongDate(value: Date | string | number | null | undefined) {
+  return safeFormat(value, { dateStyle: 'long' })
+}
+
+/** "19 nov 2026, 2:30 p. m." */
+export function formatDateTime(value: Date | string | number | null | undefined) {
+  return safeFormat(value, { dateStyle: 'medium', timeStyle: 'short' })
+}
+
+export const MONTH_NAMES_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+
+/** (2026, 11) -> "Noviembre 2026" */
+export function formatMonthYear(year: number, month: number) {
+  const name = MONTH_NAMES_ES[month - 1]
+  return name ? `${name} ${year}` : '-'
+}
+
+/** "2026-11" -> "Noviembre 2026" */
+export function formatPeriod(period: string | null | undefined) {
+  const match = /^(\d{4})-(\d{2})/.exec(period ?? '')
+  return match ? formatMonthYear(Number(match[1]), Number(match[2])) : '-'
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  // Customer / bill
+  Aktif: 'Activo',
+  aktif: 'Activo',
+  Nonaktif: 'Inactivo',
+  nonaktif: 'Inactivo',
+  Menunggak: 'En mora',
+  menunggak: 'En mora',
+  Lunas: 'Pagado',
+  lunas: 'Pagado',
+  'Belum Lunas': 'Pendiente',
+  belum_lunas: 'Pendiente',
+  'Belum Membayar': 'Sin pagar',
+  'Belum Bayar': 'Sin pagar',
+  'Sudah Membayar': 'Pagó (por entregar)',
+  'Belum Ada Tagihan': 'Sin factura',
+  sudah_input_meter: 'Lectura registrada',
+  menunggu_verifikasi: 'En verificación',
+  ditolak: 'Rechazado',
+  // Meter
+  'Sudah Dicatat': 'Lectura registrada',
+  'Belum Dicatat': 'Sin lectura',
+  'Terinput Meter': 'Lectura registrada',
+  // Deposits (entregas del lector)
+  'Belum Disetorkan': 'Por entregar',
+  'Belum Diserahkan': 'Por entregar',
+  'Menunggu Verifikasi': 'En verificación',
+  Menunggu: 'Pendiente',
+  Pending: 'Pendiente',
+  Diverifikasi: 'Verificado',
+  Terverifikasi: 'Verificado',
+  'Sudah Diverifikasi': 'Verificado',
+  Ditolak: 'Rechazado',
+  pending: 'Pendiente',
+  verified: 'Verificado',
+  rejected: 'Rechazado',
+  // Receipts
+  'Sudah Dicetak': 'Impreso',
+  'Belum Dicetak': 'Sin imprimir',
+  queued: 'En cola',
+  printed: 'Impreso',
+  cancelled: 'Anulado',
+  // Expenses
+  draft: 'Borrador',
+  Draft: 'Borrador',
+  posted: 'Registrado',
+  Diposting: 'Registrado',
+  voided: 'Anulado',
+  Dibatalkan: 'Anulado',
+  Publik: 'Público',
+  'Khusus Admin': 'Solo administración',
+  // Payment methods
+  Tunai: 'Efectivo',
+  tunai: 'Efectivo',
+  Transfer: 'Transferencia',
+  // Misc
+  YA: 'SÍ',
+  TIDAK: 'NO',
+  normal: 'Normal',
+  Normal: 'Normal',
+}
+
+/** Spanish label for a status code; unknown values are shown unchanged. */
+export function statusLabel(code: string | null | undefined) {
+  if (!code) return '-'
+  return STATUS_LABELS[code] ?? code
+}

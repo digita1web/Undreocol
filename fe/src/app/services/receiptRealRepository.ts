@@ -1,5 +1,6 @@
 import { apiRequest, apiRequestBlob, createIdempotencyKey, type LaravelPaginator } from './apiClient'
 import type { Receipt } from './receiptMockRepository'
+import { MONTH_NAMES_ES } from '../../utils/locale'
 
 type LaravelOfficer = { id: number; name: string }
 type LaravelReceipt = {
@@ -33,7 +34,7 @@ type ReceiptBatch = {
   slots_per_page: number
 }
 
-const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+const MONTHS = MONTH_NAMES_ES
 
 export const receiptRealRepository = {
   async listOfficerNames(): Promise<string[]> {

@@ -1,3 +1,4 @@
+import { formatMonthYear, MONTH_NAMES_ES } from './locale'
 /**
  * Helpers bersama untuk periode tagihan (format "YYYY-MM").
  *
@@ -11,7 +12,7 @@
  *   ikut tampil meski di luar rentang.
  */
 
-export const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+export const MONTH_NAMES = MONTH_NAMES_ES
 
 export const DEFAULT_MIN_PERIOD = '2026-08'
 
@@ -37,11 +38,11 @@ export function addMonths(date: Date, months: number): Date {
   return new Date(date.getFullYear(), date.getMonth() + months, 1)
 }
 
-/** Label ramah-baca, contoh: "September 2026". */
+/** Etiqueta legible, p. ej.: "Septiembre 2026". */
 export function formatPeriodLabel(period?: string | null): string {
   const parsed = parsePeriod(period ?? '')
   if (!parsed) return '—'
-  return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(parsed)
+  return formatMonthYear(parsed.getFullYear(), parsed.getMonth() + 1)
 }
 
 export type BuildPeriodOptionsInput = {

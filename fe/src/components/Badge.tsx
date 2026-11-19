@@ -1,7 +1,10 @@
+import { statusLabel } from '../utils/locale'
+
+/** `status` is a status code (see utils/locale.ts); the label shown is Spanish. */
 export function Badge({ status }: { status: string }) {
   const tone = getBadgeTone(status)
 
-  return <span className={`badge ${tone}`}>{status}</span>
+  return <span className={`badge ${tone}`}>{statusLabel(status)}</span>
 }
 
 function getBadgeTone(status: string) {

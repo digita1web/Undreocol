@@ -6,6 +6,7 @@ import { TableCard } from '../../../components/TableCard'
 import { getAdminTransparency } from '../../../app/services/transparencyRepository'
 import { getTransparencyPeriod, type RegionMonthlyStat } from '../../../utils/regionStats'
 import type { SetPage } from '../../../types'
+import { MONTH_NAMES_ES } from '../../../utils/locale'
 
 export function DusunDetailPage({ setPage }: { setPage: SetPage }) {
   const period = getTransparencyPeriod()
@@ -56,4 +57,4 @@ export function DusunDetailPage({ setPage }: { setPage: SetPage }) {
   )
 }
 
-const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+const MONTHS = MONTH_NAMES_ES

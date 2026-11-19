@@ -21,6 +21,7 @@ import '../styles/public.css'
 import { PublicMapGuideSection } from '../components/PublicMapGuideSection'
 import { PublicProfileSection } from '../components/PublicProfileSection'
 import { PublicFooterSection } from '../components/PublicFooterSection'
+import { MONTH_NAMES_ES, formatMoney } from '../../../utils/locale'
 
 type PublicLandingPageProps = {
   customers?: Customer[]
@@ -44,20 +45,7 @@ const navItems = [
 
 type PublicNavSection = typeof navItems[number]['id']
 
-const monthNames = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-]
+const monthNames = MONTH_NAMES_ES
 
 export function PublicLandingPage({
   customers = [],
@@ -204,10 +192,10 @@ export function PublicLandingPage({
 
   useEffect(() => {
     const routeSectionMap: Record<string, string> = {
-      '/website/public/faq': 'faq',
-      '/website/public/peta-air': 'peta-air',
-      '/website/public/tentang': 'tentang-kami',
-      '/website/public/transparansi': 'pemasukan',
+      '/sitio/preguntas-frecuentes': 'faq',
+      '/sitio/red-de-agua': 'peta-air',
+      '/sitio/nosotros': 'tentang-kami',
+      '/sitio/transparencia': 'pemasukan',
     }
     const requestedSection = window.location.hash.replace(/^#/, '') || routeSectionMap[window.location.pathname]
     const sectionId = navItems.some((item) => item.id === requestedSection)
@@ -256,7 +244,7 @@ export function PublicLandingPage({
 
       const targetTop = element.getBoundingClientRect().top + window.scrollY - 86
       window.scrollTo({ behavior: 'smooth', top: targetTop })
-      window.history.replaceState(null, '', id === 'beranda' ? '/website/public' : `/website/public#${id}`)
+      window.history.replaceState(null, '', id === 'beranda' ? '/sitio' : `/sitio#${id}`)
     }
   }
 
@@ -604,7 +592,7 @@ function parseRupiah(value: string) {
 }
 
 function formatRupiah(value: number) {
-  return `Rp${value.toLocaleString('id-ID')}`
+  return formatMoney(value)
 }
 
 function formatPublicExpenseDate(value: string) {

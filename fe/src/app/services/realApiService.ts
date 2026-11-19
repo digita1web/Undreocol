@@ -33,21 +33,21 @@ async function requestWithToken(path: string, token: string, init: RequestInit) 
 async function getToken() {
   const existingToken = getSession()?.token ?? window.localStorage.getItem(TOKEN_KEY)
   if (existingToken) return existingToken
-  throw new Error('Sesi backend tidak ditemukan. Silakan login kembali.')
+  throw new Error('No se encontró la sesión. Inicie sesión de nuevo.')
 }
 
 async function readError(response: Response) {
   try {
     const payload = await response.json() as { message?: string; errors?: Record<string, string[]> }
-    return payload.errors ? Object.values(payload.errors).flat()[0] ?? payload.message ?? `API gagal (${response.status})` : payload.message ?? `API gagal (${response.status})`
+    return payload.errors ? Object.values(payload.errors).flat()[0] ?? payload.message ?? `Error del servidor (${response.status})` : payload.message ?? `Error del servidor (${response.status})`
   } catch {
-    return `API gagal (${response.status})`
+    return `Error del servidor (${response.status})`
   }
 }
 
 function mapCustomer(customer: LaravelCustomer): Customer {
-  const dusun = customer.dusun?.name ?? 'Dusun belum dipilih'
-  const rt = customer.rt?.code ?? customer.rt?.name ?? 'RT belum dipilih'
+  const dusun = customer.dusun?.name ?? 'Sector sin asignar'
+  const rt = customer.rt?.code ?? customer.rt?.name ?? 'Manzana sin asignar'
   const kampung = customer.rt?.kampung ?? '-'
   const rw = customer.rt?.parent?.code ?? customer.rt?.parent?.name
   return { address: customer.address, area: rw ? `${dusun} / ${rw} / ${rt} - ${kampung}` : `${dusun} / ${rt} - ${kampung}`, dusunId: customer.dusun_id ?? customer.dusun?.id, id: customer.customer_code, name: customer.name, rtId: customer.rt_id ?? customer.rt?.id, status: customer.status === 'aktif' ? 'Aktif' : customer.status === 'menunggak' ? 'Menunggak' : 'Nonaktif' }

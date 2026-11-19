@@ -223,7 +223,7 @@ const seedExpenses: Expense[] = [
   {
     id: 7001,
     expense_date: '2026-08-19',
-    category: 'Pemeliharaan',
+    category: 'Mantenimiento',
     description: 'Pembelian pipa PVC 2 inch',
     vendor: 'Toko Bangunan Maju',
     amount: 350000,

@@ -52,7 +52,7 @@ export function RtDetailPage({ setPage }: { setPage: SetPage }) {
   )
 }
 
-const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+const MONTHS = MONTH_NAMES_ES
 
 function readSelectedRt(): SelectedRt {
   try {
@@ -62,3 +62,4 @@ function readSelectedRt(): SelectedRt {
   }
 }
 import { useEffect, useState } from 'react'
+import { MONTH_NAMES_ES } from '../../../utils/locale'

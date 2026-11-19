@@ -4,6 +4,7 @@ import { PageHeader } from '../../../components/PageHeader'
 import { StatCard } from '../../../components/StatCard'
 import { TableCard } from '../../../components/TableCard'
 import { financeRepository, type CashTransaction, type CreateCashIncomePayload, type FinanceCashAccount } from '../../../app/services/financeRepository'
+import { formatDateTime, formatMoney } from '../../../utils/locale'
 
 export function CashPage({ notify }: { notify: (message: string) => void }) {
   const [accounts, setAccounts] = useState<FinanceCashAccount[]>([])
@@ -39,7 +40,7 @@ export function CashPage({ notify }: { notify: (message: string) => void }) {
       setTransactions(nextTransactions)
       if (!nextAccounts.some((account) => account.id === activeAccountId) && nextAccounts[0]) setActiveAccountId(nextAccounts[0].id)
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Data akun kas gagal dimuat.')
+      notify(error instanceof Error ? error.message : 'No se pudieron cargar las cajas.')
     }
   }
 
@@ -48,11 +49,11 @@ export function CashPage({ notify }: { notify: (message: string) => void }) {
       <PageHeader
         action={(
           <div className="button-group">
-            <button className="ghost" onClick={() => setIsIncomeOpen(true)}>Tambah Pemasukan</button>
-            <button className="primary" onClick={() => setIsTransferOpen(true)}>Pindahkan Dana</button>
+            <button className="ghost" onClick={() => setIsIncomeOpen(true)}>Registrar ingreso</button>
+            <button className="primary" onClick={() => setIsTransferOpen(true)}>Trasladar dinero</button>
           </div>
         )}
-        title="Akun Kas"
+        title="Caja"
       />
       <div className="tabs">
         {accounts.map((account) => (
@@ -64,24 +65,24 @@ export function CashPage({ notify }: { notify: (message: string) => void }) {
       <section className="filter-bar compact-filter">
         <label className="search-field full-search">
           <Icon name="search" />
-          <input onChange={(event) => setQuery(event.target.value)} placeholder="Cari keterangan transaksi..." value={query} />
+          <input onChange={(event) => setQuery(event.target.value)} placeholder="Buscar en la descripción..." value={query} />
         </label>
         <input className="input-select compact-select" onChange={(event) => setMonthFilter(event.target.value)} type="month" value={monthFilter} />
       </section>
       <section className="stat-grid four cash-compact-cards">
-        <StatCard stat={{ label: 'Saldo Awal', value: formatMoney(openingBalance), tone: 'blue' }} />
-        <StatCard stat={{ label: 'Total Pemasukan', value: `+ ${formatMoney(income)}`, tone: 'blue' }} />
-        <StatCard stat={{ label: 'Total Pengeluaran', value: `- ${formatMoney(expense)}`, tone: 'red' }} />
-        <StatCard stat={{ label: 'Saldo Saat Ini', value: formatMoney(currentBalance), tone: 'blue' }} />
+        <StatCard stat={{ label: 'Saldo inicial', value: formatMoney(openingBalance), tone: 'blue' }} />
+        <StatCard stat={{ label: 'Total ingresos', value: `+ ${formatMoney(income)}`, tone: 'blue' }} />
+        <StatCard stat={{ label: 'Total gastos', value: `- ${formatMoney(expense)}`, tone: 'red' }} />
+        <StatCard stat={{ label: 'Saldo actual', value: formatMoney(currentBalance), tone: 'blue' }} />
       </section>
-      <TableCard footer={`Menampilkan ${accountTransactions.length > 0 ? 1 : 0}-${accountTransactions.length} dari ${accountTransactions.length} transaksi`} title={`Riwayat Transaksi ${activeAccount?.name ?? ''}`}>
+      <TableCard footer={`Mostrando ${accountTransactions.length > 0 ? 1 : 0}-${accountTransactions.length} de ${accountTransactions.length} movimientos`} title={`Movimientos de ${activeAccount?.name ?? ''}`}>
         <thead>
-          <tr><th>Tanggal</th><th>Jenis</th><th>Keterangan</th><th>Nominal</th></tr>
+          <tr><th>Fecha</th><th>Tipo</th><th>Descripción</th><th>Valor</th></tr>
         </thead>
         <tbody>
           {accountTransactions.length === 0 && (
             <tr>
-              <td className="empty-table-cell" colSpan={4}>Belum ada transaksi pada akun kas ini.</td>
+              <td className="empty-table-cell" colSpan={4}>Esta caja todavía no tiene movimientos.</td>
             </tr>
           )}
           {accountTransactions.map((transaction) => (
@@ -104,12 +105,12 @@ export function CashPage({ notify }: { notify: (message: string) => void }) {
           onClose={() => setIsTransferOpen(false)}
           onSave={async (amount, fromId, toId) => {
             try {
-              await financeRepository.createCashTransfer(fromId, toId, amount, 'Mutasi antar akun kas')
+              await financeRepository.createCashTransfer(fromId, toId, amount, 'Traslado entre cajas')
               await refetch()
-              notify('Pemindahan dana berhasil dicatat.')
+              notify('Traslado registrado.')
               setIsTransferOpen(false)
             } catch (error) {
-              notify(error instanceof Error ? error.message : 'Gagal memindahkan dana.')
+              notify(error instanceof Error ? error.message : 'No se pudo trasladar el dinero.')
             }
           }}
         />
@@ -124,10 +125,10 @@ export function CashPage({ notify }: { notify: (message: string) => void }) {
             try {
               await financeRepository.createCashIncome(payload)
               await refetch()
-              notify('Pemasukan berhasil ditambahkan ke akun kas.')
+              notify('Ingreso registrado en la caja.')
               setIsIncomeOpen(false)
             } catch (error) {
-              notify(error instanceof Error ? error.message : 'Gagal menambah pemasukan.')
+              notify(error instanceof Error ? error.message : 'No se pudo registrar el ingreso.')
             }
           }}
         />
@@ -137,10 +138,10 @@ export function CashPage({ notify }: { notify: (message: string) => void }) {
 }
 
 function typeLabel(type: CashTransaction['type']) {
-  if (type === 'income') return 'Pemasukan'
-  if (type === 'expense') return 'Pengeluaran'
-  if (type === 'adjustment') return 'Penyesuaian'
-  return 'Mutasi'
+  if (type === 'income') return 'Ingreso'
+  if (type === 'expense') return 'Gasto'
+  if (type === 'adjustment') return 'Ajuste'
+  return 'Traslado'
 }
 
 function TransferModal({
@@ -175,28 +176,28 @@ function TransferModal({
       <form className="modal payment-modal" onSubmit={submitTransfer}>
         <div className="modal-head">
           <div>
-            <h2>Pindahkan Dana</h2>
-            <p>Catat mutasi antar akun kas tanpa menambah pemasukan baru.</p>
+            <h2>Trasladar dinero</h2>
+            <p>Registre un traslado entre cajas sin crear un ingreso nuevo.</p>
           </div>
           <button className="icon-btn" onClick={onClose} type="button"><Icon name="close" /></button>
         </div>
         <div className="modal-grid one-column">
           <label>
-            Dari Akun
+            Desde
             <select className="input-select" onChange={(event) => setFromId(Number(event.target.value))} value={fromId}>
               {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
             </select>
           </label>
-          <label>Ke Akun<input disabled value={toAccount?.name ?? ''} /></label>
-          <label>Nominal<input min="1" onChange={(event) => setAmount(event.target.value)} required type="number" value={amount} /></label>
+          <label>Hacia<input disabled value={toAccount?.name ?? ''} /></label>
+          <label>Valor<input min="1" onChange={(event) => setAmount(event.target.value)} required type="number" value={amount} /></label>
           <div className="total-box">
-            <span>Total Mutasi</span>
+            <span>Total trasladado</span>
             <strong>{formatMoney(Number(amount || 0))}</strong>
           </div>
         </div>
         <div className="modal-foot">
-          <button className="ghost" onClick={onClose} type="button">Batal</button>
-          <button className="primary" type="submit">Simpan Mutasi</button>
+          <button className="ghost" onClick={onClose} type="button">Cancelar</button>
+          <button className="primary" type="submit">Guardar traslado</button>
         </div>
       </form>
     </div>
@@ -219,7 +220,7 @@ function IncomeModal({
   const [accountId, setAccountId] = useState(activeAccountId)
   const [amount, setAmount] = useState('1000000')
   const [occurredAt, setOccurredAt] = useState(() => new Date().toISOString().slice(0, 10))
-  const [description, setDescription] = useState('Saldo awal operasional bulan berjalan')
+  const [description, setDescription] = useState('Saldo inicial de operación del mes')
   const [isOpeningBalance, setIsOpeningBalance] = useState(false)
   const hasOpeningBalance = openingBalanceAccountIds.includes(accountId)
 
@@ -245,46 +246,40 @@ function IncomeModal({
       <form className="modal payment-modal cash-income-modal" onSubmit={submitIncome}>
         <div className="modal-head">
           <div>
-            <h2>Tambah Pemasukan</h2>
-            <p>Gunakan untuk saldo awal, bantuan dana, pinjaman operasional, atau pemasukan manual lain.</p>
+            <h2>Registrar ingreso</h2>
+            <p>Úselo para saldo inicial, aportes, préstamos u otros ingresos manuales.</p>
           </div>
           <button className="icon-btn" onClick={onClose} type="button"><Icon name="close" /></button>
         </div>
         <div className="modal-grid one-column">
           <label>
-            Masuk ke Akun
+            Ingresa a
             <select className="input-select" onChange={(event) => { setAccountId(Number(event.target.value)); setIsOpeningBalance(false) }} value={accountId}>
               {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
             </select>
           </label>
-          <label>Tanggal Pemasukan<input onChange={(event) => setOccurredAt(event.target.value)} required type="date" value={occurredAt} /></label>
-          <label>Keterangan<textarea onChange={(event) => setDescription(event.target.value)} required rows={3} value={description} /></label>
-          <label>Nominal<input min="1" onChange={(event) => setAmount(event.target.value)} required type="number" value={amount} /></label>
+          <label>Fecha del ingreso<input onChange={(event) => setOccurredAt(event.target.value)} required type="date" value={occurredAt} /></label>
+          <label>Descripción<textarea onChange={(event) => setDescription(event.target.value)} required rows={3} value={description} /></label>
+          <label>Valor<input min="1" onChange={(event) => setAmount(event.target.value)} required type="number" value={amount} /></label>
           <label className="checkbox-row opening-balance-check">
             <input checked={isOpeningBalance} disabled={hasOpeningBalance} onChange={(event) => setIsOpeningBalance(event.target.checked)} type="checkbox" />
             <span>
-              Tetapkan sebagai saldo awal (hanya satu kali per akun)
-              {hasOpeningBalance && <small>Saldo awal akun ini sudah ditetapkan.</small>}
+              Definir como saldo inicial (una sola vez por caja)
+              {hasOpeningBalance && <small>El saldo inicial de esta caja ya fue definido.</small>}
             </span>
           </label>
           <div className="total-box">
-            <span>Total Pemasukan</span>
+            <span>Total ingresos</span>
             <strong>{formatMoney(Number(amount || 0))}</strong>
           </div>
         </div>
         <div className="modal-foot">
-          <button className="ghost" onClick={onClose} type="button">Batal</button>
-          <button className="primary" type="submit">Simpan Pemasukan</button>
+          <button className="ghost" onClick={onClose} type="button">Cancelar</button>
+          <button className="primary" type="submit">Guardar ingreso</button>
         </div>
       </form>
     </div>
   )
 }
 
-function formatDateTime(iso: string) {
-  return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
-}
 
-function formatMoney(value: number) {
-  return `Rp ${value.toLocaleString('id-ID')}`
-}

@@ -67,7 +67,7 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
   // blank pages / wrong paper size on some print pipelines).
   async function handlePrint() {
     if (receipts.length === 0) {
-      notify('Tidak ada kwitansi fisik yang siap dicetak.')
+      notify('No hay recibos listos para imprimir.')
       return
     }
 
@@ -87,15 +87,15 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
         const blob = await receiptRepository.downloadBatchPdf(batchId)
         const objectUrl = URL.createObjectURL(blob)
         window.open(objectUrl, '_blank', 'noopener')
-        notify(`${receipts.length} kwitansi dicetak. PDF dibuka di tab baru untuk dicetak.`)
+        notify(`${receipts.length} recibos impresos. El PDF se abrió en una pestaña nueva.`)
       } else if (appEnvironment.useMockApi) {
         window.print()
-        notify(`${receipts.length} kwitansi ditandai sudah dicetak.`)
+        notify(`${receipts.length} recibos marcados como impresos.`)
       } else {
-        notify('Kwitansi tercatat sudah dicetak, tapi PDF gagal dibuat di server. Coba cetak ulang dari daftar kwitansi, atau hubungi teknis jika terus gagal.')
+        notify('Los recibos quedaron marcados como impresos, pero el servidor no pudo generar el PDF. Intente imprimir de nuevo desde la lista o contacte soporte técnico.')
       }
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Kwitansi gagal dicetak.')
+      notify(error instanceof Error ? error.message : 'No se pudieron imprimir los recibos.')
     } finally {
       setIsPrinting(false)
     }
@@ -112,43 +112,43 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
             </button>
             <button className="primary" disabled={receipts.length === 0 || isPrinting || isPrinted} onClick={handlePrint}>
               <Icon name="print" />
-              {isPrinting ? 'Membuat PDF...' : isPrinted ? 'Sudah Dicetak' : 'Cetak Sekarang'}
+              {isPrinting ? 'Generando PDF...' : isPrinted ? 'Impreso' : 'Imprimir ahora'}
             </button>
           </div>
         )}
-        subtitle="Periksa data meter dan nominal pada template. PDF kwitansi dibuat di server dari template Excel asli, lalu dibuka di tab baru untuk dicetak."
-        title="Cetak Kwitansi Fisik"
+        subtitle="Revise lecturas y valores. El PDF se genera en el servidor y se abre en una pestaña nueva para imprimir."
+        title="Imprimir recibos"
       />
 
       {receipts.length === 0 ? (
         <section className="panel empty-state">
           <span className="stat-icon"><Icon name="receipt" /></span>
-          <h3>Belum Ada Data Cetak</h3>
-          <p>Silakan kembali ke daftar kwitansi, pilih tagihan dari petugas yang sama, lalu cetak langsung.</p>
-          <button className="primary small" onClick={() => setPage('receipts')}>Kembali ke Daftar</button>
+          <h3>No hay nada para imprimir</h3>
+          <p>Vuelva a la lista de recibos, seleccione facturas del mismo lector e imprima.</p>
+          <button className="primary small" onClick={() => setPage('receipts')}>Volver a la lista</button>
         </section>
       ) : (
         <>
           <section className="receipt-batch-summary panel">
             <div className="receipt-batch-summary__item">
-              <span>Total Kwitansi</span>
+              <span>Total de recibos</span>
               <strong>{receipts.length}</strong>
             </div>
             <div className="receipt-batch-summary__item">
-              <span>Petugas</span>
+              <span>Lector</span>
               <strong>{officerLabel}</strong>
             </div>
             <div className="receipt-batch-summary__item">
-              <span>Bulan Cetak</span>
+              <span>Mes de impresión</span>
               <strong>{monthLabel}</strong>
             </div>
             <div className="receipt-batch-summary__item">
-              <span>Halaman Cetak</span>
+              <span>Hojas</span>
               <strong>{pages.length}</strong>
             </div>
           </section>
 
-          <section className="receipt-print-pages" aria-label="Kwitansi siap cetak">
+          <section className="receipt-print-pages" aria-label="Recibos listos para imprimir">
             {pages.map((pageReceipts, pageIndex) => (
               <article className="receipt-print-page" key={`page-${pageIndex}`}>
                 {padToPage(pageReceipts).map((receipt, slotIndex) => (
@@ -326,5 +326,5 @@ function getMonthLabel(receipts: PrintReceipt[]) {
   }
 
   const uniqueMonths = Array.from(new Set(receipts.map((receipt) => receipt.month)))
-  return uniqueMonths.length === 1 ? uniqueMonths[0] ?? '-' : 'Campuran'
+  return uniqueMonths.length === 1 ? uniqueMonths[0] ?? '-' : 'Varios meses'
 }

@@ -6,6 +6,7 @@ import type { PublicMapSettings } from '../data/publicData'
 import { organizationMembers, publicFaq, publicStats } from '../data/publicData'
 import { scrollToPublicSection } from '../hooks/usePublicScrollSpy'
 import { WaterNetworkMap } from '../components/WaterNetworkMap'
+import { MONTH_NAMES_ES } from '../../../utils/locale'
 
 type PublicHomePageProps = {
   mapSettings: PublicMapSettings
@@ -28,7 +29,7 @@ export function PublicHomePage({ mapSettings }: PublicHomePageProps) {
   }, [])
   const [openFaq, setOpenFaq] = useState(faqs[0]?.question ?? '')
   const now = new Date()
-  const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+  const monthNames = MONTH_NAMES_ES
   const currentMonth = monthNames[now.getMonth()]
   const currentMonthNumber = now.getMonth() + 1
   const currentYear = String(now.getFullYear())

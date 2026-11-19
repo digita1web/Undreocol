@@ -3,6 +3,7 @@ import { Icon } from '../../../components/Icon'
 import { PageHeader } from '../../../components/PageHeader'
 import type { SetPage } from '../../../types'
 import { readPrintReport } from '../services/reportPrintState'
+import { formatMoney } from '../../../utils/locale'
 
 export function ReportPrintPage({ notify, setPage }: { notify: (message: string) => void; setPage: SetPage }) {
   const report = useMemo(() => readPrintReport(), [])
@@ -15,7 +16,7 @@ export function ReportPrintPage({ notify, setPage }: { notify: (message: string)
 
   function handlePrint() {
     if (!report) {
-      notify('Tidak ada data laporan yang siap dicetak.')
+      notify('No hay un informe listo para imprimir.')
       return
     }
     window.print()
@@ -24,17 +25,19 @@ export function ReportPrintPage({ notify, setPage }: { notify: (message: string)
   if (!report) {
     return (
       <>
-        <PageHeader title="Cetak Laporan Formal" />
+        <PageHeader title="Imprimir informe" />
         <section className="panel empty-state">
           <span className="stat-icon"><Icon name="receipt" /></span>
-          <h3>Belum Ada Laporan untuk Dicetak</h3>
-          <p>Silakan kembali ke halaman Laporan Bulanan, atur periode, lalu klik "Cetak Laporan Formal".</p>
-          <button className="primary small" onClick={() => setPage('reports')}>Kembali ke Laporan</button>
+          <h3>No hay un informe para imprimir</h3>
+          <p>Vuelva a Informe mensual, elija el periodo y pulse "Imprimir informe".</p>
+          <button className="primary small" onClick={() => setPage('reports')}>Volver al informe</button>
         </section>
       </>
     )
   }
 
+  // Reports saved before the letterhead became configurable have no header.
+  const header = report.header ?? { city: '', orgLine1: '', orgLine2: '', orgName: 'Acueducto comunitario', signatoryName: '', signatoryTitle: '' }
   const totalDebit = report.rows.reduce((total, row) => total + row.debit, 0)
   const totalCredit = report.rows.reduce((total, row) => total + row.credit, 0)
 
@@ -49,41 +52,41 @@ export function ReportPrintPage({ notify, setPage }: { notify: (message: string)
             </button>
             <button className="primary" onClick={handlePrint}>
               <Icon name="print" />
-              Cetak Sekarang
+              Imprimir ahora
             </button>
           </div>
         )}
-        subtitle="Tampilan mengikuti Template_Laporan_Formal_PAMSIMAS_Desa, ukuran kertas A4."
-        title="Cetak Laporan Formal"
+        subtitle="Formato oficial del informe, tamaño carta/A4."
+        title="Imprimir informe"
       />
 
       <section className="report-print-pages">
         <article className="report-print-page">
           <header className="report-print-header">
-            <p>PEMERINTAH KABUPATEN BANDUNG KECAMATAN SUKALUYU</p>
-            <h1>KANTOR KEPALA DESA TANJUNGSARI</h1>
-            <p>BADAN PENGELOLA PAMSIMAS &quot;TIRTA SARI&quot;</p>
-            <p>Sekretariat: Kantor Desa Tanjungsari, Jawa Barat</p>
+            <h1>{header.orgName.toUpperCase()}</h1>
+            {header.orgLine1 && <p>{header.orgLine1}</p>}
+            {header.orgLine2 && <p>{header.orgLine2}</p>}
+            {header.city && <p>{header.city}</p>}
           </header>
 
           <div className="report-print-title">
-            <h2>LAPORAN KEUANGAN DAN OPERASIONAL PAMSIMAS</h2>
-            <h2>PERIODE {report.periodLabel.toUpperCase()}</h2>
+            <h2>INFORME FINANCIERO Y OPERATIVO</h2>
+            <h2>PERIODO {report.periodLabel.toUpperCase()}</h2>
           </div>
 
           <p className="report-print-intro">
-            Berdasarkan rekapitulasi data administrasi dan keuangan Badan Pengelola PAMSIMAS Desa Tanjungsari, berikut adalah rincian laporan:
+            Con base en los registros administrativos y financieros de {header.orgName}, se presenta el detalle del periodo:
           </p>
 
           <table className="report-print-table">
             <thead>
               <tr>
                 <th>No</th>
-                <th>Tanggal</th>
-                <th>Jenis Mutasi</th>
-                <th>Uraian Keterangan</th>
-                <th>Debit (Rp)</th>
-                <th>Kredit (Rp)</th>
+                <th>Fecha</th>
+                <th>Tipo</th>
+                <th>Descripción</th>
+                <th>Débito ($)</th>
+                <th>Crédito ($)</th>
               </tr>
             </thead>
             <tbody>
@@ -106,32 +109,32 @@ export function ReportPrintPage({ notify, setPage }: { notify: (message: string)
           </table>
 
           <p className="report-print-balance">
-            <strong>Sisa Uang (Saldo Akhir):</strong> {formatMoney(report.closingBalance)}
-            <span> — Saldo Awal Periode: {formatMoney(report.openingBalance)}</span>
+            <strong>Saldo final:</strong> {formatMoney(report.closingBalance)}
+            <span> — Saldo inicial del periodo: {formatMoney(report.openingBalance)}</span>
           </p>
 
           {report.discrepancyTotal !== 0 && (
             <p className="report-print-balance">
-              <strong>Catatan Selisih Setoran:</strong> {formatMoney(report.discrepancyTotal)} dari {report.verifiedDepositCount} setoran terverifikasi pada periode ini.
+              <strong>Diferencias en entregas:</strong> {formatMoney(report.discrepancyTotal)} en {report.verifiedDepositCount} entregas verificadas del periodo.
             </p>
           )}
 
           <p className="report-print-closing">
-            Demikian laporan ini disusun untuk diketahui dan dipergunakan sebagaimana mestinya.
+            Se expide el presente informe para los fines pertinentes.
           </p>
 
           <div className="report-print-signatures">
             <div className="report-print-signature">
-              <p>Mengetahui,</p>
-              <p>Kepala Desa Tanjungsari</p>
+              <p>Revisó,</p>
+              <p>Fiscal / Revisor</p>
               <div className="report-print-signature__space" />
               <p>( ........................................ )</p>
             </div>
             <div className="report-print-signature">
               <p>{report.printedDateLabel}</p>
-              <p>Ketua Pengurus PAMSIMAS</p>
+              <p>{header.signatoryTitle || 'Representante legal'}</p>
               <div className="report-print-signature__space" />
-              <p>( ........................................ )</p>
+              <p>{header.signatoryName ? header.signatoryName : '( ........................................ )'}</p>
             </div>
           </div>
         </article>
@@ -140,6 +143,3 @@ export function ReportPrintPage({ notify, setPage }: { notify: (message: string)
   )
 }
 
-function formatMoney(value: number) {
-  return `Rp ${value.toLocaleString('id-ID')}`
-}

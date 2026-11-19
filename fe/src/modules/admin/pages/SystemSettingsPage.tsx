@@ -13,16 +13,13 @@ import {
   type ReceiptLayout,
   type SystemSettings,
 } from '../services/adminApi'
+import { MONTH_NAMES_ES } from '../../../utils/locale'
 
-// Values must stay the ones adminApi maps to a month number (indexOf); only
-// the visible labels are Spanish.
-const MONTH_VALUES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
-const MONTH_LABELS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
 function getDefaultSystemSettings(): SystemSettings {
   const today = new Date()
   return {
-    activeMonth: MONTH_VALUES[today.getMonth()] ?? 'Januari',
+    activeMonth: MONTH_NAMES_ES[today.getMonth()] ?? MONTH_NAMES_ES[0],
     activeYear: String(today.getFullYear()),
     adminFee: '5000',
     dueDate: '25',
@@ -123,7 +120,7 @@ export function SystemSettingsPage({ notify }: { notify: (message: string) => vo
           <span className="stat-icon"><Icon name="receipt" /></span>
           <h3>Periodo de cobro</h3>
           <p className="setting-card-note">Por defecto es el mes actual; puede moverlo si cambia el ciclo de facturación.</p>
-          <label>Mes activo<select className="input-select" onChange={(e) => setSettings({ ...settings, activeMonth: e.target.value })} value={settings.activeMonth}>{MONTH_VALUES.map((m, i) => <option key={m} value={m}>{MONTH_LABELS[i]}</option>)}</select></label>
+          <label>Mes activo<select className="input-select" onChange={(e) => setSettings({ ...settings, activeMonth: e.target.value })} value={settings.activeMonth}>{MONTH_NAMES_ES.map((m) => <option key={m}>{m}</option>)}</select></label>
           <label>Año<select className="input-select" onChange={(e) => setSettings({ ...settings, activeYear: e.target.value })} value={settings.activeYear}>{yearOptions.map((y) => <option key={y}>{y}</option>)}</select></label>
           <label>Día de vencimiento<input max={31} min={1} onChange={(e) => setSettings({ ...settings, dueDate: e.target.value })} type="number" value={settings.dueDate} /></label>
           <button className="primary small" disabled={isSaving} onClick={() => void saveSettings('Periodo de cobro')}>Guardar periodo</button>

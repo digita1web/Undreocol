@@ -2,6 +2,7 @@ import { fieldCustomersSeed, type FieldCustomer } from '../../modules/petugas/da
 import { mockOfficerRepository } from './adminMockRepository'
 import { readMockCustomers } from './mockApiService'
 import { writeMockCustomers } from './mockApiService'
+import { MONTH_NAMES_ES } from '../../utils/locale'
 
 export interface Receipt {
   id: string
@@ -34,7 +35,7 @@ const RECEIPTS_KEY = 'pamsimas.mock.receipts.v1'
 const FIELD_CUSTOMERS_KEY = 'pamsimas.mock.field.customers.v1'
 const WATER_RATE = 3000
 const ADMIN_FEE = 5000
-const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+const MONTHS = MONTH_NAMES_ES
 
 function read<T>(key: string, seed: T): T {
   const stored = window.localStorage.getItem(key)

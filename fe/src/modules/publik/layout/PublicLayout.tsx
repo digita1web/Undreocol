@@ -19,7 +19,7 @@ export function PublicLayout({ children, setPage }: { children: ReactNode; page:
   function goToSection(sectionId: PublicSectionId) {
     setMenuOpen(false)
     setPage('public-home')
-    window.history.replaceState(null, '', sectionId === 'home' ? '/website/public' : `/website/public#${sectionId}`)
+    window.history.replaceState(null, '', sectionId === 'home' ? '/sitio' : `/sitio#${sectionId}`)
     requestAnimationFrame(() => scrollToPublicSection(sectionId))
   }
 

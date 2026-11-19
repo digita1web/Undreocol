@@ -8,6 +8,7 @@ import { financeRepository, type Deposit } from '../../../app/services/financeRe
 import { listPeriods } from '../../../app/services/periodRepository'
 import { buildPeriodOptions, currentPeriod } from '../../../utils/periods'
 import type { SetPage } from '../../../types'
+import { formatDateTime, formatMoney } from '../../../utils/locale'
 
 export function VerificationPage({ notify, setPage }: { notify: (message: string) => void; setPage: SetPage }) {
   const [deposits, setDeposits] = useState<Deposit[]>([])
@@ -57,14 +58,14 @@ export function VerificationPage({ notify, setPage }: { notify: (message: string
     try {
       setDeposits(await financeRepository.listDeposits())
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Data setoran gagal dimuat.')
+      notify(error instanceof Error ? error.message : 'No se pudieron cargar las entregas.')
     }
   }
 
   async function verifyAllPending() {
     const pendingDeposits = visibleDeposits.filter((deposit) => deposit.status === 'pending')
     if (pendingDeposits.length === 0) {
-      notify('Tidak ada setoran pending pada periode yang dipilih.')
+      notify('No hay entregas pendientes en el periodo elegido.')
       return
     }
 
@@ -78,7 +79,7 @@ export function VerificationPage({ notify, setPage }: { notify: (message: string
       }
     }
     await refetch()
-    notify(`${successCount} setoran berhasil diverifikasi (nominal fisik dianggap sama dengan digital).`)
+    notify(`${successCount} entregas verificadas (el dinero físico se tomó igual al registrado).`)
   }
 
   function openDepositDetail(deposit: Deposit) {
@@ -89,43 +90,43 @@ export function VerificationPage({ notify, setPage }: { notify: (message: string
   return (
     <>
       <PageHeader
-        action={<button className="primary" onClick={verifyAllPending}>Verifikasi Massal</button>}
-        subtitle="Kelola dan verifikasi setoran dari petugas lapangan."
-        title="Verifikasi Setoran"
+        action={<button className="primary" onClick={verifyAllPending}>Verificar todas</button>}
+        subtitle="Revise y verifique el dinero que entregan los lectores."
+        title="Verificar entregas"
       />
       <section className="stat-grid three compact-summary-cards">
-        <StatCard stat={{ label: 'Total Setoran Tertunda', note: `${pendingOfficerCount} petugas belum diverifikasi`, tone: 'orange', value: formatMoney(pendingAmount) }} />
-        <StatCard stat={{ label: 'Setoran Terverifikasi', note: `${collectionProgress}% pencapaian penagihan`, tone: 'green', value: formatMoney(verifiedAmount) }} />
-        <StatCard stat={{ label: 'Selisih / Kas Menggantung', note: discrepancyAmount === 0 ? 'Aman' : 'Peringatan', tone: discrepancyAmount === 0 ? 'blue' : 'red', value: formatMoney(discrepancyAmount) }} />
+        <StatCard stat={{ label: 'Entregas pendientes', note: `${pendingOfficerCount} lectores por verificar`, tone: 'orange', value: formatMoney(pendingAmount) }} />
+        <StatCard stat={{ label: 'Entregas verificadas', note: `${collectionProgress}% del recaudo`, tone: 'green', value: formatMoney(verifiedAmount) }} />
+        <StatCard stat={{ label: 'Diferencias / dinero por cuadrar', note: discrepancyAmount === 0 ? 'Sin diferencias' : 'Revisar', tone: discrepancyAmount === 0 ? 'blue' : 'red', value: formatMoney(discrepancyAmount) }} />
       </section>
       <section className="filter-bar compact-filter">
         <label>
-          Periode Setoran
+          Periodo
           <select className="input-select compact-select" onChange={(event) => setDraftFilters({ ...draftFilters, period: event.target.value })} value={draftFilters.period}>
             {periodOptions.map((period) => <option key={period.value} value={period.value}>{period.label}</option>)}
           </select>
         </label>
         <label>
-          Petugas
+          Lector
           <select className="input-select compact-select" onChange={(event) => setDraftFilters({ ...draftFilters, officer: event.target.value })} value={draftFilters.officer}>
-            <option value="">Semua Petugas</option>
+            <option value="">Todos los lectores</option>
             {officers.map((officer) => <option key={officer}>{officer}</option>)}
           </select>
         </label>
         <label>
-          Status
+          Estado
           <select className="input-select compact-select" onChange={(event) => setDraftFilters({ ...draftFilters, status: event.target.value })} value={draftFilters.status}>
-            <option value="">Semua Status</option>
-            <option value="pending">Menunggu</option>
-            <option value="verified">Terverifikasi</option>
-            <option value="rejected">Ditolak</option>
+            <option value="">Todos los estados</option>
+            <option value="pending">Pendiente</option>
+            <option value="verified">Verificado</option>
+            <option value="rejected">Rechazado</option>
           </select>
         </label>
-        <button className="primary small" onClick={() => { setFilters(draftFilters); setPageNumber(1) }}>Terapkan Filter</button>
+        <button className="primary small" onClick={() => { setFilters(draftFilters); setPageNumber(1) }}>Aplicar filtro</button>
       </section>
       <TableCard footer={buildPaginationSummary(pageNumber, pageSize, visibleDeposits.length, 'setoran')} pagination={{ onPageChange: setPageNumber, page: pageNumber, pageSize, total: visibleDeposits.length }}>
         <thead>
-          <tr><th>Tanggal Setor</th><th>Petugas</th><th className="narrow-col">Pelanggan</th><th>Jumlah</th><th>Status</th><th>Aksi</th></tr>
+          <tr><th>Fecha</th><th>Lector</th><th className="narrow-col">Suscriptores</th><th>Valor</th><th>Estado</th><th>Acciones</th></tr>
         </thead>
         <tbody>
           {paginatedDeposits.map((deposit) => (
@@ -135,7 +136,7 @@ export function VerificationPage({ notify, setPage }: { notify: (message: string
               <td>{deposit.payment_summary.count}</td>
               <td><strong className="money-blue">{formatMoney(deposit.digital_total)}</strong></td>
               <td><Badge status={depositStatusLabel(deposit.status)} /></td>
-              <td><button className="primary small" onClick={() => openDepositDetail(deposit)}>Lihat Detail</button></td>
+              <td><button className="primary small" onClick={() => openDepositDetail(deposit)}>Ver detalle</button></td>
             </tr>
           ))}
         </tbody>
@@ -150,10 +151,3 @@ function depositStatusLabel(status: Deposit['status']) {
   return 'Menunggu'
 }
 
-function formatDateTime(iso: string) {
-  return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
-}
-
-function formatMoney(value: number) {
-  return `Rp${value.toLocaleString('id-ID')}`
-}

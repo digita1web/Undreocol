@@ -21,7 +21,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
       const session = await login(email, password)
       onLogin(session.role)
     } catch (loginError) {
-      setError(loginError instanceof Error ? loginError.message : 'Login gagal.')
+      setError(loginError instanceof Error ? loginError.message : 'No se pudo iniciar sesión.')
     } finally {
       setIsLoading(false)
     }
@@ -36,13 +36,13 @@ export function LoginPage({ onLogin }: LoginPageProps) {
           </span>
           <div>
             <h1 className="text-lg font-black text-[#0070A8]">Undrecol</h1>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Tanjungsari</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Acueducto comunitario</p>
           </div>
         </div>
 
-        <h2 className="text-2xl font-black tracking-tight text-slate-800">Masuk ke sistem</h2>
+        <h2 className="text-2xl font-black tracking-tight text-slate-800">Ingresar al sistema</h2>
         <p className="mt-2 text-sm font-medium leading-relaxed text-slate-500">
-          Gunakan akun admin atau petugas yang sudah terdaftar untuk mengakses panel operasional.
+          Use su cuenta de administrador o de lector para entrar al panel de trabajo.
         </p>
 
         <form
@@ -53,12 +53,12 @@ export function LoginPage({ onLogin }: LoginPageProps) {
           }}
         >
           <label className="grid gap-2 text-sm font-bold text-slate-700">
-            Email atau Username
+            Correo o usuario
             <input
               autoComplete="username"
               className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-[#0070A8]"
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="admin atau nombre@acueducto.local"
+              placeholder="admin o nombre@acueducto.local"
               type="text"
               value={email}
             />
@@ -66,9 +66,9 @@ export function LoginPage({ onLogin }: LoginPageProps) {
 
           <div className="grid gap-2 text-sm font-bold text-slate-700">
             <span className="flex items-center justify-between gap-3">
-              <label htmlFor="login-password">Password</label>
+              <label htmlFor="login-password">Contraseña</label>
               <button className="text-xs font-bold text-[#0070A8] hover:underline" onClick={() => setIsForgotOpen(true)} type="button">
-                Lupa password?
+                ¿Olvidó su contraseña?
               </button>
             </span>
             <div className="relative">
@@ -77,12 +77,12 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                 className="h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 pr-11 text-sm font-medium text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-[#0070A8]"
                 id="login-password"
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="Masukkan password"
+                placeholder="Escriba su contraseña"
                 type={isPasswordVisible ? 'text' : 'password'}
                 value={password}
               />
               <button
-                aria-label={isPasswordVisible ? 'Sembunyikan password' : 'Lihat password'}
+                aria-label={isPasswordVisible ? 'Ocultar contraseña' : 'Ver contraseña'}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                 onClick={() => setIsPasswordVisible((current) => !current)}
                 tabIndex={-1}
@@ -91,7 +91,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                 <Icon name={isPasswordVisible ? 'eye-off' : 'eye'} />
               </button>
             </div>
-            <small className="font-medium text-slate-500">Petugas menggunakan nomor HP yang tercatat oleh Admin sebagai password.</small>
+            <small className="font-medium text-slate-500">Los lectores usan como contraseña el número de celular registrado por el administrador.</small>
           </div>
 
           {error && (
@@ -108,7 +108,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
             {isLoading && (
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true" />
             )}
-            {isLoading ? 'Memeriksa...' : 'Masuk'}
+            {isLoading ? 'Verificando...' : 'Ingresar'}
           </button>
         </form>
       </section>
@@ -130,7 +130,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
 
   async function sendCode() {
     if (!email.trim()) {
-      setError('Masukkan email akun yang terdaftar.')
+      setError('Escriba el correo registrado de la cuenta.')
       return
     }
     setIsSubmitting(true)
@@ -140,7 +140,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
       setInfo(message)
       setStep('reset')
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Kode OTP gagal dikirim.')
+      setError(requestError instanceof Error ? requestError.message : 'No se pudo enviar el código.')
     } finally {
       setIsSubmitting(false)
     }
@@ -148,11 +148,11 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
 
   async function submitReset() {
     if (newPassword.length < 8) {
-      setError('Password baru minimal 8 karakter.')
+      setError('La nueva contraseña debe tener al menos 8 caracteres.')
       return
     }
     if (newPassword !== confirmation) {
-      setError('Konfirmasi password baru tidak sesuai.')
+      setError('La confirmación de la nueva contraseña no coincide.')
       return
     }
     setIsSubmitting(true)
@@ -165,7 +165,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
       setNewPassword('')
       setConfirmation('')
     } catch (resetError) {
-      setError(resetError instanceof Error ? resetError.message : 'Password gagal diperbarui.')
+      setError(resetError instanceof Error ? resetError.message : 'No se pudo actualizar la contraseña.')
     } finally {
       setIsSubmitting(false)
     }
@@ -176,8 +176,8 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
       <div className="modal compact-modal">
         <div className="modal-head">
           <div>
-            <h2>Lupa Password</h2>
-            <p>{step === 'request' ? 'Masukkan email akun untuk menerima kode OTP.' : 'Masukkan kode OTP dan password baru Anda.'}</p>
+            <h2>Recuperar contraseña</h2>
+            <p>{step === 'request' ? 'Escriba el correo de la cuenta para recibir un código.' : 'Escriba el código recibido y su nueva contraseña.'}</p>
           </div>
           <button className="icon-btn" onClick={onClose} type="button"><Icon name="close" /></button>
         </div>
@@ -197,7 +197,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
           {step === 'reset' && (
             <>
               <label className="grid gap-2 text-sm font-bold text-slate-700">
-                Kode OTP
+                Código recibido
                 <input
                   className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium tracking-[0.3em] text-slate-800 outline-none focus:border-[#0070A8]"
                   inputMode="numeric"
@@ -208,17 +208,17 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
                 />
               </label>
               <label className="grid gap-2 text-sm font-bold text-slate-700">
-                Password Baru
+                Nueva contraseña
                 <div className="relative">
                   <input
                     className="h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 pr-11 text-sm font-medium text-slate-800 outline-none focus:border-[#0070A8]"
                     onChange={(event) => setNewPassword(event.target.value)}
-                    placeholder="Minimal 8 karakter"
+                    placeholder="Mínimo 8 caracteres"
                     type={isPasswordVisible ? 'text' : 'password'}
                     value={newPassword}
                   />
                   <button
-                    aria-label={isPasswordVisible ? 'Sembunyikan password' : 'Lihat password'}
+                    aria-label={isPasswordVisible ? 'Ocultar contraseña' : 'Ver contraseña'}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                     onClick={() => setIsPasswordVisible((current) => !current)}
                     tabIndex={-1}
@@ -229,17 +229,17 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
                 </div>
               </label>
               <label className="grid gap-2 text-sm font-bold text-slate-700">
-                Konfirmasi Password
+                Confirmar contraseña
                 <input
                   className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium text-slate-800 outline-none focus:border-[#0070A8]"
                   onChange={(event) => setConfirmation(event.target.value)}
-                  placeholder="Ulangi password baru"
+                  placeholder="Repita la nueva contraseña"
                   type={isPasswordVisible ? 'text' : 'password'}
                   value={confirmation}
                 />
               </label>
               <button className="text-xs font-bold text-[#0070A8] hover:underline" disabled={isSubmitting} onClick={() => void sendCode()} type="button">
-                Kirim ulang kode
+                Reenviar código
               </button>
             </>
           )}
@@ -253,7 +253,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
             onClick={() => void (step === 'request' ? sendCode() : submitReset())}
             type="button"
           >
-            {step === 'request' ? 'Kirim Kode' : 'Simpan Password Baru'}
+            {step === 'request' ? 'Enviar código' : 'Guardar nueva contraseña'}
           </button>
         </div>
       </div>

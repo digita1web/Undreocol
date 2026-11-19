@@ -5,6 +5,7 @@ import { PageHeader } from '../../../components/PageHeader'
 import { TableCard } from '../../../components/TableCard'
 import { getAdminCustomerDetail, type AdminCustomerDetail } from '../services/adminApi'
 import type { Customer, SetPage } from '../../../types'
+import { formatLongDate, formatMoney, formatMonthYear } from '../../../utils/locale'
 
 export function CustomerDetailPage({ setPage }: { setPage: SetPage }) {
   const selectedCustomer = readSelectedCustomer()
@@ -15,7 +16,7 @@ export function CustomerDetailPage({ setPage }: { setPage: SetPage }) {
 
   useEffect(() => {
     if (!selectedCustomer.id) {
-      setError('Pilih pelanggan dari halaman Data Pelanggan terlebih dahulu.')
+      setError('Primero seleccione un suscriptor en la lista de suscriptores.')
       return
     }
     const controller = new AbortController()
@@ -23,7 +24,7 @@ export function CustomerDetailPage({ setPage }: { setPage: SetPage }) {
       .then(setDetail)
       .catch((fetchError) => {
         if (fetchError instanceof DOMException && fetchError.name === 'AbortError') return
-        setError(fetchError instanceof Error ? fetchError.message : 'Detail pelanggan gagal dimuat.')
+        setError(fetchError instanceof Error ? fetchError.message : 'No se pudo cargar el detalle del suscriptor.')
       })
     return () => controller.abort()
   }, [selectedCustomer.id])
@@ -40,57 +41,57 @@ export function CustomerDetailPage({ setPage }: { setPage: SetPage }) {
   return (
     <>
       <PageHeader
-        action={<button className="ghost" onClick={() => setPage('customers')}><Icon name="back" />Kembali</button>}
-        subtitle="Informasi pelanggan, status tagihan, dan riwayat transaksi dari database."
-        title="Detail Pelanggan"
+        action={<button className="ghost" onClick={() => setPage('customers')}><Icon name="back" />Volver</button>}
+        subtitle="Información del suscriptor, estado de facturación e historial."
+        title="Detalle del suscriptor"
       />
-      {error && <section className="error-panel"><strong>Detail gagal dimuat</strong><p>{error}</p></section>}
+      {error && <section className="error-panel"><strong>No se pudo cargar el detalle</strong><p>{error}</p></section>}
       <section className="field-customer-detail admin-customer-detail">
         <article className="profile-card customer-identity-card compact-identity-card">
           <div className="photo-avatar text-avatar">{initials}</div>
           <h2>{customer.name}</h2>
           <Badge status={customer.status} />
           <div className="plain-detail-list">
-            <span><small>ID Pelanggan</small><b>{customer.id}</b></span>
-            <span><small>Alamat</small><b>{customer.address}</b></span>
-            <span><small>Wilayah</small><b>{area.dusun} / {area.rw} / {area.rt}</b></span>
-            <span><small>Kampung</small><b>{area.kampung}</b></span>
-            <span><small>Bergabung</small><b>{formatDate(detail?.customer.joinedAt)}</b></span>
+            <span><small>Código</small><b>{customer.id}</b></span>
+            <span><small>Dirección</small><b>{customer.address}</b></span>
+            <span><small>Zona</small><b>{area.dusun} / {area.rw} / {area.rt}</b></span>
+            <span><small>Barrio</small><b>{area.kampung}</b></span>
+            <span><small>Desde</small><b>{formatDate(detail?.customer.joinedAt)}</b></span>
           </div>
         </article>
 
         <article className="panel current-bill-card">
           <div className="panel-title">
-            <h3><Icon name="receipt" />Tagihan Terbaru</h3>
+            <h3><Icon name="receipt" />Última factura</h3>
             <Badge status={!currentBill ? 'Belum Ada Tagihan' : isPaid ? 'Lunas' : 'Menunggak'} />
           </div>
           <div className="bill-summary-grid compact-bill-grid">
-            <span><small>Periode</small><b>{formatPeriod(currentBill?.period)}</b></span>
-            <span><small>Pemakaian</small><b>{currentBill?.usage ?? 0} m3</b></span>
-            <span><small>Total Tagihan</small><b className={!isPaid && currentBill ? 'money-red' : ''}>{formatCurrency(currentBill?.amount ?? 0)}</b></span>
-            <span><small>Rata-rata Pemakaian</small><b>{averageUsage} m3/bulan</b></span>
-            <span><small>Status Cetak</small><b>{currentBill?.printStatus === 'sudah_dicetak' ? 'Sudah Dicetak' : 'Belum Dicetak'}</b></span>
-            <span><small>Denda</small><b>{formatCurrency(currentBill?.lateFee ?? 0)}</b></span>
+            <span><small>Periodo</small><b>{formatPeriod(currentBill?.period)}</b></span>
+            <span><small>Consumo</small><b>{currentBill?.usage ?? 0} m3</b></span>
+            <span><small>Total facturado</small><b className={!isPaid && currentBill ? 'money-red' : ''}>{formatCurrency(currentBill?.amount ?? 0)}</b></span>
+            <span><small>Consumo promedio</small><b>{averageUsage} m3/bulan</b></span>
+            <span><small>Impresión del recibo</small><b>{currentBill?.printStatus === 'sudah_dicetak' ? 'Impreso' : 'Sin imprimir'}</b></span>
+            <span><small>Recargo por mora</small><b>{formatCurrency(currentBill?.lateFee ?? 0)}</b></span>
           </div>
           {currentBill?.depositId && (
             <div className="button-group align-right">
               <button className="primary small" onClick={() => {
                 sessionStorage.setItem('pamsimas-selected-deposit-id', String(currentBill.depositId))
                 setPage('deposit-detail')
-              }} type="button"><Icon name="wallet" />Lihat Setoran</button>
+              }} type="button"><Icon name="wallet" />Ver entrega</button>
             </div>
           )}
         </article>
       </section>
 
       <TableCard
-        footer={`Menampilkan ${history.length === 0 ? 0 : (pageNumber - 1) * pageSize + 1}-${Math.min(pageNumber * pageSize, history.length)} dari ${history.length} data`}
+        footer={`Mostrando ${history.length === 0 ? 0 : (pageNumber - 1) * pageSize + 1}-${Math.min(pageNumber * pageSize, history.length)} de ${history.length} registros`}
         pagination={{ onPageChange: setPageNumber, page: pageNumber, pageSize, total: history.length }}
-        title="Riwayat Pemakaian & Tagihan"
+        title="Historial de consumo y facturación"
       >
-        <thead><tr><th>Periode</th><th>Meter Lalu</th><th>Meter Ini</th><th>Pemakaian</th><th>Tagihan</th><th>Status</th></tr></thead>
+        <thead><tr><th>Periodo</th><th>Lectura anterior</th><th>Lectura actual</th><th>Consumo</th><th>Factura</th><th>Estado</th></tr></thead>
         <tbody>
-          {paginatedHistory.length === 0 && <tr><td colSpan={6}>Belum ada riwayat meter dan tagihan.</td></tr>}
+          {paginatedHistory.length === 0 && <tr><td colSpan={6}>Todavía no hay lecturas ni facturas.</td></tr>}
           {paginatedHistory.map((bill) => (
             <tr key={bill.invoiceNumber}>
               <td><strong>{formatPeriod(bill.period)}</strong></td>
@@ -114,7 +115,7 @@ function readSelectedCustomer(): Customer {
   } catch {
     // Direct URL access uses a safe placeholder until a customer is selected.
   }
-  return { address: '-', area: '-', id: '', name: 'Pelanggan belum dipilih', status: 'Nonaktif' }
+  return { address: '-', area: '-', id: '', name: 'Ningún suscriptor seleccionado', status: 'Nonaktif' }
 }
 
 function parseCustomerArea(area: string) {
@@ -129,16 +130,16 @@ function parseCustomerArea(area: string) {
 }
 
 function formatCurrency(value: number) {
-  return new Intl.NumberFormat('id-ID', { currency: 'IDR', maximumFractionDigits: 0, style: 'currency' }).format(value)
+  return formatMoney(value)
 }
 
 function formatDate(value?: string) {
   if (!value) return '-'
-  return new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(new Date(value))
+  return formatLongDate(value)
 }
 
 function formatPeriod(value?: string) {
   if (!value) return '-'
   const [year, month] = value.split('-').map(Number)
-  return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1))
+  return formatMonthYear(year, month)
 }

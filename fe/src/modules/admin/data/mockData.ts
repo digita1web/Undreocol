@@ -14,46 +14,46 @@ export const fallbackData: AppData = {
 }
 
 export const navGroups: NavEntry[] = [
-  { type: 'link', page: 'dashboard', label: 'Dashboard', icon: 'grid' },
+  { type: 'link', page: 'dashboard', label: 'Inicio', icon: 'grid' },
   {
     type: 'group',
     id: 'data',
-    label: 'Data',
+    label: 'Registros',
     icon: 'team',
     items: [
-      { page: 'customers', label: 'Data Pelanggan' },
-      { page: 'officers', label: 'Data Petugas' },
+      { page: 'customers', label: 'Suscriptores' },
+      { page: 'officers', label: 'Lectores' },
     ],
   },
   {
     type: 'group',
     id: 'tagihan',
-    label: 'Tagihan',
+    label: 'Facturación',
     icon: 'receipt',
     items: [
-      { page: 'receipts', label: 'Cetak Kwitansi' },
-      { page: 'verification', label: 'Verifikasi Setoran' },
+      { page: 'receipts', label: 'Imprimir recibos' },
+      { page: 'verification', label: 'Verificar entregas' },
     ],
   },
   {
     type: 'group',
     id: 'transparansi',
-    label: 'Transparansi',
+    label: 'Caja y transparencia',
     icon: 'wallet',
     items: [
-      { page: 'cash', label: 'Akun Kas' },
-      { page: 'expenses', label: 'Pengeluaran' },
-      { page: 'transparency', label: 'Transparansi Wilayah' },
+      { page: 'cash', label: 'Caja' },
+      { page: 'expenses', label: 'Gastos' },
+      { page: 'transparency', label: 'Transparencia por zona' },
     ],
   },
   {
     type: 'group',
     id: 'publik',
-    label: 'Publik',
+    label: 'Sitio público',
     icon: 'drop',
     items: [
-      { page: 'pamsimas-profile', label: 'Profil Publik' },
-      { page: 'map-settings', label: 'Peta Jaringan Air' },
+      { page: 'pamsimas-profile', label: 'Perfil público' },
+      { page: 'map-settings', label: 'Mapa de la red' },
     ],
   },
   { type: 'link', page: 'reports', label: 'Laporan Bulanan', icon: 'chart' },

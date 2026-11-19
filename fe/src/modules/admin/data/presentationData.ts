@@ -1,6 +1,7 @@
 import type { Customer, Officer } from '../../../types'
 import { makeAvatarPhoto } from '../../../utils/avatar'
 import { areaUnits, findAreaByKampung, formatArea, type AreaUnit } from './regionData'
+import { formatMoney } from '../../../utils/locale'
 
 type CustomerSeed = {
   name: string
@@ -386,5 +387,5 @@ function createDeposit(
 }
 
 function formatRupiah(value: number) {
-  return `Rp ${value.toLocaleString('id-ID')}`
+  return formatMoney(value)
 }

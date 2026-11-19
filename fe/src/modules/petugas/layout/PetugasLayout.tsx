@@ -7,10 +7,10 @@ import type { FieldProfile } from '../data/petugasData'
 
 const petugasNav: Array<{ icon: string; label: string; page: Page }> = [
   { icon: 'grid', label: 'Dashboard', page: 'field-dashboard' },
-  { icon: 'user', label: 'Data Pelanggan', page: 'field-customers' },
+  { icon: 'user', label: 'Suscriptores', page: 'field-customers' },
   { icon: 'chart', label: 'Input Meter', page: 'field-meter' },
-  { icon: 'wallet', label: 'Pelanggan Bayar', page: 'field-payments' },
-  { icon: 'receipt', label: 'Setoran', page: 'field-deposits' },
+  { icon: 'wallet', label: 'Cobros', page: 'field-payments' },
+  { icon: 'receipt', label: 'Entregas', page: 'field-deposits' },
 ]
 
 type PetugasLayoutProps = {

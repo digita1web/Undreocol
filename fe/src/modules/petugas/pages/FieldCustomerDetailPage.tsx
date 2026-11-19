@@ -4,6 +4,7 @@ import { TableCard } from '../../../components/TableCard'
 import type { SetPage } from '../../../types'
 import type { FieldCustomer } from '../data/petugasData'
 import { formatRupiah, getFieldPaymentStatus } from '../data/petugasData'
+import { formatMonthYear } from '../../../utils/locale'
 
 type FieldCustomerDetailPageProps = {
   customer: FieldCustomer
@@ -113,7 +114,7 @@ function formatPeriodLabel(period?: string | null) {
   const value = period && /^\d{4}-\d{2}$/.test(period) ? period : `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`
   const [year, month] = value.split('-').map(Number)
 
-  return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1))
+  return formatMonthYear(year, month)
 }
 
 function PageTitle({ title }: { title: string }) {

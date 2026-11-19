@@ -18,7 +18,7 @@ export async function login(email: string, password: string): Promise<AuthSessio
     const isValidAdmin = adminLogin && password === 'password'
     const isValidOfficer = officer?.status === 'Aktif' && officer.phone === password
 
-    if (!isValidAdmin && !isValidOfficer) throw new Error('Username/email atau password simulasi tidak sesuai.')
+    if (!isValidAdmin && !isValidOfficer) throw new Error('Usuario/correo o contraseña de prueba incorrectos.')
 
     const role: AppRole = isValidAdmin ? 'admin' : 'petugas'
     const session: StoredSession = {
@@ -32,7 +32,7 @@ export async function login(email: string, password: string): Promise<AuthSessio
   }
 
   const response = await fetch(`${appEnvironment.apiBaseUrl}/auth/login`, { body: JSON.stringify({ login: email, password }), headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, method: 'POST' })
-  if (!response.ok) throw new Error('Username/email atau password tidak sesuai.')
+  if (!response.ok) throw new Error('Usuario/correo o contraseña incorrectos.')
   const payload = await response.json() as { token: string; user?: { role?: string; name?: string; email?: string } }
   const role: AppRole = payload.user?.role === 'petugas' ? 'petugas' : 'admin'
   const session: StoredSession = { role, token: payload.token, user: payload.user, lastActivityAt: Date.now() }
@@ -43,7 +43,7 @@ export async function login(email: string, password: string): Promise<AuthSessio
 
 export async function requestOtp(email: string): Promise<string> {
   if (appEnvironment.useMockApi) {
-    return 'Mode simulasi: gunakan kode 123456 untuk melanjutkan.'
+    return 'Modo de prueba: use el código 123456 para continuar.'
   }
 
   const response = await fetch(`${appEnvironment.apiBaseUrl}/auth/otp/request`, {
@@ -52,16 +52,16 @@ export async function requestOtp(email: string): Promise<string> {
     method: 'POST',
   })
   const payload = await response.json().catch(() => ({})) as { message?: string }
-  if (!response.ok) throw new Error(payload.message ?? 'Gagal mengirim kode OTP.')
+  if (!response.ok) throw new Error(payload.message ?? 'No se pudo enviar el código.')
   return payload.message ?? 'Jika email terdaftar, kode OTP telah dikirim.'
 }
 
 export async function resetPasswordWithOtp(email: string, code: string, password: string, passwordConfirmation: string): Promise<string> {
   if (appEnvironment.useMockApi) {
-    if (code !== '123456') throw new Error('Kode OTP tidak sesuai. (Mode simulasi: gunakan 123456)')
+    if (code !== '123456') throw new Error('El código no es correcto. (Modo de prueba: use 123456)')
     if (password.length < 8) throw new Error('Password baru minimal 8 karakter.')
-    if (password !== passwordConfirmation) throw new Error('Konfirmasi password baru tidak sesuai.')
-    return 'Password berhasil diperbarui. Silakan login dengan password baru.'
+    if (password !== passwordConfirmation) throw new Error('La confirmación de la nueva contraseña no coincide.')
+    return 'Contraseña actualizada. Inicie sesión con la nueva contraseña.'
   }
 
   const response = await fetch(`${appEnvironment.apiBaseUrl}/auth/otp/reset`, {
@@ -70,8 +70,8 @@ export async function resetPasswordWithOtp(email: string, code: string, password
     method: 'POST',
   })
   const payload = await response.json().catch(() => ({})) as { message?: string }
-  if (!response.ok) throw new Error(payload.message ?? 'Gagal memperbarui password.')
-  return payload.message ?? 'Password berhasil diperbarui.'
+  if (!response.ok) throw new Error(payload.message ?? 'No se pudo actualizar la contraseña.')
+  return payload.message ?? 'Contraseña actualizada.'
 }
 
 function findMockOfficer(login: string): Officer | null {
@@ -115,17 +115,30 @@ export function touchSession() {
   }
 }
 
+/**
+ * Thrown when the session is definitively invalid (no session, token
+ * rejected, account inactive). Callers log the user out only for this type;
+ * network or server errors must not end the session.
+ */
+export class SessionInvalidError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'SessionInvalidError'
+  }
+}
+
 export async function validateSession(): Promise<AuthSession> {
   const session = getSession()
-  if (!session) throw new Error('Sesi login tidak tersedia.')
+  if (!session) throw new SessionInvalidError('No hay una sesión activa.')
   if (appEnvironment.useMockApi) return session
 
   const response = await fetch(`${appEnvironment.apiBaseUrl}/auth/me`, {
     headers: { Accept: 'application/json', Authorization: `Bearer ${session.token}` },
   })
-  if (!response.ok) throw new Error('Sesi login sudah berakhir.')
+  if (response.status === 401 || response.status === 403) throw new SessionInvalidError('La sesión terminó.')
+  if (!response.ok) throw new Error(`Error del servidor (${response.status}).`)
   const payload = await response.json() as { data: { email?: string; name?: string; role: AppRole; status?: string } }
-  if (payload.data.status !== 'aktif') throw new Error('Akun sudah tidak aktif.')
+  if (payload.data.status !== 'aktif') throw new SessionInvalidError('La cuenta está inactiva.')
   const validatedSession = { ...session, role: payload.data.role, user: payload.data, lastActivityAt: Date.now() }
   window.localStorage.setItem(SESSION_KEY, JSON.stringify(validatedSession))
   return validatedSession

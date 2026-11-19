@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useEffectEvent, useState, type Dispatch, type SetStateAction } from 'react'
 import './App.css'
 import { useAppRouter } from './app/hooks/useAppRouter'
-import { getSession, logout, touchSession, validateSession, type AppRole } from './app/services/authService'
+import { getSession, logout, SessionInvalidError, touchSession, validateSession, type AppRole } from './app/services/authService'
 import { apiService } from './app/services/apiService'
 import { appEnvironment } from './app/config/environment'
 import { readMockCustomers } from './app/services/mockApiService'
@@ -67,29 +67,29 @@ const FieldHelpPage = lazy(() => import('./modules/petugas/pages/FieldHelpPage')
 const FieldMeterPage = lazy(() => import('./modules/petugas/pages/FieldMeterPage').then((module) => ({ default: module.FieldMeterPage })))
 const FieldProfilePage = lazy(() => import('./modules/petugas/pages/FieldProfilePage').then((module) => ({ default: module.FieldProfilePage })))
 const emptyRealPublicMap: PublicMapSettings = {
-  contactLabel: 'Kontak petugas belum tersedia',
+  contactLabel: 'Contacto aún no disponible',
   contactWhatsapp: '',
   coverage: '',
-  description: 'Informasi peta jaringan belum dipublikasikan.',
+  description: 'La información de la red aún no se ha publicado.',
   guideDescription: '',
   guideSteps: [],
-  guideTitle: 'Panduan belum dipublikasikan',
+  guideTitle: 'Guía aún no publicada',
   image: '',
-  mapNote: 'Belum ada catatan peta.',
+  mapNote: 'Sin notas del mapa.',
   status: 'Sistem Normal',
-  title: 'Peta jaringan air',
+  title: 'Red de acueducto',
 }
 
 const emptyRealPublicProfile: PublicProfileContent = {
   address: '',
-  contactLabel: 'Kontak belum tersedia',
+  contactLabel: 'Contacto aún no disponible',
   contactWhatsapp: '',
-  description: 'Informasi profil publik belum dipublikasikan.',
+  description: 'La información pública aún no se ha publicado.',
   established: '',
-  name: 'PAMSIMAS Tanjungsari',
+  name: 'Acueducto comunitario',
   officeHoursDays: '',
   officeHoursTime: '',
-  title: 'Profil PAMSIMAS Tanjungsari',
+  title: 'Perfil del acueducto',
 }
 
 function App() {
@@ -119,7 +119,7 @@ function App() {
   const navigateToLogin = useEffectEvent(() => navigate('login'))
 
   function reportFieldLoadError(error: unknown) {
-    setFlashMessage(error instanceof Error ? error.message : 'Data petugas gagal dimuat dari server.')
+    setFlashMessage(error instanceof Error ? error.message : 'No se pudieron cargar los datos del lector.')
     window.setTimeout(() => setFlashMessage(''), 4000)
   }
 
@@ -178,7 +178,7 @@ function App() {
       if (!active) return
       // Network/API errors must not log the user out. Only an expired session
       // should return to login; this prevents logout during brief backend drops.
-      if (error instanceof Error && error.message.includes('Sesi')) {
+      if (error instanceof SessionInvalidError) {
         logout()
         setRole(null)
         navigateToLogin()
@@ -262,7 +262,7 @@ function App() {
   }
 
   const handleSessionInvalid = useEffectEvent((event: Event) => {
-    const message = event instanceof CustomEvent && typeof event.detail === 'string' ? event.detail : 'Sesi berakhir. Silakan login kembali.'
+    const message = event instanceof CustomEvent && typeof event.detail === 'string' ? event.detail : 'La sesión terminó. Inicie sesión de nuevo.'
     goToLogin()
     notify(message)
   })
@@ -365,7 +365,7 @@ function App() {
         {renderPage({
           addCustomer: (customer) => {
             setCustomers((currentCustomers) => [customer, ...currentCustomers])
-            notify('Pelanggan baru berhasil ditambahkan.')
+            notify('Suscriptor agregado.')
           },
           addOfficer: (officer) => {
             setOfficers((currentOfficers) => {
@@ -375,12 +375,12 @@ function App() {
                 ? currentOfficers.map((currentOfficer) => (currentOfficer.id === officer.id ? officer : currentOfficer))
                 : [officer, ...currentOfficers]
             })
-            notify('Data petugas berhasil disimpan.')
+            notify('Datos del lector guardados.')
           },
           customers,
           deleteCustomer: (customerId) => {
             setCustomers((currentCustomers) => currentCustomers.filter((customer) => customer.id !== customerId))
-            notify('Pelanggan berhasil dihapus sementara.')
+            notify('Suscriptor eliminado.')
           },
           notify,
           officers,
@@ -407,7 +407,7 @@ function App() {
           },
           updateCustomer: (customer) => {
             setCustomers((currentCustomers) => currentCustomers.map((currentCustomer) => currentCustomer.id === customer.id ? customer : currentCustomer))
-            notify('Data pelanggan berhasil diperbarui sementara.')
+            notify('Datos del suscriptor actualizados.')
           },
           selectedOfficerId,
           setSelectedOfficerId,
@@ -423,9 +423,9 @@ function AppPageFallback({ compact = false }: { compact?: boolean }) {
     <div className={compact ? 'panel' : 'min-h-[40vh] px-4 py-10 sm:px-6 lg:px-8'}>
       <div className="mx-auto flex w-full max-w-5xl items-center justify-center rounded-[1.75rem] border border-sky-100/90 bg-white/88 px-6 py-10 text-center shadow-[0_20px_48px_rgba(14,165,233,0.08)] backdrop-blur">
         <div>
-          <p className="text-sm font-bold uppercase tracking-[0.18em] text-sky-600">Memuat Halaman</p>
-          <h2 className="mt-3 text-2xl font-black tracking-tight text-slate-800">Modul sedang disiapkan</h2>
-          <p className="mt-2 text-sm font-medium leading-relaxed text-slate-500">Kami hanya memuat bagian yang sedang dibuka agar aplikasi tetap ringan saat pertama masuk.</p>
+          <p className="text-sm font-bold uppercase tracking-[0.18em] text-sky-600">Cargando</p>
+          <h2 className="mt-3 text-2xl font-black tracking-tight text-slate-800">Preparando la sección</h2>
+          <p className="mt-2 text-sm font-medium leading-relaxed text-slate-500">Solo se carga la sección abierta para que la aplicación sea liviana.</p>
         </div>
       </div>
     </div>
@@ -436,8 +436,8 @@ function AccessDeniedPage({ onGoToLogin }: { onGoToLogin: () => void }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-100 px-6 text-center">
       <section className="rounded-3xl bg-white p-10 shadow-xl">
-        <h1 className="text-2xl font-black text-slate-800">Akses tidak tersedia</h1>
-        <p className="mt-3 text-slate-500">Akun ini tidak memiliki hak akses untuk modul tersebut.</p>
+        <h1 className="text-2xl font-black text-slate-800">Acceso no disponible</h1>
+        <p className="mt-3 text-slate-500">Esta cuenta no tiene permiso para esta sección.</p>
         <button
           className="mt-6 rounded-xl bg-[#0070A8] px-6 py-3 text-sm font-bold text-white transition-transform hover:scale-[0.98] active:scale-95"
           onClick={onGoToLogin}

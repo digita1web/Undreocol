@@ -1,11 +1,12 @@
 import type { Customer } from '../types'
 import { listDeposits } from '../app/services/financeMockRepository'
+import { MONTH_NAMES_ES } from './locale'
 
 export type RegionCustomerStat = { billAmount: number; customer: Customer; paid: boolean }
 export type RegionRtStat = { billTotal: number; customers: RegionCustomerStat[]; kampung: string; paid: number; progress: number; rt: string; rw: string; total: number }
 export type RegionMonthlyStat = { billTotal: number; name: string; paid: number; progress: number; rts: RegionRtStat[]; total: number }
 
-const MONTH_ORDER = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+const MONTH_ORDER = MONTH_NAMES_ES
 
 function parseArea(area: string) {
   const [location = '', kampung = '-'] = area.split(' - ')

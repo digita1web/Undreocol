@@ -5,8 +5,9 @@ import type { RegionMonthlyStat } from '../../../utils/regionStats'
 import { listPeriods } from '../../../app/services/periodRepository'
 import { parsePeriod } from '../../../utils/periods'
 import type { SetPage } from '../../../types'
+import { MONTH_NAMES_ES, formatMoney } from '../../../utils/locale'
 
-const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+const MONTHS = MONTH_NAMES_ES
 
 export function TransparencyPage({ setPage }: { setPage: SetPage }) {
   const [availablePeriods, setAvailablePeriods] = useState<string[]>([])
@@ -86,9 +87,6 @@ export function TransparencyPage({ setPage }: { setPage: SetPage }) {
   )
 }
 
-function formatMoney(value: number) {
-  return `Rp ${value.toLocaleString('id-ID')}`
-}
 
 /** Tahun-tahun yang tersedia, dari data riil + tahun berjalan. */
 function availablePeriodYears(periods: string[]): string[] {

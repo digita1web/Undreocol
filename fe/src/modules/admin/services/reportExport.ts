@@ -1,3 +1,6 @@
+import { formatDate } from '../../../utils/locale'
+import type { ReportHeader } from './reportPrintState'
+
 export type ReportCell = string | number | { colSpan?: number; content: string | number }
 export type ReportRow = ReportCell[]
 
@@ -60,11 +63,13 @@ export function printPdfReport() {
 
 export async function downloadPdfReport({
   fileName,
+  header,
   meta,
   rows,
   title,
 }: {
   fileName: string
+  header: ReportHeader
   meta: string[]
   rows: ReportRow[]
   title: string
@@ -75,17 +80,17 @@ export async function downloadPdfReport({
   ])
   const document = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
   const [head = [], ...body] = rows
-  const periodMeta = meta.find((item) => item.toLowerCase().startsWith('periode'))?.replace(/^Periode:\s*/i, '') ?? 'BULAN / TRIWULAN / TAHUN'
+  const periodMeta = meta.find((item) => item.toLowerCase().startsWith('periodo'))?.replace(/^Periodo:\s*/i, '') ?? '-'
 
   document.setFont('times', 'bold')
   document.setFontSize(12)
-  document.text('PEMERINTAH KABUPATEN CIANJUR KECAMATAN', 105, 12, { align: 'center' })
-  document.text('SUKALUYU', 105, 18, { align: 'center' })
-  document.text('KANTOR KEPALA DESA TANJUNGSARI', 105, 25, { align: 'center' })
-  document.text('BADAN PENGELOLA PAMSIMAS "TIRTA SARI"', 105, 32, { align: 'center' })
-  document.setFontSize(9)
+  document.setFontSize(14)
+  document.text(header.orgName.toUpperCase(), 105, 18, { align: 'center' })
+  document.setFontSize(10)
   document.setFont('times', 'normal')
-  document.text('Sekretariat: Kantor Desa Tanjungsari, Jawa Barat', 105, 40, { align: 'center' })
+  if (header.orgLine1) document.text(header.orgLine1, 105, 26, { align: 'center' })
+  if (header.orgLine2) document.text(header.orgLine2, 105, 32, { align: 'center' })
+  if (header.city) document.text(header.city, 105, 38, { align: 'center' })
   document.setLineWidth(0.5)
   document.line(18, 47, 192, 47)
   document.setLineWidth(0.15)
@@ -94,13 +99,12 @@ export async function downloadPdfReport({
   document.setFont('times', 'bold')
   document.setFontSize(11)
   document.text(title.toUpperCase(), 105, 62, { align: 'center' })
-  document.text('PERIODE', 92, 68, { align: 'right' })
+  document.text('PERIODO', 92, 68, { align: 'right' })
   document.text(periodMeta.toUpperCase(), 95, 68)
   document.setTextColor(17, 24, 39)
   document.setFont('times', 'normal')
   document.setFontSize(11)
-  document.text('Berdasarkan rekapitulasi data administrasi dan keuangan Badan Pengelola PAMSIMAS Desa', 18, 82)
-  document.text('Tanjungsari, berikut adalah rincian laporan:', 18, 89)
+  document.text(document.splitTextToSize(`Con base en los registros administrativos y financieros de ${header.orgName}, se presenta el detalle del periodo:`, 174), 18, 82)
 
   autoTable(document, {
     body,
@@ -127,10 +131,10 @@ export async function downloadPdfReport({
       document.setFont('times', 'normal')
       document.setTextColor(17, 24, 39)
       document.setFontSize(11)
-      document.text('Demikian laporan ini disusun untuk diketahui dan dipergunakan sebagaimana mestinya.', 18, pageHeight - 16)
+      document.text('Se expide el presente informe para los fines pertinentes.', 18, pageHeight - 16)
       document.setTextColor(17, 24, 39)
       document.setFontSize(9)
-      document.text(`Dicetak: ${new Date().toLocaleDateString('id-ID')}`, 192, pageHeight - 8, { align: 'right' })
+      document.text(`Impreso: ${formatDate(new Date())}`, 192, pageHeight - 8, { align: 'right' })
     },
   })
 

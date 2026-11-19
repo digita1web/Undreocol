@@ -6,6 +6,7 @@ import { resolvePath } from '../../../app/router/routeConfig'
 import { subscribeToRealtimeUpdates } from '../../../app/services/realtimeService'
 import { getDashboardSummary } from '../services/adminApi'
 import type { DashboardSummary, SetPage, Stat } from '../../../types'
+import { formatDateTime, formatLongDate, formatMoney, formatNumber } from '../../../utils/locale'
 
 type DashboardPageProps = {
   setPage: SetPage
@@ -46,7 +47,7 @@ export function DashboardPage({ setPage }: DashboardPageProps) {
         return
       }
 
-      setError(fetchError instanceof Error ? fetchError.message : 'Dashboard gagal dimuat')
+      setError(fetchError instanceof Error ? fetchError.message : 'No se pudo cargar el inicio')
     } finally {
       setIsLoading(false)
     }
@@ -55,9 +56,9 @@ export function DashboardPage({ setPage }: DashboardPageProps) {
   return (
     <>
       <PageHeader
-        action={<button className="ghost">{summary?.periodLabel ?? 'Memuat periode...'}</button>}
-        subtitle="Ringkasan pengelolaan PAMSIMAS"
-        title="Dashboard"
+        action={<button className="ghost">{summary?.periodLabel ?? 'Cargando periodo...'}</button>}
+        subtitle="Resumen de la gestión del acueducto"
+        title="Inicio"
       />
 
       {error && <DashboardError message={error} onRetry={() => void loadDashboard()} />}
@@ -70,19 +71,19 @@ export function DashboardPage({ setPage }: DashboardPageProps) {
 function DashboardContent({ setPage, summary }: { setPage: SetPage; summary: DashboardSummary }) {
   const stats: Stat[] = [
     {
-      label: 'Total Pelanggan Aktif',
-      note: 'Pelanggan aktif',
+      label: 'Suscriptores activos',
+      note: 'Con servicio activo',
       tone: 'blue',
       value: formatNumber(summary.activeCustomers),
     },
     {
-      label: 'Setoran Menunggu Verifikasi',
-      note: 'Setoran perlu diperiksa',
+      label: 'Entregas por verificar',
+      note: 'Entregas de dinero por revisar',
       tone: 'orange',
       value: formatNumber(summary.pendingDeposits),
     },
     {
-      label: 'Total Pengeluaran Bulan Ini',
+      label: 'Gastos del mes',
       tone: 'muted',
       value: formatCurrency(summary.monthlyExpenses),
     },
@@ -99,7 +100,7 @@ function DashboardContent({ setPage, summary }: { setPage: SetPage; summary: Das
       <section className="dashboard-grid">
         <article className="panel payment-panel">
           <div className="panel-title">
-            <h3>Persentase Pembayaran Bulan Ini</h3>
+            <h3>Porcentaje de pago del mes</h3>
             <button className="icon-btn">...</button>
           </div>
           <div className="progress split">
@@ -107,25 +108,25 @@ function DashboardContent({ setPage, summary }: { setPage: SetPage; summary: Das
           </div>
           <div className="payment-legend">
             <div>
-              <i className="dot blue" /> <small>SUDAH BAYAR</small>
+              <i className="dot blue" /> <small>PAGARON</small>
               <strong>{summary.payment.paidPercentage}%</strong>
             </div>
             <div>
-              <i className="dot red" /> <small>BELUM BAYAR</small>
+              <i className="dot red" /> <small>SIN PAGAR</small>
               <strong>{summary.payment.unpaidPercentage}%</strong>
             </div>
           </div>
         </article>
         <article className="panel cash-summary">
           <div className="panel-title">
-            <h3>Ringkasan Kas</h3>
+            <h3>Resumen de caja</h3>
           </div>
           <div className="row-item">
-            <span>Kas Tunai</span>
+            <span>Caja efectivo</span>
             <strong>{formatCurrency(summary.cashAccounts.cash)}</strong>
           </div>
           <div className="row-item">
-            <span>Kas QRIS</span>
+            <span>Caja QRIS</span>
             <strong>{formatCurrency(summary.cashAccounts.qris)}</strong>
           </div>
           <a
@@ -136,16 +137,16 @@ function DashboardContent({ setPage, summary }: { setPage: SetPage; summary: Das
               setPage('cash')
             }}
           >
-            {'Lihat Akun Kas ->'}
+            {'Ver caja ->'}
           </a>
         </article>
       </section>
       <section className="panel activity-log-panel">
         <div className="panel-title">
-          <h3>Log Aktivitas Admin</h3>
+          <h3>Actividad reciente</h3>
         </div>
         <div className="activity-log-list">
-          {summary.activities.length === 0 && <p className="empty-state">Belum ada aktivitas admin yang tercatat.</p>}
+          {summary.activities.length === 0 && <p className="empty-state">Todavía no hay actividad registrada.</p>}
           {summary.activities.map((activity, index) => (
             <div className="activity-log-row" key={activity.id ?? `${activity.action}-${activity.loggedAt}-${activity.actorName}-${index}`}>
               <span className="avatar tiny-avatar">{activity.actorName.slice(0, 2).toUpperCase()}</span>
@@ -170,16 +171,16 @@ function BillingWindowBanner({ billingWindow }: { billingWindow: DashboardSummar
   return (
     <section className={billingWindow.isOverdue ? 'panel billing-window-banner is-overdue' : 'panel billing-window-banner'}>
       <div className="billing-window-banner__head">
-        <span>Rentang Waktu Tagihan Bulan Ini</span>
-        {billingWindow.isOverdue && <span className="badge danger">Lewat Jatuh Tempo</span>}
+        <span>Periodo de cobro del mes</span>
+        {billingWindow.isOverdue && <span className="badge danger">Vencido</span>}
       </div>
       <strong className="billing-window-banner__range">
         {formatDateLong(billingWindow.periodStart)} &ndash; {formatDateLong(billingWindow.periodEnd)}
       </strong>
       <p>
         {billingWindow.isOverdue
-          ? `Tagihan yang belum dibayar melewati batas waktu ini otomatis dikenakan denda keterlambatan ${formatCurrency(billingWindow.lateFee)}.`
-          : `Bayar sebelum tanggal ${billingWindow.dueDay} agar terhindar dari denda keterlambatan ${formatCurrency(billingWindow.lateFee)}.`}
+          ? `Las facturas sin pagar después de esta fecha tienen un recargo por mora de ${formatCurrency(billingWindow.lateFee)}.`
+          : `Pague antes del día ${billingWindow.dueDay} para evitar el recargo por mora de ${formatCurrency(billingWindow.lateFee)}.`}
       </p>
     </section>
   )
@@ -205,36 +206,13 @@ function DashboardError({ message, onRetry }: { message: string; onRetry: () => 
   return (
     <section className="error-panel">
       <div>
-        <strong>Data dashboard belum berhasil dimuat</strong>
+        <strong>No se pudieron cargar los datos del inicio</strong>
         <p>{message}. Pastikan Laravel API berjalan dan endpoint dashboard tersedia.</p>
       </div>
-      <button className="ghost" onClick={onRetry}>Coba Lagi</button>
+      <button className="ghost" onClick={onRetry}>Reintentar</button>
     </section>
   )
 }
 
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('id-ID', {
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-    style: 'currency',
-  }).format(value)
-}
-
-function formatNumber(value: number) {
-  return new Intl.NumberFormat('id-ID').format(value)
-}
-
-function formatDateLong(value: string) {
-  if (!value) return '-'
-  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${value}T00:00:00`))
-}
-
-function formatDateTime(value: string) {
-  if (!value) return '-'
-  return new Intl.DateTimeFormat('id-ID', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Asia/Jakarta',
-  }).format(new Date(value))
-}
+const formatCurrency = formatMoney
+const formatDateLong = formatLongDate

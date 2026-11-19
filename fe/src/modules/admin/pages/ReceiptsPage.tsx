@@ -9,13 +9,14 @@ import { receiptRepository, type Receipt } from '../../../app/services/receiptRe
 import { getSystemSettings } from '../services/adminApi'
 import { listPeriods } from '../../../app/services/periodRepository'
 import type { SetPage } from '../../../types'
+import { MONTH_NAMES_ES, formatMoney } from '../../../utils/locale'
 
 type ReceiptsPageProps = {
   notify: (message: string) => void
   setPage: SetPage
 }
 
-const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+const MONTHS = MONTH_NAMES_ES
 const PRINT_STORAGE_KEY = 'pamsimas-print-receipts'
 
 function toPeriod(year: string, monthName: string) {
@@ -52,7 +53,7 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
 
   const paginatedRows = receipts.slice((pageNumber - 1) * pageSize, pageNumber * pageSize)
   const selectedRows = receipts.filter((row) => selectedIds.includes(row.customer_id))
-  const summaryOfficerLabel = appliedOfficer || 'Semua Petugas'
+  const summaryOfficerLabel = appliedOfficer || 'Todos los lectores'
   const summaryMonthLabel = receipts[0]?.period_label ?? '-'
   const selectableRows = paginatedRows.filter((row) => !row.printed)
   const isAllSelected = selectableRows.length > 0 && selectableRows.every((row) => selectedIds.includes(row.customer_id))
@@ -63,7 +64,7 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
       .then(async ([names, settings, periods]) => {
         if (!active) return
         setOfficerOptions(names)
-        const selectedOfficer = names.includes('Budi Santoso') ? 'Budi Santoso' : names[0] ?? ''
+        const selectedOfficer = names[0] ?? ''
         setOfficerFilter(selectedOfficer)
         setAppliedOfficer(selectedOfficer)
         // Default ke periode tagihan aktif, bukan bulan kalender.
@@ -83,7 +84,7 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
         const billingPeriod = toPeriod(billingLabel.year, billingLabel.month)
         if (selectedOfficer) setReceipts(await receiptRepository.listReceipts(billingPeriod, selectedOfficer))
       })
-      .catch((error) => notify(error instanceof Error ? error.message : 'Data petugas kwitansi gagal dimuat.'))
+      .catch((error) => notify(error instanceof Error ? error.message : 'No se pudieron cargar los lectores.'))
 
     return () => { active = false }
   })
@@ -91,7 +92,7 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
 
   async function applyFilter() {
     if (!officerFilter) {
-      notify('Pilih petugas terlebih dahulu sebelum menerapkan filter kwitansi fisik.')
+      notify('Seleccione un lector antes de aplicar el filtro.')
       return
     }
 
@@ -99,7 +100,7 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
     try {
       setReceipts(await receiptRepository.listReceipts(period, officerFilter))
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Kwitansi gagal dimuat.')
+      notify(error instanceof Error ? error.message : 'No se pudieron cargar los recibos.')
       return
     }
     setSelectedIds([])
@@ -110,7 +111,7 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
     const row = receipts.find((item) => item.customer_id === customerId)
 
     if (row?.printed) {
-      notify('Kwitansi yang sudah dicetak tidak bisa dipilih ulang.')
+      notify('Un recibo ya impreso no se puede seleccionar de nuevo.')
       return
     }
 
@@ -121,7 +122,7 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
 
   function openPrintPreview() {
     if (selectedRows.length === 0) {
-      notify('Pilih minimal satu kwitansi fisik terlebih dahulu.')
+      notify('Seleccione al menos un recibo.')
       return
     }
 
@@ -142,7 +143,7 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
       source: row,
     }))))
 
-    notify(`${selectedIds.length} tagihan siap dimasukkan ke template kwitansi.`)
+    notify(`${selectedIds.length} facturas listas para imprimir.`)
     setPage('receipt-bulk')
   }
 
@@ -157,9 +158,9 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
       const updated = await receiptRepository.updateReceiptMeter(editingRow.customer_id, editingRow.period, Number(meterDraft.previous), Number(meterDraft.current))
       setReceipts((current) => current.map((row) => row.customer_id === updated.customer_id ? updated : row))
       setEditingRow(null)
-      notify('Meter diperbarui. Kwitansi ditandai belum dicetak dan wajib dicetak ulang.')
+      notify('Lectura corregida. El recibo quedó sin imprimir y debe imprimirse de nuevo.')
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Perubahan meter gagal disimpan.')
+      notify(error instanceof Error ? error.message : 'No se pudo guardar la corrección de la lectura.')
     }
   }
 
@@ -167,9 +168,9 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
     try {
       const updated = await receiptRepository.cancelReceipt(row.id)
       setReceipts((current) => current.map((r) => r.customer_id === updated.customer_id ? updated : r))
-      notify('Kwitansi berhasil dibatalkan dan dikembalikan ke status belum dicetak.')
+      notify('Recibo anulado; vuelve a estado sin imprimir.')
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Pembatalan cetak gagal.')
+      notify(error instanceof Error ? error.message : 'No se pudo anular la impresión.')
     }
   }
 
@@ -180,52 +181,52 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
           <div className="button-group">
             <button className="primary" disabled={selectedRows.length === 0} onClick={openPrintPreview}>
               <Icon name="print" />
-              Siapkan Cetak
+              Preparar impresión
             </button>
           </div>
         )}
-        subtitle="Hanya tagihan dengan meter tersimpan yang tampil. Pilih petugas, lalu cetak 4 kwitansi per halaman A4."
-        title="Cetak Kwitansi Fisik"
+        subtitle="Solo aparecen facturas con lectura guardada. Seleccione un lector e imprima 3 recibos por hoja A4."
+        title="Imprimir recibos"
       />
 
       <section className="filter-bar compact-filter">
         <label>
-          Bulan
+          Mes
           <select className="input-select compact-select" onChange={(event) => setMonth(event.target.value)} value={month}>
             {MONTHS.map((monthName) => <option key={monthName}>{monthName}</option>)}
           </select>
         </label>
         <label>
-          Tahun
+          Año
           <select className="input-select compact-select" onChange={(event) => setYear(event.target.value)} value={year}>
             {availableYears.map((yearItem) => <option key={yearItem}>{yearItem}</option>)}
           </select>
         </label>
         <label>
-          Petugas
+          Lector
           <select className="input-select compact-select" onChange={(event) => setOfficerFilter(event.target.value)} value={officerFilter}>
-            <option value="">Pilih Petugas</option>
+            <option value="">Seleccione lector</option>
             {officerOptions.map((officer) => <option key={officer}>{officer}</option>)}
           </select>
         </label>
-        <button className="primary small" onClick={applyFilter}>Terapkan Filter</button>
+        <button className="primary small" onClick={applyFilter}>Aplicar filtro</button>
       </section>
 
       <section className="stat-grid three compact-summary-cards">
-        <StatCard stat={{ label: 'Total Kwitansi Fisik', value: String(receipts.length) }} />
-        <StatCard stat={{ label: 'Bulan Cetak', value: summaryMonthLabel }} />
-        <StatCard stat={{ label: 'Nama Petugas', value: summaryOfficerLabel }} />
+        <StatCard stat={{ label: 'Total de recibos', value: String(receipts.length) }} />
+        <StatCard stat={{ label: 'Mes de impresión', value: summaryMonthLabel }} />
+        <StatCard stat={{ label: 'Lector', value: summaryOfficerLabel }} />
       </section>
 
       {receipts.length === 0 ? (
         <section className="panel empty-state period-empty-state">
           <span className="stat-icon"><Icon name="receipt" /></span>
-          <h3>Tidak Ada Data Kwitansi</h3>
+          <h3>No hay recibos</h3>
           <p>Belum ada kwitansi siap cetak untuk {month} {year} dan petugas yang dipilih.</p>
         </section>
       ) : (
       <TableCard
-        footer={buildPaginationSummary(pageNumber, pageSize, receipts.length, 'kwitansi fisik')}
+        footer={buildPaginationSummary(pageNumber, pageSize, receipts.length, 'recibos')}
         pagination={{ onPageChange: setPageNumber, page: pageNumber, pageSize, total: receipts.length }}
       >
         <thead>
@@ -242,14 +243,14 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
               />
             </th>
             <th>No Kwitansi</th>
-            <th>Pelanggan</th>
-            <th>Meter Awal</th>
-            <th>Meter Akhir</th>
-            <th>Pemakaian</th>
-            <th>Biaya Admin</th>
-            <th>Total Tagihan</th>
-            <th>Status Cetak</th>
-            <th>Edit Meter</th>
+            <th>Suscriptor</th>
+            <th>Lectura anterior</th>
+            <th>Lectura actual</th>
+            <th>Consumo</th>
+            <th>Cargo fijo</th>
+            <th>Total</th>
+            <th>Impresión</th>
+            <th>Corregir lectura</th>
           </tr>
         </thead>
         <tbody>
@@ -276,9 +277,9 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
               <td><Badge status={row.printed ? 'Sudah Dicetak' : 'Belum Dicetak'} /></td>
               <td>
                 {row.printed ? (
-                  <button className="ghost small danger" onClick={() => void cancelReceipt(row)}><Icon name="close" /> Batalkan Cetak</button>
+                  <button className="ghost small danger" onClick={() => void cancelReceipt(row)}><Icon name="close" /> Anular impresión</button>
                 ) : (
-                  <button className="ghost small" onClick={() => openMeterEditor(row)}><Icon name="edit" /> Edit Meter</button>
+                  <button className="ghost small" onClick={() => openMeterEditor(row)}><Icon name="edit" /> Corregir lectura</button>
                 )}
               </td>
             </tr>
@@ -290,7 +291,7 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
       {selectedIds.length > 0 && (
         <div className="selection-bar">
           <strong>{selectedIds.length} tagihan dipilih</strong>
-          <span>Siap dimasukkan ke susunan cetak A4</span>
+          <span>Listo para la hoja A4</span>
           <button className="primary" onClick={openPrintPreview}>Siapkan {selectedIds.length} Kwitansi</button>
         </div>
       )}
@@ -298,13 +299,13 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
       {editingRow && (
         <div className="modal-backdrop" role="presentation">
           <section className="modal meter-correction-modal">
-            <div className="modal-head"><div><h2>Koreksi Meter oleh Admin</h2><p>{editingRow.customer_name} - {editingRow.receipt_number}</p></div><button className="icon-btn" onClick={() => setEditingRow(null)}><Icon name="close" /></button></div>
+            <div className="modal-head"><div><h2>Corrección de lectura</h2><p>{editingRow.customer_name} - {editingRow.receipt_number}</p></div><button className="icon-btn" onClick={() => setEditingRow(null)}><Icon name="close" /></button></div>
             <div className="modal-grid">
-              <label>Meter Awal<input min="0" onChange={(event) => setMeterDraft((current) => ({ ...current, previous: event.target.value }))} type="number" value={meterDraft.previous} /></label>
-              <label>Meter Akhir<input min="0" onChange={(event) => setMeterDraft((current) => ({ ...current, current: event.target.value }))} type="number" value={meterDraft.current} /></label>
+              <label>Lectura anterior<input min="0" onChange={(event) => setMeterDraft((current) => ({ ...current, previous: event.target.value }))} type="number" value={meterDraft.previous} /></label>
+              <label>Lectura actual<input min="0" onChange={(event) => setMeterDraft((current) => ({ ...current, current: event.target.value }))} type="number" value={meterDraft.current} /></label>
             </div>
-            <p className="helper">Masukkan meter terakhir yang benar. Pemakaian serta total tagihan dihitung ulang, lalu kwitansi wajib dicetak ulang.</p>
-            <div className="modal-foot"><button className="ghost" onClick={() => setEditingRow(null)}>Batal</button><button className="primary" onClick={saveMeterCorrection}>Simpan Koreksi</button></div>
+            <p className="helper">Escriba la lectura correcta. El consumo y el total se recalculan y el recibo debe imprimirse de nuevo.</p>
+            <div className="modal-foot"><button className="ghost" onClick={() => setEditingRow(null)}>Cancelar</button><button className="primary" onClick={saveMeterCorrection}>Guardar corrección</button></div>
           </section>
         </div>
       )}
@@ -312,6 +313,3 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
   )
 }
 
-function formatMoney(value: number) {
-  return `Rp${value.toLocaleString('id-ID')}`
-}

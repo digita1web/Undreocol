@@ -2,43 +2,43 @@ import type { Page } from '../../types'
 
 export const pageRoutes: Record<Page, string> = {
   login: '/login',
-  'public-home': '/website/public',
-  'public-map': '/website/public/peta-air',
-  'public-transparency': '/website/public/transparansi',
-  'public-issues': '/website/public/riwayat-gangguan',
-  'public-complaint': '/website/public/pengaduan',
-  'public-faq': '/website/public/faq',
-  'public-about': '/website/public/tentang',
-  'public-contact': '/website/public/kontak',
-  dashboard: '/website/admin/dashboard',
-  customers: '/website/admin/pelanggan',
-  'customer-detail': '/website/admin/pelanggan/detail',
-  officers: '/website/admin/petugas',
-  'officer-detail': '/website/admin/petugas/detail',
-  receipts: '/website/admin/kwitansi',
-  'receipt-bulk': '/website/admin/kwitansi/cetak-massal',
-  verification: '/website/admin/verifikasi-setoran',
-  'deposit-detail': '/website/admin/verifikasi-setoran/detail-setoran',
-  cash: '/website/admin/akun-kas',
-  expenses: '/website/admin/pengeluaran',
-  'map-settings': '/website/admin/peta-air-publik',
-  transparency: '/website/admin/transparansi-wilayah',
-  'dusun-detail': '/website/admin/transparansi-wilayah/dusun',
-  'rt-detail': '/website/admin/transparansi-wilayah/rt',
-  reports: '/website/admin/laporan-bulanan',
-  'report-print': '/website/admin/laporan-bulanan/cetak-formal',
-  'system-settings': '/website/admin/pengaturan-sistem',
-  'pamsimas-profile': '/website/admin/profil-pamsimas',
-  'admin-account': '/website/admin/akun-saya',
-  'admin-help': '/website/admin/bantuan',
-  'field-dashboard': '/website/petugas/dashboard',
-  'field-customers': '/website/petugas/pelanggan',
-  'field-customer-detail': '/website/petugas/pelanggan/detail',
-  'field-meter': '/website/petugas/input-meter',
-  'field-payments': '/website/petugas/pembayaran',
-  'field-deposits': '/website/petugas/riwayat-setoran',
-  'field-profile': '/website/petugas/profil',
-  'field-help': '/website/petugas/bantuan',
+  'public-home': '/sitio',
+  'public-map': '/sitio/red-de-agua',
+  'public-transparency': '/sitio/transparencia',
+  'public-issues': '/sitio/historial-de-fallas',
+  'public-complaint': '/sitio/reclamos',
+  'public-faq': '/sitio/preguntas-frecuentes',
+  'public-about': '/sitio/nosotros',
+  'public-contact': '/sitio/contacto',
+  dashboard: '/admin/inicio',
+  customers: '/admin/suscriptores',
+  'customer-detail': '/admin/suscriptores/detalle',
+  officers: '/admin/lectores',
+  'officer-detail': '/admin/lectores/detalle',
+  receipts: '/admin/recibos',
+  'receipt-bulk': '/admin/recibos/impresion',
+  verification: '/admin/verificar-entregas',
+  'deposit-detail': '/admin/verificar-entregas/detalle',
+  cash: '/admin/caja',
+  expenses: '/admin/gastos',
+  'map-settings': '/admin/mapa-publico',
+  transparency: '/admin/transparencia-por-zona',
+  'dusun-detail': '/admin/transparencia-por-zona/sector',
+  'rt-detail': '/admin/transparencia-por-zona/manzana',
+  reports: '/admin/reportes',
+  'report-print': '/admin/reportes/imprimir',
+  'system-settings': '/admin/ajustes',
+  'pamsimas-profile': '/admin/perfil-acueducto',
+  'admin-account': '/admin/mi-cuenta',
+  'admin-help': '/admin/ayuda',
+  'field-dashboard': '/lector/inicio',
+  'field-customers': '/lector/suscriptores',
+  'field-customer-detail': '/lector/suscriptores/detalle',
+  'field-meter': '/lector/lectura',
+  'field-payments': '/lector/cobros',
+  'field-deposits': '/lector/entregas',
+  'field-profile': '/lector/perfil',
+  'field-help': '/lector/ayuda',
 }
 
 const routePages = Object.entries(pageRoutes).reduce<Record<string, Page>>((routes, [page, path]) => {
@@ -47,11 +47,11 @@ const routePages = Object.entries(pageRoutes).reduce<Record<string, Page>>((rout
 }, {})
 
 export function resolvePage(pathname: string): Page {
-  if (pathname === '/petugas') {
+  if (pathname === '/lector' || pathname === '/petugas') {
     return 'field-dashboard'
   }
 
-  if (pathname === '/' || pathname === '/website') {
+  if (pathname === '/' || pathname === '/sitio' || pathname === '/website') {
     return 'public-home'
   }
 

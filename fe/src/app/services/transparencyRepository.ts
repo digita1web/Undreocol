@@ -3,6 +3,7 @@ import { getRegionMonthlyStats, type RegionMonthlyStat } from '../../utils/regio
 import { listExpenses } from './financeMockRepository'
 import { readMockCustomers } from './mockApiService'
 import { apiRequest } from './apiClient'
+import { MONTH_NAMES_ES } from '../../utils/locale'
 
 export type PublicExpenseRow = {
   amount: number
@@ -99,5 +100,5 @@ function mapTransparency(data: LaravelTransparency): PublicTransparencyData {
 }
 
 function monthName(month: number) {
-  return ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][month - 1] ?? 'Januari'
+  return MONTH_NAMES_ES[month - 1] ?? 'Januari'
 }

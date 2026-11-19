@@ -88,7 +88,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
           return
         }
 
-        setApiError(error instanceof Error ? error.message : 'Data pelanggan dari backend belum bisa dimuat.')
+        setApiError(error instanceof Error ? error.message : 'No se pudieron cargar los suscriptores desde el servidor.')
       }
     }
 
@@ -113,7 +113,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
       setApiError(null)
     }).catch((error) => {
       if (error instanceof DOMException && error.name === 'AbortError') return
-      setApiError(error instanceof Error ? error.message : 'Data pelanggan gagal dimuat.')
+      setApiError(error instanceof Error ? error.message : 'No se pudieron cargar los suscriptores.')
     })
 
     return () => controller.abort()
@@ -127,7 +127,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
     event.preventDefault()
 
     if (!form.dusunId || !selectedRw || !form.rtId) {
-      notify('Pilih Dusun, RW, dan RT/Kampung terlebih dahulu sebelum menyimpan data pelanggan.')
+      notify('Seleccione sector, zona y manzana antes de guardar el suscriptor.')
       return
     }
 
@@ -160,7 +160,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
       setIsAddModalOpen(false)
       setReloadNonce((value) => value + 1)
     } catch (error) {
-      setApiError(error instanceof Error ? error.message : 'Pelanggan belum berhasil disimpan ke backend.')
+      setApiError(error instanceof Error ? error.message : 'No se pudo guardar el suscriptor en el servidor.')
     } finally {
       setIsSaving(false)
     }
@@ -170,19 +170,19 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
     event.preventDefault()
 
     if (!wilayahForm.dusun.trim() || !wilayahForm.rw.trim() || !wilayahForm.rt.trim() || !wilayahForm.kampung.trim()) {
-      notify('Lengkapi Dusun, RW, RT, dan Kampung terlebih dahulu.')
+      notify('Complete sector, zona, manzana y barrio.')
       return
     }
 
     setIsSavingWilayah(true)
     try {
       await createWilayah(wilayahForm)
-      notify('Data wilayah berhasil ditambahkan.')
+      notify('Zona agregada.')
       setWilayahForm({ dusun: '', kampung: '', rt: '', rw: '' })
       setIsWilayahModalOpen(false)
       setReloadNonce((value) => value + 1)
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Data wilayah gagal disimpan.')
+      notify(error instanceof Error ? error.message : 'No se pudo guardar la zona.')
     } finally {
       setIsSavingWilayah(false)
     }
@@ -196,7 +196,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
       onDeleteCustomer(customer.id)
       setReloadNonce((value) => value + 1)
     } catch (error) {
-      setApiError(error instanceof Error ? error.message : 'Pelanggan belum berhasil dihapus dari backend.')
+      setApiError(error instanceof Error ? error.message : 'No se pudo eliminar el suscriptor en el servidor.')
     }
   }
 
@@ -219,59 +219,59 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
           <div className="button-group">
             <button className="ghost" onClick={() => setIsWilayahModalOpen(true)} type="button">
               <Icon name="map" />
-              Pengaturan Wilayah
+              Zonas
             </button>
             <button className="primary" onClick={() => { setEditingCustomerId(null); setForm(defaultForm); setIsAddModalOpen(true) }}>
               <Icon name="plus" />
-              Tambah Pelanggan
+              Agregar suscriptor
             </button>
           </div>
         }
-        subtitle="Kelola data pelanggan PAMSIMAS"
-        title="Data Pelanggan"
+        subtitle="Administre los suscriptores del acueducto"
+        title="Suscriptores"
       />
       <section className="stat-grid three compact-summary-cards">
-        <StatCard stat={{ label: 'Total Pelanggan', value: String(summary.total), tone: 'blue' }} />
-        <StatCard stat={{ label: 'Pelanggan Aktif', value: String(summary.active), tone: 'green' }} />
-        <StatCard stat={{ label: 'Perlu Perhatian', value: String(summary.attention), tone: 'orange' }} />
+        <StatCard stat={{ label: 'Total de suscriptores', value: String(summary.total), tone: 'blue' }} />
+        <StatCard stat={{ label: 'Suscriptores activos', value: String(summary.active), tone: 'green' }} />
+        <StatCard stat={{ label: 'Requieren atención', value: String(summary.attention), tone: 'orange' }} />
       </section>
       {apiError && (
         <section className="error-panel compact-error">
-          <strong>Backend belum sinkron sempurna</strong>
+          <strong>El servidor no está sincronizado por completo</strong>
           <p>{apiError}</p>
         </section>
       )}
       <section className="filter-bar compact-filter">
         <label className="search-field full-search">
           <Icon name="search" />
-          <input onChange={(event) => setQuery(event.target.value)} placeholder="Cari ID, nama, alamat, atau wilayah..." value={query} />
+          <input onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por código, nombre, dirección o zona..." value={query} />
         </label>
         <select className="input-select compact-select" onChange={(event) => setDraftFilters({ ...draftFilters, dusun: event.target.value })} value={draftFilters.dusun}>
-          <option value="">Semua Dusun</option>
+          <option value="">Todos los sectores</option>
           {Array.from(new Set((regions.length ? regions : areaUnits).map((unit) => unit.dusun))).map((dusun) => <option key={dusun}>{dusun}</option>)}
         </select>
         <select className="input-select compact-select" onChange={(event) => setDraftFilters({ ...draftFilters, status: event.target.value })} value={draftFilters.status}>
-          <option value="">Semua Status</option>
-          <option>Aktif</option>
-          <option>Menunggak</option>
-          <option>Nonaktif</option>
+          <option value="">Todos los estados</option>
+          <option value="Aktif">Activo</option>
+          <option value="Menunggak">En mora</option>
+          <option value="Nonaktif">Inactivo</option>
         </select>
-        <button className="primary small" onClick={() => { setFilters(draftFilters); setPageNumber(1) }}>Terapkan Filter</button>
+        <button className="primary small" onClick={() => { setFilters(draftFilters); setPageNumber(1) }}>Aplicar filtro</button>
       </section>
       <TableCard
-        footer={`Menampilkan ${paginatedCustomers.length} dari ${totalCustomers} pelanggan`}
+        footer={`Mostrando ${paginatedCustomers.length} de ${totalCustomers} suscriptores`}
         pagination={{ onPageChange: setPageNumber, page: pageNumber, pageSize, total: totalCustomers }}
       >
         <thead>
           <tr>
-            <th>ID Pelanggan</th>
-            <th>Nama</th>
-            <th>Dusun</th>
-            <th>RT</th>
-            <th>Kampung</th>
-            <th>Status</th>
-            <th>Aksi</th>
-            <th>Detail</th>
+            <th>Código</th>
+            <th>Nombre</th>
+            <th>Sector</th>
+            <th>Manzana</th>
+            <th>Barrio</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+            <th>Detalle</th>
           </tr>
         </thead>
         <tbody>
@@ -287,10 +287,10 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
                 <td>{area.kampung}</td>
                 <td><Badge status={customer.status} /></td>
                 <td className="icon-action-cell">
-                  <button aria-label={`Edit ${customer.name}`} className="icon-btn table-icon-action" onClick={() => openEditCustomer(customer)} type="button">
+                  <button aria-label={`Editar ${customer.name}`} className="icon-btn table-icon-action" onClick={() => openEditCustomer(customer)} type="button">
                     <Icon name="edit" />
                   </button>
-                  <button aria-label={`Hapus ${customer.name}`} className="icon-btn table-icon-action danger-icon-action" onClick={() => void removeCustomer(customer)} type="button">
+                  <button aria-label={`Eliminar ${customer.name}`} className="icon-btn table-icon-action danger-icon-action" onClick={() => void removeCustomer(customer)} type="button">
                     <Icon name="trash" />
                   </button>
                 </td>
@@ -302,7 +302,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
                       setPage('customer-detail')
                     }}
                   >
-                    Lihat Detail
+                    Ver detalle
                   </button>
                 </td>
               </tr>
@@ -315,8 +315,8 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
           <form className="modal customer-modal" onSubmit={submitCustomer}>
             <div className="modal-head">
               <div>
-                <h2>{editingCustomerId ? 'Edit Pelanggan' : 'Tambah Pelanggan'}</h2>
-                <p>{editingCustomerId ? 'Masukkan data pelanggan PAMSIMAS.' : 'ID pelanggan dibuat otomatis secara berurutan setelah disimpan.'}</p>
+                <h2>{editingCustomerId ? 'Editar suscriptor' : 'Agregar suscriptor'}</h2>
+                <p>{editingCustomerId ? 'Escriba los datos del suscriptor.' : 'El código del suscriptor se asigna automáticamente al guardar.'}</p>
               </div>
               <button className="icon-btn" onClick={() => { setIsAddModalOpen(false); setEditingCustomerId(null); setForm(defaultForm) }} type="button">
                 <Icon name="close" />
@@ -325,30 +325,30 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
             <div className="modal-grid">
               {editingCustomerId && (
                 <label>
-                  ID Pelanggan
+                  Código
                   <input disabled value={form.id} />
                 </label>
               )}
               <label>
-                Nama
+                Nombre
                 <input
                   onChange={(event) => updateField('name', event.target.value)}
-                  placeholder="Nama lengkap pelanggan"
+                  placeholder="Nombre completo del suscriptor"
                   required
                   value={form.name}
                 />
               </label>
               <label>
-                Alamat Detail
+                Dirección
                 <input
                   onChange={(event) => updateField('address', `${selectedRw ? `[rw:${selectedRw}] ` : ''}${event.target.value}`)}
-                  placeholder="Nomor rumah / patokan alamat"
+                  placeholder="Número de casa / referencia"
                   required
                   value={form.address.replace(/^\[rw:[^\]]+\]\s*/, '')}
                 />
               </label>
               <label>
-                Dusun
+                Sector
                 <select
                   className="input-select"
                   onChange={(event) => {
@@ -363,7 +363,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
                   required
                   value={selectedDusun === '-' ? '' : selectedDusun}
                 >
-                  <option value="">Pilih Dusun</option>
+                  <option value="">Seleccione sector</option>
                   {Array.from(new Set(regionSource.map((region) => region.dusun))).map((dusun) => <option key={dusun}>{dusun}</option>)}
                 </select>
               </label>
@@ -382,12 +382,12 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
                   required
                   value={selectedRw}
                 >
-                  <option value="">Pilih RW</option>
+                  <option value="">Seleccione zona</option>
                   {selectedRwOptions.map((rw) => <option key={rw}>{rw}</option>)}
                 </select>
               </label>
               <label>
-                RT / Kampung
+                Manzana / barrio
                 <select
                   className="input-select"
                   disabled={!selectedRw}
@@ -400,7 +400,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
                   required
                   value={form.rtId ?? ''}
                 >
-                  <option value="">Pilih RT / Kampung</option>
+                  <option value="">Seleccione manzana / barrio</option>
                   {selectedRtRegions.map((region) => (
                     <option key={region.id} value={region.id}>
                       {region.rt} - {region.kampung} - {region.households} rumah
@@ -409,25 +409,25 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
                 </select>
               </label>
               <label>
-                Status
+                Estado
                 <select
                   className="input-select"
                   onChange={(event) => updateField('status', event.target.value as Customer['status'])}
                   value={form.status}
                 >
-                  <option>Aktif</option>
-                  <option>Menunggak</option>
-                  <option>Nonaktif</option>
+                  <option value="Aktif">Activo</option>
+                  <option value="Menunggak">En mora</option>
+                  <option value="Nonaktif">Inactivo</option>
                 </select>
               </label>
             </div>
             <div className="modal-foot">
-              <span className="helper">Data pelanggan akan disimpan ke Laravel API. Jika API mati, pesan error akan muncul di halaman.</span>
+              <span className="helper">Los datos se guardan en el servidor. Si no hay conexión, verá un mensaje de error.</span>
               <button className="ghost" onClick={() => { setIsAddModalOpen(false); setEditingCustomerId(null); setForm(defaultForm) }} type="button">
                 Batal
               </button>
               <button className="primary" disabled={isSaving} type="submit">
-                {isSaving ? 'Menyimpan...' : 'Simpan Pelanggan'}
+                {isSaving ? 'Guardando...' : 'Guardar suscriptor'}
               </button>
             </div>
           </form>
@@ -439,8 +439,8 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
           <form className="modal" onSubmit={submitWilayah}>
             <div className="modal-head">
               <div>
-                <h2>Pengaturan Wilayah</h2>
-                <p>Tambahkan Dusun, RW, RT, dan Kampung baru untuk dipakai pada form Data Pelanggan.</p>
+                <h2>Zonas</h2>
+                <p>Agregue sectores, zonas, manzanas y barrios para usarlos en el formulario de suscriptores.</p>
               </div>
               <button className="icon-btn" onClick={() => setIsWilayahModalOpen(false)} type="button">
                 <Icon name="close" />
@@ -448,11 +448,11 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
             </div>
             <div className="modal-grid">
               <label>
-                Dusun
+                Sector
                 <input
                   list="wilayah-dusun-options"
                   onChange={(event) => setWilayahForm((current) => ({ ...current, dusun: event.target.value }))}
-                  placeholder="Contoh: Dusun 1"
+                  placeholder="Ejemplo: Sector 1"
                   required
                   value={wilayahForm.dusun}
                 />
@@ -464,37 +464,37 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
                 RW
                 <input
                   onChange={(event) => setWilayahForm((current) => ({ ...current, rw: event.target.value }))}
-                  placeholder="Contoh: RW 06"
+                  placeholder="Ejemplo: Zona 1"
                   required
                   value={wilayahForm.rw}
                 />
               </label>
               <label>
-                RT
+                Manzana
                 <input
                   onChange={(event) => setWilayahForm((current) => ({ ...current, rt: event.target.value }))}
-                  placeholder="Contoh: RT 01"
+                  placeholder="Ejemplo: Manzana 1"
                   required
                   value={wilayahForm.rt}
                 />
               </label>
               <label>
-                Kampung
+                Barrio
                 <input
                   onChange={(event) => setWilayahForm((current) => ({ ...current, kampung: event.target.value }))}
-                  placeholder="Nama kampung"
+                  placeholder="Nombre del barrio"
                   required
                   value={wilayahForm.kampung}
                 />
               </label>
             </div>
             <div className="modal-foot">
-              <span className="helper">Jika Dusun atau RW sudah ada, cukup ketik nama yang sama persis agar tidak membuat data ganda.</span>
+              <span className="helper">Si el sector o la zona ya existe, escriba exactamente el mismo nombre para no duplicarlo.</span>
               <button className="ghost" onClick={() => setIsWilayahModalOpen(false)} type="button">
                 Batal
               </button>
               <button className="primary" disabled={isSavingWilayah} type="submit">
-                {isSavingWilayah ? 'Menyimpan...' : 'Simpan Wilayah'}
+                {isSavingWilayah ? 'Guardando...' : 'Guardar zona'}
               </button>
             </div>
           </form>

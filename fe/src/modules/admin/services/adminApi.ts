@@ -15,10 +15,11 @@ import {
   type PublicServiceCard,
 } from '../../publik/data/publicData'
 import { areaUnits } from '../data/regionData'
+import { MONTH_NAMES_ES } from '../../../utils/locale'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api'
 const TOKEN_KEY = 'pamsimas.admin.token'
-const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+const MONTH_NAMES = MONTH_NAMES_ES
 
 type LaravelDashboardResponse = {
   data?: unknown
@@ -763,7 +764,7 @@ export async function getSystemSettings(signal?: AbortSignal): Promise<SystemSet
   const tariff = response.data.active_tariff ?? {}
 
   return {
-    activeMonth: MONTH_NAMES[(billing.month ?? 8) - 1] ?? 'Agustus',
+    activeMonth: MONTH_NAMES[(billing.month ?? new Date().getMonth() + 1) - 1] ?? MONTH_NAMES[0],
     activeYear: String(billing.year ?? 2026),
     adminFee: String(tariff.admin_fee ?? baseTariff.admin_fee ?? 5000),
     dueDate: String(billing.due_day ?? 25),
@@ -981,7 +982,7 @@ function normalizeDashboardSummary(summary: DashboardSummaryPayload): DashboardS
       cash: cashAccounts.cash ?? 0,
       qris: cashAccounts.qris ?? 0,
     },
-    periodLabel: summary.period_label ?? summary.periodLabel ?? 'Periode berjalan',
+    periodLabel: summary.period_label ?? summary.periodLabel ?? 'Periodo actual',
     billingWindow: {
       dueDay: summary.billing_window?.due_day ?? 25,
       isOverdue: summary.billing_window?.is_overdue ?? false,
@@ -1093,7 +1094,7 @@ function getDefaultSystemSettings(): SystemSettings {
   const today = new Date()
 
   return {
-    activeMonth: MONTH_NAMES[today.getMonth()] ?? 'Januari',
+    activeMonth: MONTH_NAMES[today.getMonth()] ?? MONTH_NAMES[0],
     activeYear: String(today.getFullYear()),
     adminFee: '5000',
     dueDate: '25',

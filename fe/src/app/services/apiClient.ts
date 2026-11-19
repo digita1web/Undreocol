@@ -31,7 +31,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   if (authenticated) {
     const token = getSession()?.token ?? window.localStorage.getItem('pamsimas.admin.token')
     if (!token || token.startsWith('mock-token-')) {
-      throw new Error('Sesi login backend tidak tersedia. Silakan login kembali.')
+      throw new Error('No hay una sesión activa. Inicie sesión de nuevo.')
     }
     headers.set('Authorization', `Bearer ${token}`)
   }
@@ -42,7 +42,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   try {
     response = await fetch(`${appEnvironment.apiBaseUrl}${path}`, { ...init, headers })
   } catch {
-    throw new Error('Backend tidak dapat dihubungi. Pastikan Laravel aktif atau gunakan VITE_USE_MOCK_API=true.')
+    throw new Error('No se pudo conectar con el servidor. Verifique que el backend (Laravel) esté encendido.')
   }
 
   if (response.status === 401 || response.status === 403) {
@@ -53,8 +53,8 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     // call site to notice and repeat the same failure on its own.
     logout()
     const message = response.status === 401
-      ? 'Sesi Anda telah berakhir. Silakan login kembali.'
-      : 'Sesi login ini tidak memiliki akses ke fitur ini atau sudah tidak berlaku. Silakan login ulang.'
+      ? 'Su sesión terminó. Inicie sesión de nuevo.'
+      : 'Esta sesión no tiene acceso a esta función o ya no es válida. Inicie sesión de nuevo.'
     window.dispatchEvent(new CustomEvent('pamsimas:session-invalid', { detail: message }))
     throw new Error(message)
   }
@@ -76,7 +76,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
 export async function apiRequestBlob(path: string): Promise<Blob> {
   const token = getSession()?.token ?? window.localStorage.getItem('pamsimas.admin.token')
   if (!token || token.startsWith('mock-token-')) {
-    throw new Error('Sesi login backend tidak tersedia. Silakan login kembali.')
+    throw new Error('No hay una sesión activa. Inicie sesión de nuevo.')
   }
 
   let response: Response
@@ -85,14 +85,14 @@ export async function apiRequestBlob(path: string): Promise<Blob> {
       headers: { Accept: 'application/pdf', Authorization: `Bearer ${token}` },
     })
   } catch {
-    throw new Error('Backend tidak dapat dihubungi. Pastikan Laravel aktif atau gunakan VITE_USE_MOCK_API=true.')
+    throw new Error('No se pudo conectar con el servidor. Verifique que el backend (Laravel) esté encendido.')
   }
 
   if (response.status === 401 || response.status === 403) {
     logout()
     const message = response.status === 401
-      ? 'Sesi Anda telah berakhir. Silakan login kembali.'
-      : 'Sesi login ini tidak memiliki akses ke fitur ini atau sudah tidak berlaku. Silakan login ulang.'
+      ? 'Su sesión terminó. Inicie sesión de nuevo.'
+      : 'Esta sesión no tiene acceso a esta función o ya no es válida. Inicie sesión de nuevo.'
     window.dispatchEvent(new CustomEvent('pamsimas:session-invalid', { detail: message }))
     throw new Error(message)
   }
@@ -119,8 +119,8 @@ async function readApiError(response: Response) {
     }
     const validationMessage = payload.errors ? Object.values(payload.errors).flat()[0] : undefined
 
-    return validationMessage ?? payload.error?.message ?? payload.message ?? `API gagal (${response.status}).`
+    return validationMessage ?? payload.error?.message ?? payload.message ?? `Error del servidor (${response.status}).`
   } catch {
-    return `API gagal (${response.status}).`
+    return `Error del servidor (${response.status}).`
   }
 }
