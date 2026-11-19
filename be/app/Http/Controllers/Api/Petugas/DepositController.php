@@ -62,7 +62,7 @@ class DepositController extends Controller
             $payments = $query->lockForUpdate()->get();
 
             if ($payments->isEmpty()) {
-                throw new BusinessRuleException('Belum ada pembayaran pelanggan yang siap disetorkan.');
+                throw new BusinessRuleException('No hay pagos listos para entregar.');
             }
 
             foreach ($payments as $payment) {
@@ -90,12 +90,12 @@ class DepositController extends Controller
             return $deposit;
         });
 
-        $auditLogger->write($request->user(), 'deposit.submitted', "Setoran {$deposit->deposit_number} diserahkan ke admin.");
+        $auditLogger->write($request->user(), 'deposit.submitted', "Entrega {$deposit->deposit_number} enviada al administrador.");
         RealtimeNotifier::updated(['field', 'deposits', 'dashboard'], 'petugas.deposit.submitted');
 
         return response()->json([
             'data' => new DepositResource($deposit->load(['officer', 'payments.bill.customer', 'payments.bill.receipts'])),
-            'message' => 'Setoran sudah diajukan dan menunggu verifikasi admin.',
+            'message' => 'Entrega enviada; queda pendiente de verificación.',
         ], 201);
     }
 }

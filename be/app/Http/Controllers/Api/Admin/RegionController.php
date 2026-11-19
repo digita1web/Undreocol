@@ -36,7 +36,7 @@ class RegionController extends Controller
 
             if (! $parent || $parent->type !== $expectedParentType) {
                 throw ValidationException::withMessages([
-                    'parent_id' => ["Induk wilayah harus berupa {$expectedParentType}."],
+                    'parent_id' => ["La zona superior debe ser de tipo {$expectedParentType}."],
                 ]);
             }
         }

@@ -49,7 +49,7 @@ class ExpenseController extends Controller
 
         return response()->json([
             'data' => new ExpenseResource($expense->load(['cashAccount', 'creator'])),
-            'message' => 'Draft pengeluaran berhasil dibuat.',
+            'message' => 'Borrador de gasto creado.',
         ], 201);
     }
 
@@ -65,7 +65,7 @@ class ExpenseController extends Controller
 
         return response()->json([
             'data' => new ExpenseResource($updated),
-            'message' => 'Pengeluaran berhasil diperbarui.',
+            'message' => 'Gasto actualizado.',
         ]);
     }
 
@@ -78,7 +78,7 @@ class ExpenseController extends Controller
                 'cash_transaction' => new CashTransactionResource($result['transaction']->load('creator')),
                 'expense' => new ExpenseResource($result['expense']),
             ],
-            'message' => 'Pengeluaran berhasil diposting dan saldo kas berkurang.',
+            'message' => 'Gasto registrado; el saldo de caja disminuyó.',
         ]);
     }
 
@@ -91,7 +91,7 @@ class ExpenseController extends Controller
                 'cash_transaction' => new CashTransactionResource($result['transaction']->load('creator')),
                 'expense' => new ExpenseResource($result['expense']),
             ],
-            'message' => 'Pengeluaran dibatalkan dan saldo dikembalikan melalui transaksi pembalik.',
+            'message' => 'Gasto anulado; el saldo se devolvió con una transacción de reversión.',
         ]);
     }
 }

@@ -26,14 +26,14 @@ class AccountController extends Controller
 
         return response()->json([
             'data' => [
-                'area' => $areas->isEmpty() ? 'Belum ada wilayah tugas' : $areas->join(', '),
+                'area' => $areas->isEmpty() ? 'Sin zona asignada' : $areas->join(', '),
                 'areas' => $areas,
                 'avatar' => $officer->avatar,
                 'gender' => $officer->gender,
                 'name' => $officer->name,
                 'phone' => $officer->phone,
                 'photo_url' => $officer->photo_path ? asset('storage/'.$officer->photo_path) : null,
-                'role' => 'Petugas Penagih',
+                'role' => 'Lector / cobrador',
                 'status' => $officer->status,
                 'username' => $officer->username,
             ],

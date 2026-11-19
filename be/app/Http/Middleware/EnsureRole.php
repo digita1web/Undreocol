@@ -14,7 +14,7 @@ class EnsureRole
         if (! $request->user() || $request->user()->status !== 'aktif' || ! in_array($request->user()->role, $roles, true)) {
             return new JsonResponse([
                 'code' => 'FORBIDDEN',
-                'message' => 'Anda tidak memiliki akses ke fitur ini.',
+                'message' => 'No tiene acceso a esta función.',
             ], 403);
         }
 

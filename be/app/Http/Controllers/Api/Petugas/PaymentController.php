@@ -26,12 +26,12 @@ class PaymentController extends Controller
                 ->latest('period_year')
                 ->latest('period_month')
                 ->firstOrFail();
-        abort_unless($request->user()->canAccessCustomer($bill->customer), 403, 'Pelanggan tidak berada di wilayah tugas Anda.');
-        abort_if($bill->payment_status === 'lunas', 422, 'Tagihan pelanggan sudah lunas.');
+        abort_unless($request->user()->canAccessCustomer($bill->customer), 403, 'El suscriptor no está en su zona asignada.');
+        abort_if($bill->payment_status === 'lunas', 422, 'La factura del suscriptor ya está pagada.');
         abort_unless(
             $bill->receipts()->where('status', 'printed')->exists(),
             422,
-            'Pembayaran belum dapat dicatat karena kwitansi fisik belum dicetak admin.'
+            'No se puede registrar el pago: el administrador aún no imprime el recibo.'
         );
         $proofPath = $request->file('proof')?->store('payment-proofs', 'public');
         $qrisProofPath = $request->file('qris_proof')?->store('payment-proofs/qris', 'public');
@@ -40,7 +40,7 @@ class PaymentController extends Controller
             $payment = Payment::query()->where('bill_id', $bill->id)->latest()->lockForUpdate()->first();
 
             if ($payment && in_array($payment->status, ['pending', 'verified'], true)) {
-                abort(422, 'Pembayaran tagihan ini sudah pernah dicatat.');
+                abort(422, 'El pago de esta factura ya fue registrado.');
             }
 
             Payment::create([
@@ -66,9 +66,9 @@ class PaymentController extends Controller
     public function updateProof(UpdatePaymentProofRequest $request, Payment $payment): JsonResponse
     {
         $bill = $payment->bill;
-        abort_unless($request->user()->canAccessCustomer($bill->customer), 403, 'Pelanggan tidak berada di wilayah tugas Anda.');
-        abort_unless($payment->officer_id === $request->user()->id, 403, 'Bukti bayar ini dicatat oleh petugas lain.');
-        abort_if($payment->status === 'verified', 422, 'Bukti bayar tidak bisa diubah karena setoran sudah diverifikasi Admin.');
+        abort_unless($request->user()->canAccessCustomer($bill->customer), 403, 'El suscriptor no está en su zona asignada.');
+        abort_unless($payment->officer_id === $request->user()->id, 403, 'Este comprobante lo registró otro lector.');
+        abort_if($payment->status === 'verified', 422, 'El comprobante no se puede cambiar: la entrega ya fue verificada.');
 
         DB::transaction(function () use ($request, $payment) {
             if ($request->hasFile('proof')) {

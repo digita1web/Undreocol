@@ -19,7 +19,7 @@ class EnsureIdempotentRequest
             return new JsonResponse([
                 'code' => 'VALIDATION_ERROR',
                 'errors' => ['idempotency_key' => ['Header Idempotency-Key wajib dikirim.']],
-                'message' => 'Data tidak valid.',
+                'message' => 'Datos no válidos.',
             ], 422);
         }
 
@@ -32,7 +32,7 @@ class EnsureIdempotentRequest
         if (! hash_equals($record->request_hash, $hash)) {
             return new JsonResponse([
                 'code' => 'CONFLICT',
-                'message' => 'Idempotency-Key sudah dipakai untuk request yang berbeda.',
+                'message' => 'La Idempotency-Key ya se usó para una solicitud diferente.',
             ], 409);
         }
 

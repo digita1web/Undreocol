@@ -36,7 +36,7 @@ class Handler extends ExceptionHandler
             return response()->json([
                 'code' => 'VALIDATION_ERROR',
                 'errors' => $exception->errors(),
-                'message' => 'Data tidak valid.',
+                'message' => 'Datos no válidos.',
             ], $exception->status);
         });
 

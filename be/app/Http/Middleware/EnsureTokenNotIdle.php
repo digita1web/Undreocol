@@ -36,7 +36,7 @@ class EnsureTokenNotIdle
                 $accessToken->delete();
 
                 return response()->json([
-                    'message' => 'Sesi telah berakhir karena tidak ada aktivitas selama 60 menit. Silakan login kembali.',
+                    'message' => 'La sesión terminó por 60 minutos de inactividad. Inicie sesión de nuevo.',
                 ], 401);
             }
         }

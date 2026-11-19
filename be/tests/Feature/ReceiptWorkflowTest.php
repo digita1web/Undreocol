@@ -102,7 +102,7 @@ class ReceiptWorkflowTest extends TestCase
             'proof' => UploadedFile::fake()->create('kwitansi-cap.jpg', 100, 'image/jpeg'),
         ], ['Accept' => 'application/json'])
             ->assertStatus(422)
-            ->assertJsonPath('message', 'Pembayaran belum dapat dicatat karena kwitansi fisik belum dicetak admin.');
+            ->assertJsonPath('message', 'No se puede registrar el pago: el administrador aún no imprime el recibo.');
     }
 
     public function test_admin_can_correct_meter_reading_after_the_receipt_is_printed(): void
@@ -172,7 +172,7 @@ class ReceiptWorkflowTest extends TestCase
             'proof' => UploadedFile::fake()->create('kwitansi-cap.jpg', 100, 'image/jpeg'),
         ], ['Accept' => 'application/json'])
             ->assertStatus(422)
-            ->assertJsonPath('message', 'Pembayaran belum dapat dicatat karena kwitansi fisik belum dicetak admin.');
+            ->assertJsonPath('message', 'No se puede registrar el pago: el administrador aún no imprime el recibo.');
 
         Sanctum::actingAs($admin);
         $this->withHeader('Idempotency-Key', 'receipt-correction-reprint')

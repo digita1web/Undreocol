@@ -28,7 +28,7 @@ class ExpenseService
             }
 
             if ($expense->status !== 'draft') {
-                throw new BusinessRuleException('Pengeluaran hanya dapat diposting dari status draft.');
+                throw new BusinessRuleException('Solo se puede registrar un gasto en estado borrador.');
             }
 
             $transaction = $this->ledger->record(
@@ -49,7 +49,7 @@ class ExpenseService
                 'status' => 'posted',
             ]);
 
-            $this->auditLogger->write($admin, 'expense.posted', "Pengeluaran #{$expense->id} diposting ke kas.");
+            $this->auditLogger->write($admin, 'expense.posted', "Gasto #{$expense->id} registrado en caja.");
             RealtimeNotifier::updated(['finance', 'dashboard', 'public-transparency'], 'admin.expense.posted');
 
             return ['expense' => $expense->fresh(['cashAccount', 'cashTransaction', 'creator']), 'transaction' => $transaction];
@@ -78,7 +78,7 @@ class ExpenseService
                 $newBalance = round((float) $account->current_balance - $delta, 2);
 
                 if ($newBalance < 0) {
-                    throw new BusinessRuleException("Saldo {$account->name} tidak mencukupi untuk perubahan nominal ini.");
+                    throw new BusinessRuleException("El saldo de {$account->name} no alcanza para este cambio de valor.");
                 }
 
                 $account->update(['current_balance' => $newBalance]);
@@ -106,7 +106,7 @@ class ExpenseService
                 $expense->cashTransaction->update(['transaction_at' => $expense->expense_date->copy()->endOfDay()]);
             }
 
-            $this->auditLogger->write($admin, 'expense.updated', "Pengeluaran #{$expense->id} diperbarui.");
+            $this->auditLogger->write($admin, 'expense.updated', "Gasto #{$expense->id} actualizado.");
             RealtimeNotifier::updated(['finance', 'dashboard', 'public-transparency'], 'admin.expense.updated');
 
             return $expense->fresh(['cashAccount', 'cashTransaction', 'creator']);
@@ -130,14 +130,14 @@ class ExpenseService
             }
 
             if ($expense->status !== 'posted' || ! $expense->cashTransaction) {
-                throw new BusinessRuleException('Hanya pengeluaran posted yang dapat dibatalkan.');
+                throw new BusinessRuleException('Solo se pueden anular gastos registrados.');
             }
 
             $reversal = $this->ledger->record(
                 $expense->cashAccount,
                 'adjustment',
                 $expense->amount,
-                'Pembalik pengeluaran #'.$expense->id.': '.($payload['reason'] ?? $expense->description),
+                'Reversión del gasto #'.$expense->id.': '.($payload['reason'] ?? $expense->description),
                 $expense,
                 $admin,
             );
@@ -149,7 +149,7 @@ class ExpenseService
                 'voided_by' => $admin->id,
             ]);
 
-            $this->auditLogger->write($admin, 'expense.voided', "Pengeluaran #{$expense->id} dibatalkan dengan transaksi pembalik.");
+            $this->auditLogger->write($admin, 'expense.voided', "Gasto #{$expense->id} anulado con transacción de reversión.");
             RealtimeNotifier::updated(['finance', 'dashboard', 'public-transparency'], 'admin.expense.voided');
 
             return ['expense' => $expense->fresh(['cashAccount', 'cashTransaction', 'creator']), 'transaction' => $reversal];

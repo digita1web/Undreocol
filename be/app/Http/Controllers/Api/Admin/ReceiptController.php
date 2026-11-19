@@ -46,7 +46,7 @@ class ReceiptController extends Controller
 
         return response()->json([
             'data' => $this->batchPayload($batch),
-            'message' => 'Batch kwitansi berhasil dibuat dan dicatat sebagai sudah dicetak.',
+            'message' => 'Lote de recibos creado y marcado como impreso.',
         ], 201);
     }
 
@@ -65,7 +65,7 @@ class ReceiptController extends Controller
         // every receipt's name, address and billing amount for the batch.
         // See the comment in ReceiptPdfService::generateForBatch().
         if (! $batch->file_path || ! Storage::disk('local')->exists($batch->file_path)) {
-            return response()->json(['message' => 'PDF kwitansi belum tersedia untuk batch ini.'], 404);
+            return response()->json(['message' => 'El PDF de este lote todavía no está disponible.'], 404);
         }
 
         return Storage::disk('local')->response($batch->file_path, "{$batch->batch_number}.pdf", [
@@ -82,12 +82,12 @@ class ReceiptController extends Controller
             // to the log only — an admin's browser doesn't need that surface.
             report($exception);
 
-            return response()->json(['message' => 'Gagal membuat PDF kwitansi. Coba lagi, atau hubungi teknis jika terus gagal.'], 500);
+            return response()->json(['message' => 'No se pudo generar el PDF de recibos. Intente de nuevo o contacte soporte técnico si persiste.'], 500);
         }
 
         return response()->json([
             'data' => $this->batchPayload($batch->load(['officer', 'printer', 'receipts.customer', 'receipts.bill.meterReading'])),
-            'message' => 'PDF kwitansi berhasil dibuat ulang.',
+            'message' => 'PDF de recibos generado de nuevo.',
         ]);
     }
 
@@ -102,7 +102,7 @@ class ReceiptController extends Controller
 
         return response()->json([
             'data' => $receipt,
-            'message' => 'Kwitansi berhasil dibatalkan dan dikembalikan ke status belum dicetak.',
+            'message' => 'Recibo anulado; vuelve a estado sin imprimir.',
         ]);
     }
 
@@ -112,7 +112,7 @@ class ReceiptController extends Controller
             'current_meter' => ['required', 'integer', 'min:0'],
             'previous_meter' => ['required', 'integer', 'min:0'],
         ]);
-        abort_if($validated['current_meter'] < $validated['previous_meter'], 422, 'Meter akhir tidak boleh lebih kecil dari meter awal.');
+        abort_if($validated['current_meter'] < $validated['previous_meter'], 422, 'La lectura actual no puede ser menor que la lectura anterior.');
         $usage = $validated['current_meter'] - $validated['previous_meter'];
 
         DB::transaction(function () use ($meterReading, $validated, $usage) {

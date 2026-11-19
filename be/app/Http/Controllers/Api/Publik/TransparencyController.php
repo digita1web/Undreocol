@@ -35,7 +35,7 @@ class TransparencyController extends Controller
 
         $regions = $customers
             ->filter(fn (Customer $customer) => $customer->bills->isNotEmpty())
-            ->groupBy(fn (Customer $customer) => $customer->dusun?->name ?? 'Wilayah Lain')
+            ->groupBy(fn (Customer $customer) => $customer->dusun?->name ?? 'Otras zonas')
             ->map(function ($dusunCustomers, string $dusun) use ($includeCustomers) {
                 $rtRows = $dusunCustomers
                     ->groupBy(function (Customer $customer) {

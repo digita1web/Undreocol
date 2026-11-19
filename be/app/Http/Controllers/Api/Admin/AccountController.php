@@ -35,7 +35,7 @@ class AccountController extends Controller
 
         return response()->json([
             'data' => $this->transform($user->fresh()),
-            'message' => 'Akun admin berhasil diperbarui.',
+            'message' => 'Cuenta de administrador actualizada.',
         ]);
     }
 

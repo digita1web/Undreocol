@@ -69,8 +69,8 @@ class DepositController extends Controller
                 'deposit' => new DepositResource($result['deposit']),
             ],
             'message' => $result['deposit']->status === 'verified'
-                ? 'Setoran terverifikasi dan sudah masuk kas resmi.'
-                : 'Setoran ditolak dan tidak mengubah kas.',
+                ? 'Entrega verificada; el dinero ingresó a la caja.'
+                : 'Entrega rechazada; la caja no cambió.',
         ]);
     }
 
@@ -81,7 +81,7 @@ class DepositController extends Controller
 
         return response()->json([
             'data' => new DepositResource($updated),
-            'message' => 'Pembayaran pelanggan ditolak dan total setoran dihitung ulang.',
+            'message' => 'Pago del suscriptor rechazado; el total de la entrega se recalculó.',
         ]);
     }
 
@@ -101,7 +101,7 @@ class DepositController extends Controller
 
         return response()->json([
             'data' => new DepositResource($updated),
-            'message' => 'Status pembayaran pelanggan berhasil diperbarui.',
+            'message' => 'Estado del pago actualizado.',
         ]);
     }
 

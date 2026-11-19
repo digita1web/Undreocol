@@ -108,7 +108,7 @@ class ProfileController extends Controller
     private function currentProfile(): OrganizationProfile
     {
         return OrganizationProfile::firstOrCreate([], [
-            'description' => 'Informasi profil publik belum dilengkapi oleh admin.',
+            'description' => 'El administrador aún no completa la información pública.',
             'name' => 'PAMSIMAS Tanjungsari',
             'title' => 'Profil PAMSIMAS Tanjungsari',
         ]);

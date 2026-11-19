@@ -49,27 +49,27 @@ class ReceiptBatchService
                 ->get();
 
             if ($receipts->count() !== count(array_unique($payload['receipt_ids']))) {
-                throw new BusinessRuleException('Sebagian kwitansi tidak ditemukan.');
+                throw new BusinessRuleException('Algunos recibos no se encontraron.');
             }
 
             if ($receipts->contains(fn (Receipt $receipt) => $receipt->status !== 'queued')) {
-                throw new BusinessRuleException('Kwitansi yang sudah dicetak atau dibatalkan tidak dapat masuk batch baru.');
+                throw new BusinessRuleException('Los recibos impresos o anulados no pueden entrar en un lote nuevo.');
             }
 
             if ($receipts->contains(fn (Receipt $receipt) => (int) $receipt->period_month !== $month || (int) $receipt->period_year !== $year)) {
-                throw new BusinessRuleException('Semua kwitansi harus berada dalam periode batch yang sama.');
+                throw new BusinessRuleException('Todos los recibos deben ser del mismo periodo del lote.');
             }
 
             if ($receipts->contains(fn (Receipt $receipt) => (int) $receipt->officer_id !== (int) $payload['officer_id'])) {
-                throw new BusinessRuleException('Semua kwitansi harus berasal dari petugas yang dipilih.');
+                throw new BusinessRuleException('Todos los recibos deben ser del lector seleccionado.');
             }
 
             if ($receipts->contains(fn (Receipt $receipt) => ! $receipt->bill?->meterReading)) {
-                throw new BusinessRuleException('Kwitansi hanya dapat dicetak setelah input meter dan tagihan berhasil disimpan.');
+                throw new BusinessRuleException('Solo se imprime el recibo después de guardar la lectura y la factura.');
             }
 
             if ($receipts->contains(fn (Receipt $receipt) => (int) $receipt->bill->meterReading->officer_id !== (int) $payload['officer_id'])) {
-                throw new BusinessRuleException('Petugas pada input meter tidak sesuai dengan petugas batch kwitansi.');
+                throw new BusinessRuleException('El lector de la lectura no coincide con el lector del lote.');
             }
 
             $receiptCount = $receipts->count();
@@ -113,12 +113,12 @@ class ReceiptBatchService
             try {
                 $batch->update(['file_path' => $this->pdfService->generateForBatch($batch)]);
             } catch (\Throwable $exception) {
-                Log::error('Gagal membuat PDF kwitansi untuk batch '.$batch->batch_number.': '.$exception->getMessage());
+                Log::error('No se pudo generar el PDF de recibos del lote '.$batch->batch_number.': '.$exception->getMessage());
 
-                throw new BusinessRuleException('Gagal membuat PDF kwitansi. Coba lagi, atau hubungi teknis jika terus gagal.');
+                throw new BusinessRuleException('No se pudo generar el PDF de recibos. Intente de nuevo o contacte soporte técnico si persiste.');
             }
 
-            $this->auditLogger->write($admin, 'receipt.batch_printed', "Batch {$batch->batch_number} berisi {$receiptCount} kwitansi dicetak.");
+            $this->auditLogger->write($admin, 'receipt.batch_printed', "Lote {$batch->batch_number} con {$receiptCount} recibos impreso.");
 
             return $batch;
         });
@@ -131,7 +131,7 @@ class ReceiptBatchService
         $receipt = Receipt::query()->with(['bill', 'customer', 'officer'])->findOrFail($receiptId);
 
         if ($receipt->status !== 'printed') {
-            throw new BusinessRuleException('Hanya kwitansi yang sudah dicetak yang dapat dibatalkan.');
+            throw new BusinessRuleException('Solo se pueden anular recibos impresos.');
         }
 
         DB::transaction(function () use ($receipt) {
@@ -151,7 +151,7 @@ class ReceiptBatchService
         $this->auditLogger->write(
             $receipt->officer,
             'receipt.cancelled',
-            "Kwitansi {$receipt->receipt_number} dibatalkan dari status cetak."
+            "Recibo {$receipt->receipt_number} anulado (estaba impreso)."
         );
 
         return [

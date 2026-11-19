@@ -89,7 +89,7 @@ class SettingController extends Controller
             }
         });
 
-        $auditLogger->write($request->user(), 'settings.updated', 'Pengaturan periode, tarif, dan biaya diperbarui.');
+        $auditLogger->write($request->user(), 'settings.updated', 'Ajustes de periodo, tarifa y cargos actualizados.');
         RealtimeNotifier::updated(['settings', 'dashboard', 'receipts', 'field'], 'admin.settings.updated');
 
         return $this->index();
@@ -164,7 +164,7 @@ class SettingController extends Controller
                 $faq = isset($input['id']) ? Faq::findOrFail($input['id']) : new Faq;
                 $faq->fill([
                     'answer' => $input['answer'],
-                    'category' => $input['category'] ?? 'Umum',
+                    'category' => $input['category'] ?? 'General',
                     'is_active' => true,
                     'question' => $input['question'],
                     'sort_order' => $index + 1,
@@ -177,7 +177,7 @@ class SettingController extends Controller
             return Faq::query()->where('is_active', true)->orderBy('sort_order')->get();
         });
 
-        $auditLogger->write($request->user(), 'public.faqs.updated', 'Daftar FAQ publik diperbarui.');
+        $auditLogger->write($request->user(), 'public.faqs.updated', 'Preguntas frecuentes públicas actualizadas.');
         RealtimeNotifier::updated(['public-content'], 'admin.public_faqs.updated');
 
         return response()->json(['data' => $faqs]);

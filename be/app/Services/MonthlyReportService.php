@@ -132,7 +132,7 @@ class MonthlyReportService
     private function periodRange(string $period): array
     {
         if (! preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $period, $matches)) {
-            throw new BusinessRuleException('Format periode harus YYYY-MM.');
+            throw new BusinessRuleException('El periodo debe tener el formato AAAA-MM.');
         }
 
         $year = (int) $matches[1];

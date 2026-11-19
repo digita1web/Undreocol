@@ -25,7 +25,7 @@ class MeterReadingController extends Controller
     {
         $validated = $request->validated();
         $customer = Customer::findOrFail($validated['customer_id']);
-        abort_unless($request->user()->canAccessCustomer($customer), 403, 'Pelanggan tidak berada di wilayah tugas Anda.');
+        abort_unless($request->user()->canAccessCustomer($customer), 403, 'El suscriptor no está en su zona asignada.');
         $previousReading = $customer->meterReadings()
             ->where(function ($query) use ($validated) {
                 $query->where('period_year', '<', $validated['period_year'])
@@ -39,7 +39,7 @@ class MeterReadingController extends Controller
             ->first();
         if (! $previousReading && ! array_key_exists('previous_meter', $validated)) {
             throw ValidationException::withMessages([
-                'previous_meter' => 'Meter awal wajib diisi untuk pencatatan pelanggan yang pertama kali.',
+                'previous_meter' => 'La lectura anterior es obligatoria en la primera lectura del suscriptor.',
             ]);
         }
 
@@ -49,12 +49,12 @@ class MeterReadingController extends Controller
             ->exists();
         if ($alreadyRecorded) {
             throw ValidationException::withMessages([
-                'period_month' => 'Meter pelanggan untuk periode ini sudah pernah dicatat.',
+                'period_month' => 'La lectura de este suscriptor para este periodo ya fue registrada.',
             ]);
         }
 
         $previousMeter = (int) ($previousReading?->current_meter ?? $validated['previous_meter'] ?? 0);
-        abort_if($validated['current_meter'] < $previousMeter, 422, 'Meter saat ini tidak boleh lebih kecil dari meter periode sebelumnya.');
+        abort_if($validated['current_meter'] < $previousMeter, 422, 'La lectura actual no puede ser menor que la del periodo anterior.');
         $usage = max($validated['current_meter'] - $previousMeter, 0);
         $tariff = Tariff::where('is_active', true)->latest('effective_from')->firstOrFail();
         $waterRate = (float) $tariff->water_rate_per_m3;

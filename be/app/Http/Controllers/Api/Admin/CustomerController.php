@@ -97,7 +97,7 @@ class CustomerController extends Controller
     {
         $customer->delete();
 
-        return response()->json(['message' => 'Pelanggan berhasil dihapus']);
+        return response()->json(['message' => 'Suscriptor eliminado']);
     }
 
     private function formatBill(Bill $bill): array

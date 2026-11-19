@@ -27,7 +27,7 @@ class CashLedgerService
         $amount = round((float) $amount, 2);
 
         if ($amount <= 0) {
-            throw new BusinessRuleException('Nominal transaksi kas harus lebih besar dari 0.');
+            throw new BusinessRuleException('El valor de la transacción debe ser mayor que 0.');
         }
 
         if ($reference) {
@@ -48,7 +48,7 @@ class CashLedgerService
         $newBalance = round((float) $lockedAccount->current_balance + ($isCredit ? $amount : -$amount), 2);
 
         if ($newBalance < 0) {
-            throw new BusinessRuleException("Saldo {$lockedAccount->name} tidak mencukupi.");
+            throw new BusinessRuleException("Saldo insuficiente en {$lockedAccount->name}.");
         }
 
         $lockedAccount->update(['current_balance' => $newBalance]);
@@ -74,7 +74,7 @@ class CashLedgerService
             $isOpeningBalance = (bool) ($payload['is_opening_balance'] ?? false);
 
             if ($isOpeningBalance && $account->opening_balance_locked_at) {
-                throw new BusinessRuleException('Saldo awal akun ini sudah pernah ditetapkan.');
+                throw new BusinessRuleException('El saldo inicial de esta cuenta ya fue definido.');
             }
 
             $transaction = $this->record(
@@ -96,7 +96,7 @@ class CashLedgerService
                 ]);
             }
 
-            $this->auditLogger->write($actor, 'cash.income', "Pemasukan kas #{$transaction->id} dicatat.");
+            $this->auditLogger->write($actor, 'cash.income', "Ingreso de caja #{$transaction->id} registrado.");
 
             return $transaction;
         });
@@ -106,7 +106,7 @@ class CashLedgerService
     {
         return DB::transaction(function () use ($payload, $actor) {
             if ((int) $payload['from_account_id'] === (int) $payload['to_account_id']) {
-                throw new BusinessRuleException('Akun asal dan tujuan harus berbeda.');
+                throw new BusinessRuleException('La cuenta de origen y la de destino deben ser diferentes.');
             }
 
             $ids = collect([$payload['from_account_id'], $payload['to_account_id']])->map(fn ($id) => (int) $id)->sort()->values();
@@ -115,7 +115,7 @@ class CashLedgerService
             $to = $accounts->get((int) $payload['to_account_id']);
 
             if (! $from || ! $to) {
-                throw new BusinessRuleException('Akun kas asal atau tujuan tidak ditemukan.');
+                throw new BusinessRuleException('No se encontró la cuenta de origen o de destino.');
             }
 
             $transfer = CashTransfer::create([
@@ -128,10 +128,10 @@ class CashLedgerService
             ]);
 
             $occurredAt = $payload['occurred_at'];
-            $out = $this->record($from, 'transfer_out', $payload['amount'], 'Transfer keluar: '.$payload['description'], $transfer, $actor, $occurredAt);
-            $in = $this->record($to, 'transfer_in', $payload['amount'], 'Transfer masuk: '.$payload['description'], $transfer, $actor, $occurredAt);
+            $out = $this->record($from, 'transfer_out', $payload['amount'], 'Traslado de salida: '.$payload['description'], $transfer, $actor, $occurredAt);
+            $in = $this->record($to, 'transfer_in', $payload['amount'], 'Traslado de entrada: '.$payload['description'], $transfer, $actor, $occurredAt);
 
-            $this->auditLogger->write($actor, 'cash.transfer', "Mutasi kas #{$transfer->id} berhasil diposting.");
+            $this->auditLogger->write($actor, 'cash.transfer', "Traslado de caja #{$transfer->id} registrado.");
 
             return collect([$out, $in]);
         });

@@ -61,7 +61,7 @@ class CashController extends Controller
 
         return response()->json([
             'data' => CashTransactionResource::collection($transactions),
-            'message' => 'Mutasi antar kas berhasil diposting.',
+            'message' => 'Traslado entre cajas registrado.',
         ], 201);
     }
 
@@ -71,7 +71,7 @@ class CashController extends Controller
 
         return response()->json([
             'data' => new CashTransactionResource($transaction->load('creator')),
-            'message' => 'Pemasukan kas berhasil dicatat.',
+            'message' => 'Ingreso de caja registrado.',
         ], 201);
     }
 }

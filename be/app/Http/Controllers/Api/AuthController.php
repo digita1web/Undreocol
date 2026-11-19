@@ -22,11 +22,11 @@ class AuthController extends Controller
             ->first();
 
         if (! $user || $user->status !== 'aktif' || ! Hash::check($validated['password'], $user->password)) {
-            return response()->json(['message' => 'Username/email atau password tidak sesuai.'], 422);
+            return response()->json(['message' => 'Usuario/correo o contraseña incorrectos.'], 422);
         }
 
         $token = $user->createToken('pamsimas-api-token', [$user->role])->plainTextToken;
-        $auditLogger->write($user, 'auth.login', 'Pengguna berhasil login ke aplikasi.');
+        $auditLogger->write($user, 'auth.login', 'Inicio de sesión exitoso.');
 
         return response()->json([
             'token' => $token,

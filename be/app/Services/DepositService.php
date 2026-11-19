@@ -35,11 +35,11 @@ class DepositService
             }
 
             if ($deposit->status !== 'pending') {
-                throw new BusinessRuleException('Setoran hanya dapat diproses dari status pending.');
+                throw new BusinessRuleException('Solo se pueden procesar entregas pendientes.');
             }
 
             if (! $deposit->received_at) {
-                throw new BusinessRuleException('Uang fisik harus diterima admin sebelum setoran diverifikasi.');
+                throw new BusinessRuleException('El administrador debe recibir el dinero físico antes de verificar la entrega.');
             }
 
             $decision = $payload['decision'] ?? 'verified';
@@ -51,7 +51,7 @@ class DepositService
                 $deposit->update([
                     'discrepancy_amount' => $physicalTotal - $digitalTotal,
                     'received_amount' => $physicalTotal,
-                    'rejection_reason' => $payload['note'] ?? 'Setoran ditolak admin.',
+                    'rejection_reason' => $payload['note'] ?? 'Entrega rechazada por el administrador.',
                     'status' => 'rejected',
                     'verification_note' => $payload['note'] ?? null,
                     'verified_at' => now(),
@@ -63,14 +63,14 @@ class DepositService
                     ->where('status', 'pending')
                     ->update(['officer_deposit_id' => null]);
 
-                $this->auditLogger->write($admin, 'deposit.rejected', "Setoran {$deposit->deposit_number} ditolak.");
+                $this->auditLogger->write($admin, 'deposit.rejected', "Entrega {$deposit->deposit_number} rechazada.");
                 RealtimeNotifier::updated(['finance', 'deposits', 'dashboard', 'field', 'public-summary'], 'admin.deposit.rejected');
 
                 return ['deposit' => $deposit->fresh(['officer', 'payments.bill']), 'transactions' => collect()];
             }
 
             if ($acceptedPayments->isEmpty()) {
-                throw new BusinessRuleException('Setoran tidak memiliki pembayaran yang dapat diverifikasi.');
+                throw new BusinessRuleException('La entrega no tiene pagos para verificar.');
             }
 
             [$cashCounted, $qrisConfirmed] = $this->resolvePhysicalBreakdown($deposit, $payload, $physicalTotal);
@@ -82,7 +82,7 @@ class DepositService
                     $cashAccount,
                     'income',
                     $cashCounted,
-                    "Setoran tunai {$deposit->officer->name} periode {$deposit->period_year}-".str_pad((string) $deposit->period_month, 2, '0', STR_PAD_LEFT),
+                    "Entrega en efectivo de {$deposit->officer->name}, periodo {$deposit->period_year}-".str_pad((string) $deposit->period_month, 2, '0', STR_PAD_LEFT),
                     $deposit,
                     $admin,
                 ));
@@ -94,7 +94,7 @@ class DepositService
                     $qrisAccount,
                     'income',
                     $qrisConfirmed,
-                    "Setoran QRIS {$deposit->officer->name} periode {$deposit->period_year}-".str_pad((string) $deposit->period_month, 2, '0', STR_PAD_LEFT),
+                    "Entrega QRIS de {$deposit->officer->name}, periodo {$deposit->period_year}-".str_pad((string) $deposit->period_month, 2, '0', STR_PAD_LEFT),
                     $deposit,
                     $admin,
                 ));
@@ -123,7 +123,7 @@ class DepositService
                 $payment->bill?->update(['payment_status' => 'lunas']);
             }
 
-            $this->auditLogger->write($admin, 'deposit.verified', "Setoran {$deposit->deposit_number} diverifikasi dan masuk kas.");
+            $this->auditLogger->write($admin, 'deposit.verified', "Entrega {$deposit->deposit_number} verificada e ingresada a caja.");
             RealtimeNotifier::updated(['finance', 'deposits', 'dashboard', 'field', 'public-summary', 'public-transparency'], 'admin.deposit.verified');
 
             return [
@@ -144,11 +144,11 @@ class DepositService
             $deposit = OfficerDeposit::query()->lockForUpdate()->findOrFail($deposit->id);
 
             if ($deposit->status !== 'pending' || $payment->officer_deposit_id !== $deposit->id) {
-                throw new BusinessRuleException('Status pembayaran hanya dapat diubah dari setoran pending yang sesuai.');
+                throw new BusinessRuleException('El estado del pago solo se puede cambiar en una entrega pendiente.');
             }
 
             $payment->update([
-                'rejection_reason' => $status === 'rejected' ? ($reason ?: 'Ditolak admin saat pemeriksaan setoran.') : null,
+                'rejection_reason' => $status === 'rejected' ? ($reason ?: 'Rechazado por el administrador al revisar la entrega.') : null,
                 'status' => $status,
                 'verified_at' => $status === 'verified' ? now() : null,
                 'verified_by' => $status === 'verified' ? $admin->id : null,
@@ -168,7 +168,7 @@ class DepositService
                 'total_amount' => (float) $accepted->sum('amount'),
             ]);
 
-            $this->auditLogger->write($admin, 'payment.status_updated', "Pembayaran #{$payment->id} pada {$deposit->deposit_number} diubah menjadi {$status}.");
+            $this->auditLogger->write($admin, 'payment.status_updated', "Pago #{$payment->id} de {$deposit->deposit_number} cambiado a {$status}.");
             RealtimeNotifier::updated(['finance', 'deposits', 'dashboard', 'field', 'public-summary'], 'admin.payment.status_updated');
 
             return $deposit->fresh(['officer', 'payments.bill.customer', 'payments.bill.receipts']);
@@ -201,7 +201,7 @@ class DepositService
         }
 
         if ($cashCounted < 0 || $qrisConfirmed < 0 || round($cashCounted + $qrisConfirmed, 2) !== $physicalTotal) {
-            throw new BusinessRuleException('Total uang tunai dan QRIS harus sama dengan physical_total.');
+            throw new BusinessRuleException('La suma de efectivo y QRIS debe ser igual al total físico.');
         }
 
         return [$cashCounted, $qrisConfirmed];

@@ -49,7 +49,7 @@ class OtpController extends Controller
         }
 
         return response()->json([
-            'message' => 'Jika email terdaftar, kode OTP telah dikirim.',
+            'message' => 'Si el correo está registrado, se envió el código.',
         ]);
     }
 
@@ -67,7 +67,7 @@ class OtpController extends Controller
             $seconds = RateLimiter::availableIn($attemptKey);
 
             return response()->json([
-                'message' => "Terlalu banyak percobaan kode salah. Coba lagi dalam {$seconds} detik.",
+                'message' => "Demasiados intentos con código incorrecto. Intente de nuevo en {$seconds} segundos.",
             ], 429);
         }
 
@@ -78,20 +78,20 @@ class OtpController extends Controller
             RateLimiter::hit($attemptKey, 900);
 
             return response()->json([
-                'message' => $isExpired ? 'Kode OTP sudah kedaluwarsa, minta kode baru.' : 'Kode OTP tidak sesuai.',
+                'message' => $isExpired ? 'El código expiró; solicite uno nuevo.' : 'El código no es correcto.',
             ], 422);
         }
 
         $user = User::query()->where('email', $validated['email'])->first();
 
         if (! $user) {
-            return response()->json(['message' => 'Akun tidak ditemukan.'], 422);
+            return response()->json(['message' => 'No se encontró la cuenta.'], 422);
         }
 
         $user->update(['password' => Hash::make($validated['password'])]);
         DB::table('password_reset_tokens')->where('email', $validated['email'])->delete();
         RateLimiter::clear($attemptKey);
 
-        return response()->json(['message' => 'Password berhasil diperbarui. Silakan login dengan password baru.']);
+        return response()->json(['message' => 'Contraseña actualizada. Inicie sesión con la nueva contraseña.']);
     }
 }

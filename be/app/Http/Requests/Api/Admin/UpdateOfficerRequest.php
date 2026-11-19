@@ -48,7 +48,7 @@ class UpdateOfficerRequest extends FormRequest
                     ->exists();
 
                 if ($hasNonRtRegion) {
-                    $validator->errors()->add('region_ids', 'Wilayah tugas petugas harus dipilih sampai level RT.');
+                    $validator->errors()->add('region_ids', 'Debe asignar al lector hasta el nivel de manzana.');
 
                     return;
                 }
@@ -61,7 +61,7 @@ class UpdateOfficerRequest extends FormRequest
                     ->exists();
 
                 if ($takenRegions) {
-                    $validator->errors()->add('region_ids', 'Salah satu wilayah sudah ditugaskan ke petugas aktif lain.');
+                    $validator->errors()->add('region_ids', 'Una de las zonas ya está asignada a otro lector activo.');
                 }
             },
         ];

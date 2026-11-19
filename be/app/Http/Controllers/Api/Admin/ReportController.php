@@ -57,7 +57,7 @@ class ReportController extends Controller
 
         return response()->json([
             'data' => $report,
-            'message' => 'Snapshot laporan bulanan berhasil disimpan.',
+            'message' => 'Reporte mensual guardado.',
         ], 201);
     }
 }

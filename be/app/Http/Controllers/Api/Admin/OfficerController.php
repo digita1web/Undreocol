@@ -129,7 +129,7 @@ class OfficerController extends Controller
 
         $officer->update(['status' => 'nonaktif']);
 
-        return response()->json(['message' => 'Petugas berhasil dinonaktifkan.']);
+        return response()->json(['message' => 'Lector desactivado.']);
     }
 
     private function formatOfficer(User $officer): array
