@@ -33,7 +33,7 @@ class AccountController extends Controller
                 'name' => $officer->name,
                 'phone' => $officer->phone,
                 'photo_url' => $officer->photo_path ? asset('storage/'.$officer->photo_path) : null,
-                'role' => 'Lector / cobrador',
+                'role' => 'Lector de medidores',
                 'status' => $officer->status,
                 'username' => $officer->username,
             ],

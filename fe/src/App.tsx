@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect, useEffectEvent, useState, type Dispatch, type SetStateAction } from 'react'
 import './App.css'
 import { useAppRouter } from './app/hooks/useAppRouter'
-import { getSession, logout, SessionInvalidError, touchSession, validateSession, type AppRole } from './app/services/authService'
+import { getSession, logout, PASSWORD_CHANGE_EVENT, SessionInvalidError, touchSession, validateSession, type AppRole } from './app/services/authService'
+import { ChangePasswordForm } from './components/ChangePasswordForm'
 import { apiService } from './app/services/apiService'
 import { appEnvironment } from './app/config/environment'
 import { readMockCustomers } from './app/services/mockApiService'
@@ -94,6 +95,8 @@ const emptyRealPublicProfile: PublicProfileContent = {
 function App() {
   const { navigate, page } = useAppRouter()
   const [role, setRole] = useState<AppRole | null>(() => getSession()?.role ?? null)
+  // Temporary/default password: nothing else is shown until it is replaced.
+  const [mustChangePassword, setMustChangePassword] = useState(() => Boolean(getSession()?.mustChangePassword))
   const [customers, setCustomers] = useState<Customer[]>(() => appEnvironment.useMockApi ? readMockCustomers() : [])
   const [officers, setOfficers] = useState<Officer[]>(() => appEnvironment.useMockApi ? fallbackData.officers : [])
   const [expenses] = useState<string[][]>(initialExpenseRows)
@@ -170,7 +173,9 @@ function App() {
     let active = true
 
     void validateSession().then((session) => {
-      if (active) setRole(session.role)
+      if (!active) return
+      setRole(session.role)
+      setMustChangePassword(Boolean(session.mustChangePassword))
     }).catch((error: unknown) => {
       if (!active) return
       // Network/API errors must not log the user out. Only an expired session
@@ -184,6 +189,12 @@ function App() {
 
     return () => { active = false }
   }, [role])
+
+  useEffect(() => {
+    const requireChange = () => setMustChangePassword(true)
+    window.addEventListener(PASSWORD_CHANGE_EVENT, requireChange)
+    return () => window.removeEventListener(PASSWORD_CHANGE_EVENT, requireChange)
+  }, [])
 
   useEffect(() => {
     if (!role) return
@@ -284,10 +295,24 @@ function App() {
       <Suspense fallback={<AppPageFallback />}>
         <LoginPage onLogin={(nextRole) => {
           setRole(nextRole)
+          setMustChangePassword(Boolean(getSession()?.mustChangePassword))
           if (appEnvironment.useMockApi) setCustomers(readMockCustomers())
           navigate(nextRole === 'petugas' ? 'field-dashboard' : 'dashboard')
         }} />
       </Suspense>
+    )
+  }
+
+  if (role && mustChangePassword && !isPublicPage(page)) {
+    return (
+      <ForcedPasswordChangePage
+        onChanged={() => {
+          setMustChangePassword(false)
+          navigate(role === 'petugas' ? 'field-dashboard' : 'dashboard')
+          window.location.reload()
+        }}
+        onLogout={goToLogin}
+      />
     )
   }
 
@@ -406,6 +431,21 @@ function AppPageFallback({ compact = false }: { compact?: boolean }) {
         </div>
       </div>
     </div>
+  )
+}
+
+function ForcedPasswordChangePage({ onChanged, onLogout }: { onChanged: () => void; onLogout: () => void }) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-100 px-6">
+      <section className="w-full max-w-md rounded-3xl bg-white p-8 shadow-xl">
+        <h1 className="text-2xl font-black text-slate-800">Cambie su contraseña</h1>
+        <p className="mt-2 text-sm text-slate-500">Está usando una contraseña temporal. Por seguridad, elija una nueva antes de continuar.</p>
+        <div className="mt-6">
+          <ChangePasswordForm onChanged={onChanged} submitLabel="Guardar y continuar" />
+        </div>
+        <button className="mt-4 text-sm font-bold text-[#0070A8] hover:underline" onClick={onLogout} type="button">Cerrar sesión</button>
+      </section>
+    </main>
   )
 }
 

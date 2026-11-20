@@ -43,8 +43,10 @@ Route::prefix('publik')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::post('/auth/change-password', [AuthController::class, 'changePassword'])->middleware('throttle:10,1');
 
-    Route::prefix('admin')->middleware('role:admin')->group(function () {
+    // Everything below requires a password that is not temporary/default.
+    Route::prefix('admin')->middleware(['password.changed', 'role:admin'])->group(function () {
         Route::get('/account', [AccountController::class, 'show']);
         Route::patch('/account', [AccountController::class, 'update']);
         Route::get('/dashboard', DashboardController::class);
@@ -54,6 +56,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/regions/parents', [RegionController::class, 'parents']);
         Route::post('/regions', [RegionController::class, 'store']);
         Route::apiResource('/officers', OfficerController::class);
+        Route::post('/officers/{officer}/reset-password', [OfficerController::class, 'resetPassword'])->middleware('idempotent');
         Route::get('/receipts', [ReceiptController::class, 'index']);
         Route::post('/receipts/cancel', [ReceiptController::class, 'cancelReceipt'])->middleware('idempotent');
         Route::patch('/meter-readings/{meterReading}', [ReceiptController::class, 'updateMeterReading']);
@@ -96,7 +99,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/public-map', [PublicMapController::class, 'update']);
     });
 
-    Route::prefix('petugas')->middleware('role:petugas')->group(function () {
+    Route::prefix('petugas')->middleware(['password.changed', 'role:petugas'])->group(function () {
         Route::get('/account', [PetugasAccountController::class, 'show']);
         Route::get('/dashboard', PetugasDashboardController::class);
         Route::get('/customers', [PetugasCustomerController::class, 'index']);

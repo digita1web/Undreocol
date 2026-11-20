@@ -6,13 +6,16 @@ import { StatCard } from '../../../components/StatCard'
 import { TableCard } from '../../../components/TableCard'
 import { buildPaginationSummary } from '../../../utils/pagination'
 import type { Officer, SetPage } from '../../../types'
-import { getAdminOfficerDetail, type AdminOfficerDetail } from '../services/adminApi'
+import { getAdminOfficerDetail, resetAdminOfficerPassword, type AdminOfficerDetail } from '../services/adminApi'
+import { TemporaryPasswordModal } from '../../../components/TemporaryPasswordModal'
 import { formatDateTime, formatMoney, formatMonthYear } from '../../../utils/locale'
 
 export function OfficerDetailPage({ officer: selectedOfficer, setPage }: { officer?: Officer; setPage: SetPage }) {
   const [detail, setDetail] = useState<AdminOfficerDetail | null>(null)
   const [error, setError] = useState('')
   const [pageNumber, setPageNumber] = useState(1)
+  const [isResetting, setIsResetting] = useState(false)
+  const [temporaryPassword, setTemporaryPassword] = useState('')
 
   useEffect(() => {
     if (!selectedOfficer) return
@@ -36,6 +39,19 @@ export function OfficerDetailPage({ officer: selectedOfficer, setPage }: { offic
   }
 
   const officer = detail?.officer ?? selectedOfficer
+
+  async function resetPassword() {
+    if (!officer) return
+    if (!window.confirm(`¿Generar una contraseña temporal nueva para ${officer.name}? Se cerrarán sus sesiones abiertas.`)) return
+    setIsResetting(true)
+    try {
+      setTemporaryPassword(await resetAdminOfficerPassword(officer))
+    } catch (resetError) {
+      setError(resetError instanceof Error ? resetError.message : 'No se pudo restablecer la contraseña.')
+    } finally {
+      setIsResetting(false)
+    }
+  }
   const summary = detail?.summary ?? { customers: officer.customers, pendingReadings: 0, recordedReadings: 0, totalBill: 0 }
   const areas = officer.areas?.length ? officer.areas : [officer.area]
   const readings = detail?.readings ?? []
@@ -61,6 +77,7 @@ export function OfficerDetailPage({ officer: selectedOfficer, setPage }: { offic
             <dt>Barrio</dt><dd>{officer.kampung || '-'}</dd>
           </dl>
           <button className="primary block" onClick={() => setPage('officers')}>Editar datos</button>
+          <button className="ghost block" disabled={isResetting} onClick={() => void resetPassword()} type="button">{isResetting ? 'Generando...' : 'Restablecer contraseña'}</button>
         </article>
         <div className="detail-main">
           <section className="stat-grid two compact-summary-cards">
@@ -92,6 +109,7 @@ export function OfficerDetailPage({ officer: selectedOfficer, setPage }: { offic
           ))}
         </tbody>
       </TableCard>
+      {temporaryPassword && <TemporaryPasswordModal name={officer.name} onClose={() => setTemporaryPassword('')} password={temporaryPassword} username={officer.username} />}
     </>
   )
 }

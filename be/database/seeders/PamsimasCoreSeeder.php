@@ -8,6 +8,7 @@ use App\Models\PublicMapSetting;
 use App\Models\Setting;
 use App\Models\Tariff;
 use App\Models\User;
+use App\Support\PasswordPolicy;
 use App\Support\PaymentMethods;
 use App\Support\ReceiptLayout;
 use Illuminate\Database\Seeder;
@@ -29,18 +30,43 @@ use Illuminate\Support\Facades\Hash;
  */
 class PamsimasCoreSeeder extends Seeder
 {
-    public function run(): void
+    /**
+     * The initial administrator never gets a default password: either a
+     * strong INITIAL_ADMIN_PASSWORD from .env or a random one printed once
+     * here. In both cases it must be changed on first login. Re-running the
+     * seeder never touches an existing admin's password.
+     */
+    private function createInitialAdmin(): User
     {
-        $admin = User::updateOrCreate([
-            'username' => 'admin',
-        ], [
+        $fromEnv = trim((string) env('INITIAL_ADMIN_PASSWORD', ''));
+        $usable = $fromEnv !== '' && ! in_array(strtolower($fromEnv), PasswordPolicy::KNOWN_DEFAULTS, true) && strlen($fromEnv) >= 8;
+        $password = $usable ? $fromEnv : PasswordPolicy::temporary();
+
+        $admin = User::create([
             'avatar' => 'AD',
             'email' => 'admin@acueducto.local',
+            'must_change_password' => true,
             'name' => 'Administrador',
-            'password' => Hash::make((string) env('INITIAL_ADMIN_PASSWORD', 'password')),
+            'password' => Hash::make($password),
             'role' => 'admin',
             'status' => 'aktif',
+            'username' => 'admin',
         ]);
+
+        if (! $usable) {
+            $this->command?->warn('==================================================================');
+            $this->command?->warn('  Usuario administrador: admin');
+            $this->command?->warn("  Contraseña temporal:   {$password}");
+            $this->command?->warn('  Anótela ahora: no se vuelve a mostrar. Se pedirá cambiarla al ingresar.');
+            $this->command?->warn('==================================================================');
+        }
+
+        return $admin;
+    }
+
+    public function run(): void
+    {
+        $admin = User::query()->where('username', 'admin')->first() ?? $this->createInitialAdmin();
 
         Tariff::firstOrCreate([
             'is_active' => true,

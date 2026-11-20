@@ -87,6 +87,7 @@ class Kernel extends HttpKernel
         'can' => Authorize::class,
         'guest' => RedirectIfAuthenticated::class,
         'idempotent' => EnsureIdempotentRequest::class,
+        'password.changed' => \App\Http\Middleware\EnsurePasswordChanged::class,
         'password.confirm' => RequirePassword::class,
         'precognitive' => HandlePrecognitiveRequests::class,
         'role' => EnsureRole::class,

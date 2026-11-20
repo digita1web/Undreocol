@@ -59,7 +59,12 @@ class CleanInstallSeederTest extends TestCase
             $this->getJson($url)->assertOk();
         }
 
-        Sanctum::actingAs(User::query()->where('role', 'admin')->firstOrFail());
+        $admin = User::query()->where('role', 'admin')->firstOrFail();
+        Sanctum::actingAs($admin);
+        // The initial admin must replace the temporary password first.
+        $this->getJson('/api/admin/dashboard')->assertStatus(423)->assertJsonPath('code', 'PASSWORD_CHANGE_REQUIRED');
+        $admin->forceFill(['must_change_password' => false])->save();
+
         foreach ([
             '/api/admin/dashboard', '/api/admin/settings', '/api/admin/customers', '/api/admin/officers',
             '/api/admin/regions', '/api/admin/receipts', '/api/admin/periods', '/api/admin/deposits',

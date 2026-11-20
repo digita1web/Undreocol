@@ -95,7 +95,7 @@ export type FieldProfile = {
   phone: string
   role: string
   area: string
-  gender: 'Laki-laki' | 'Perempuan'
+  gender: 'Laki-laki' | 'Perempuan' | ''
   avatar: string
   photo?: string
   status: 'Aktif' | 'Nonaktif'

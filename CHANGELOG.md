@@ -7,6 +7,8 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **Sin contraseñas por defecto:** el administrador inicial recibe una contraseña aleatoria (o la de `INITIAL_ADMIN_PASSWORD` si es fuerte) y debe cambiarla al primer ingreso; los lectores reciben una contraseña temporal que se muestra una sola vez. Pantalla de cambio obligatorio, "Restablecer contraseña" en la ficha del lector y "Cambiar contraseña" en el perfil del lector.
+- `PasswordSecurityTest` (7 tests) y prueba de punta a punta que incluye el cambio obligatorio.
 - **Pagos en la oficina** (*Facturación → Registrar pagos*): buscar suscriptor, registrar pago por Nequi, Daviplata o transferencia (efectivo opcional) con número de comprobante único por medio, fecha de recibido, nota y soporte privado. Incluye totales del mes por medio y anulación con motivo.
 - **Medios de pago configurables** en Ajustes; una caja por medio (Nequi, Daviplata, Cuenta bancaria, Caja efectivo).
 - Ficha del lector con lecturas del periodo, pendientes e historial de lecturas.
@@ -21,9 +23,13 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 - Migración que pasa la moneda de las cajas a COP; es reversible. `bbedf1b`
 - Herramientas de verificación: `scripts/check_i18n.py` y `scripts/smoke_ui.mjs`; CI con PHP 8.4, tests, lint y chequeo de idioma. `0f5d9b1`
 - Documentos `HARNESS.md` y `CHANGELOG.md`.
-- 28 tests nuevos de backend (de 32 a 60).
+- 35 tests nuevos de backend (de 32 a 67).
 
 ### Cambiado
+- **El celular ya no es la contraseña del lector**; cambiarlo no afecta el acceso. Política mínima: 8+ caracteres con letras y números, distinta del usuario y del celular.
+- Volver a ejecutar el seeder ya no restablece la contraseña del administrador.
+- Dependencias actualizadas sin cambio de versión mayor: Laravel 12.73, Symfony 7.4.23, CommonMark 2.10.7 (`composer audit` = 0) y `dompurify` 3.4.18 (`npm audit --omit=dev` = 0).
+- El rol del lector se muestra como "Lector de medidores"; el género vacío ya no aparece como "Hombre".
 - **El lector solo registra lecturas**: se retiran sus pantallas de Cobros y Entregas; al guardar una lectura pasa al siguiente suscriptor pendiente. Se elimina "Verificar entregas" del menú (queda solo como historial).
 - Ayudas y pregunta frecuente pública: el pago se hace en la oficina; el lector no recibe dinero.
 - Migración `office_payments`: medio de pago, tipo de caja y estado del pago pasan de `enum` a texto; nuevas columnas `reference` y `registered_by`; la caja QRIS heredada se elimina solo si no tiene historial.
@@ -52,6 +58,8 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 - Código y recursos sin uso: `AdminUtilityPages.tsx`, 6 páginas o componentes públicos huérfanos e imágenes con la marca anterior. `a32c4f0`, `34c9123`, `16a303c`
 
 ### Seguridad
+- Se eliminan las contraseñas por defecto y la regla "contraseña = celular"; una migración obliga a cambiar la contraseña a las cuentas que aún las usen.
+- Corrige 13 avisos de seguridad de dependencias PHP (Laravel, Symfony, CommonMark) y 1 de JavaScript (`dompurify`).
 - `logo_path` solo lo asigna el servidor; rutas manipuladas caen al logo genérico. No se aceptan SVG. `34c9123`
 - Ya no se crea una cuenta de lector con contraseña conocida al instalar. `bbedf1b`
 

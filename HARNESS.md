@@ -41,7 +41,7 @@ Las cuatro deben pasar. El CI ([.github/workflows/ci.yml](.github/workflows/ci.y
 
 | # | Comando | Qué garantiza |
 |---|---|---|
-| 1 | `cd be && php artisan test` | Backend: 60 tests (SQLite en memoria) |
+| 1 | `cd be && php artisan test` | Backend: 67 tests (SQLite en memoria) |
 | 2 | `cd fe && npm run build && npm run lint` | Tipos TypeScript + bundle; el lint no debe sumar avisos nuevos |
 | 3 | `python3 scripts/check_i18n.py` | Ningún texto visible en indonesio (sale con 1 si encuentra) |
 | 4 | Prueba de humo en navegador (sección 3) | La app real carga, inicia sesión y no muestra errores ni indonesio |
@@ -122,7 +122,14 @@ Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el forma
 - Los soportes de pago se guardan en el disco **privado** y solo los descarga el administrador.
 - Catálogo de medios: [be/app/Support/PaymentMethods.php](be/app/Support/PaymentMethods.php). Las entregas de dinero del lector (`officer_deposits`) son historial heredado: no se crean nuevas.
 
-### R8. Licencia
+### R8. Contraseñas y acceso
+- **No hay contraseñas por defecto.** El administrador inicial usa `INITIAL_ADMIN_PASSWORD` (si es vacía, débil o `password`, la instalación genera una aleatoria y la muestra **una sola vez** en la consola). Volver a ejecutar el seeder **no** cambia la contraseña de un administrador existente.
+- **Lectores:** al crearlos se genera una contraseña temporal que el administrador ve una sola vez; el celular **no** es la contraseña. *Restablecer contraseña* genera otra y cierra sus sesiones.
+- Toda contraseña temporal obliga a cambiarla al primer ingreso (`users.must_change_password`): mientras tanto la API responde **423** `PASSWORD_CHANGE_REQUIRED` (no 403, que el frontend usa para "rol equivocado") y la app muestra solo la pantalla de cambio.
+- Política ([be/app/Support/PasswordPolicy.php](be/app/Support/PasswordPolicy.php)): 8+ caracteres con letras y números, distinta del usuario, del celular y de contraseñas conocidas. Cambiar la contraseña cierra las demás sesiones.
+- Dependencias: `composer audit` debe dar 0. `npm audit --omit=dev` (lo que llega al navegador) debe dar 0. **Nunca** usar `npm audit fix --omit=dev`: borra las herramientas de compilación de `node_modules` (trampa T9).
+
+### R9. Licencia
 MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](LICENSE); Undrecol (Mateo Castro) se agrega encima.
 
 ### Terminología
@@ -167,13 +174,16 @@ MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](L
 | T5 | Un reemplazo de texto que admite cualquier espacio como límite cambia códigos (`'Belum Input Meter'` → roto) | Reemplazar solo literales completos o texto JSX; revisar comparaciones (`===`, `includes`, `startsWith`) |
 | T6 | Una prueba de navegador sin login exitoso "pasa" mostrando solo el login | `smoke_ui.mjs` falla si sigue en `/login`; revise las capturas |
 | T7 | Los detectores por lista de palabras no ven modales cerrados ni palabras cortas ("Meter Ini") | `check_i18n.py` más la prueba de humo más la revisión de capturas |
+| T9 | `npm audit fix --omit=dev` elimina las dependencias de desarrollo de `node_modules` (falta `tsc` y no compila) | Usar `npm audit fix` sin `--omit=dev`; si pasó, `npm ci` |
+| T10 | En tests de Laravel, el usuario autenticado se reutiliza entre peticiones del mismo test (un token de lector "hereda" al administrador) | `$this->app['auth']->forgetGuards()` antes de cambiar de token |
+| T11 | `Artisan::output()` vacía el buffer al leerlo | Leerlo una vez y guardarlo en una variable |
 | T8 | La validación de Laravel muestra claves crudas (`validation.required`) si `APP_LOCALE` no tiene archivo de idioma | `APP_LOCALE=es`, `APP_FALLBACK_LOCALE=en`; textos en `be/lang/es/validation.php` |
 
 ---
 
 ## 7. Pendientes conocidos
 
-1. **Seguridad:** contraseñas por defecto (`INITIAL_ADMIN_PASSWORD=password`; la contraseña del lector es su celular) y 13 avisos de `composer audit`.
+1. **Dependencias de compilación:** 4 avisos moderados de npm en `glob`/`minimatch` (vía `vite-plugin-pwa`/`workbox-build`, solo al compilar); corregirlos exige bajar `vite-plugin-pwa` de versión mayor.
 2. **Restos de QRIS / entregas:** el código `qris` y las pantallas de entregas (`/admin/verificar-entregas`, fuera del menú) quedan solo para bases con historial; `qris_proof_path` en `payments` y el flujo de entregas del seeder demo siguen existiendo.
 3. **Lectura de medidor:** foto obligatoria, OCR de medidor analógico (Tesseract.js) con confirmación manual y cola sin conexión (IndexedDB).
 4. **Datos demo** (`PamsimasSeeder`, `SEED_DEMO_DATA=true`) y repositorios *mock* del frontend siguen con nombres y zonas de Indonesia; los usan 11 archivos de test.

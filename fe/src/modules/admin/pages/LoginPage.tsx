@@ -91,7 +91,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
                 <Icon name={isPasswordVisible ? 'eye-off' : 'eye'} />
               </button>
             </div>
-            <small className="font-medium text-slate-500">Los lectores usan como contraseña el número de celular registrado por el administrador.</small>
+            <small className="font-medium text-slate-500">La primera vez se ingresa con la contraseña temporal que entrega la administración; el sistema pide cambiarla.</small>
           </div>
 
           {error && (

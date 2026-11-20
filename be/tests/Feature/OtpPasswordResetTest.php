@@ -56,13 +56,13 @@ class OtpPasswordResetTest extends TestCase
         $this->postJson('/api/auth/otp/reset', [
             'code' => '123456',
             'email' => 'admin@pamsimas.local',
-            'password' => 'password-baru-aman',
-            'password_confirmation' => 'password-baru-aman',
+            'password' => 'Clave-Nueva-2026',
+            'password_confirmation' => 'Clave-Nueva-2026',
         ])->assertOk();
 
         $this->assertNull(DB::table('password_reset_tokens')->where('email', 'admin@pamsimas.local')->first());
 
-        $this->postJson('/api/auth/login', ['login' => 'admin', 'password' => 'password-baru-aman'])
+        $this->postJson('/api/auth/login', ['login' => 'admin', 'password' => 'Clave-Nueva-2026'])
             ->assertOk();
     }
 
@@ -79,8 +79,8 @@ class OtpPasswordResetTest extends TestCase
         $this->postJson('/api/auth/otp/reset', [
             'code' => '999999',
             'email' => 'admin@pamsimas.local',
-            'password' => 'password-baru-aman',
-            'password_confirmation' => 'password-baru-aman',
+            'password' => 'Clave-Nueva-2026',
+            'password_confirmation' => 'Clave-Nueva-2026',
         ])->assertStatus(422);
 
         $this->postJson('/api/auth/login', ['login' => 'admin', 'password' => 'password'])
@@ -100,8 +100,8 @@ class OtpPasswordResetTest extends TestCase
         $this->postJson('/api/auth/otp/reset', [
             'code' => '123456',
             'email' => 'admin@pamsimas.local',
-            'password' => 'password-baru-aman',
-            'password_confirmation' => 'password-baru-aman',
+            'password' => 'Clave-Nueva-2026',
+            'password_confirmation' => 'Clave-Nueva-2026',
         ])->assertStatus(422);
     }
 
@@ -118,7 +118,7 @@ class OtpPasswordResetTest extends TestCase
         $this->postJson('/api/auth/otp/reset', [
             'code' => '123456',
             'email' => 'admin@pamsimas.local',
-            'password' => 'password-baru-aman',
+            'password' => 'Clave-Nueva-2026',
             'password_confirmation' => 'tidak-cocok',
         ])->assertStatus(422);
     }

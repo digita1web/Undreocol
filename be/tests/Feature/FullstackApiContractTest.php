@@ -121,7 +121,7 @@ class FullstackApiContractTest extends TestCase
         $this->withHeaders($headers)->getJson('/api/admin/dashboard')->assertForbidden();
     }
 
-    public function test_admin_phone_update_becomes_the_officer_password(): void
+    public function test_changing_the_officer_phone_no_longer_changes_the_password(): void
     {
         $this->seed(PamsimasSeeder::class);
 
@@ -136,14 +136,15 @@ class FullstackApiContractTest extends TestCase
             'phone' => '0812-0000-9999',
         ])->assertOk()->assertJsonPath('phone', '0812-0000-9999');
 
+        // The new phone is NOT a password; the previous password still works.
         $this->postJson('/api/auth/login', [
             'login' => $officer->username,
-            'password' => '0812-3456-7890',
+            'password' => '0812-0000-9999',
         ])->assertUnprocessable();
 
         $this->postJson('/api/auth/login', [
             'login' => $officer->username,
-            'password' => '0812-0000-9999',
+            'password' => '0812-3456-7890',
         ])->assertOk()->assertJsonPath('user.role', 'petugas');
     }
 }

@@ -16,6 +16,7 @@ import {
   type ApiRegion,
 } from '../services/adminApi'
 import { buildPaginationSummary } from '../../../utils/pagination'
+import { TemporaryPasswordModal } from '../../../components/TemporaryPasswordModal'
 
 type OfficersPageProps = {
   onAddOfficer: (officer: Officer) => void
@@ -56,6 +57,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
   const [isSaving, setIsSaving] = useState(false)
   const [photoDraftUrl, setPhotoDraftUrl] = useState<string | null>(null)
   const [croppedPhoto, setCroppedPhoto] = useState<Blob | null>(null)
+  const [createdCredentials, setCreatedCredentials] = useState<{ name: string; password: string; username: string } | null>(null)
   const [selectedDusun, setSelectedDusun] = useState('')
   const [selectedRw, setSelectedRw] = useState('')
   const [selectedRtId, setSelectedRtId] = useState('')
@@ -214,6 +216,9 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
         : await createAdminOfficer(nextOfficer, croppedPhoto)
 
       onAddOfficer(savedOfficer)
+      if (savedOfficer.temporaryPassword) {
+        setCreatedCredentials({ name: savedOfficer.name, password: savedOfficer.temporaryPassword, username: savedOfficer.username })
+      }
       setEditingOfficerId(null)
       setIsModalOpen(false)
       setForm(defaultOfficerForm)
@@ -288,7 +293,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
                   <span><strong>{officer.name}</strong><small>ID: {officer.id}</small></span>
                 </div>
               </td>
-              <td>{officer.username}<small>Contraseña: celular</small></td>
+              <td>{officer.username}</td>
               <td>{officer.dusun || '-'}</td>
               <td>{officer.rw || '-'} / {officer.rt || '-'}</td>
               <td>{officer.kampung || '-'}</td>
@@ -308,7 +313,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
             <div className="modal-head">
               <div>
                 <h2>{editingOfficerId ? 'Editar zonas del lector' : 'Agregar lector'}</h2>
-                <p>El número de celular es la contraseña del lector. Si cambia el número, cambia la contraseña.</p>
+                <p>Al crear el lector se genera una contraseña temporal que se muestra una sola vez; el lector la cambia al ingresar. El celular ya no es la contraseña.</p>
               </div>
               <button className="icon-btn" onClick={() => { setIsModalOpen(false); setEditingOfficerId(null); setForm(defaultOfficerForm) }} type="button">
                 <Icon name="close" />
@@ -403,6 +408,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
           title="Recortar foto"
         />
       )}
+      {createdCredentials && <TemporaryPasswordModal name={createdCredentials.name} onClose={() => setCreatedCredentials(null)} password={createdCredentials.password} username={createdCredentials.username} />}
     </>
   )
 }

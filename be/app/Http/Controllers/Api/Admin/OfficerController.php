@@ -11,6 +11,8 @@ use App\Models\MeterReading;
 use App\Models\OfficerDeposit;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\AuditLogger;
+use App\Support\PasswordPolicy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -41,12 +43,17 @@ class OfficerController extends Controller
         $validated = $request->validated();
         $photoPath = $request->file('photo')?->store('officer-photos', 'public');
 
+        // A random temporary password, shown to the admin only once. The
+        // reader must change it on first login (no more "password = phone").
+        $temporaryPassword = PasswordPolicy::temporary();
+
         $officer = User::create([
             'avatar' => $this->makeAvatar($validated['name']),
             'email' => $validated['username'].'@pamsimas.local',
             'gender' => $validated['gender'] ?? null,
             'name' => $validated['name'],
-            'password' => Hash::make($validated['phone']),
+            'must_change_password' => true,
+            'password' => Hash::make($temporaryPassword),
             'phone' => $validated['phone'],
             'photo_path' => $photoPath,
             'role' => 'petugas',
@@ -56,7 +63,11 @@ class OfficerController extends Controller
 
         $officer->assignedRegions()->sync($validated['region_ids']);
 
-        return response()->json($this->formatOfficer($officer->fresh(['assignedRegions.parent.parent'])), 201);
+        return response()->json([
+            ...$this->formatOfficer($officer->fresh(['assignedRegions.parent.parent'])),
+            // Shown only in this response: it is never stored in plain text.
+            'temporary_password' => $temporaryPassword,
+        ], 201);
     }
 
     public function show(User $officer): JsonResponse
@@ -135,12 +146,10 @@ class OfficerController extends Controller
 
         $validated = $request->validated();
         $photoPath = $request->file('photo')?->store('officer-photos', 'public');
-        $phoneChanged = array_key_exists('phone', $validated) && $validated['phone'] !== $officer->phone;
 
         $officer->update([
             ...collect($validated)->except(['photo', 'region_ids'])->all(),
             'email' => isset($validated['username']) ? $validated['username'].'@pamsimas.local' : $officer->email,
-            'password' => $phoneChanged ? Hash::make($validated['phone']) : $officer->password,
             'photo_path' => $photoPath ?? $officer->photo_path,
         ]);
 
@@ -149,6 +158,22 @@ class OfficerController extends Controller
         }
 
         return response()->json($this->formatOfficer($officer->fresh(['assignedRegions.parent.parent'])));
+    }
+
+    /** New temporary password (shown once); all the reader's sessions are closed. */
+    public function resetPassword(User $officer, AuditLogger $auditLogger): JsonResponse
+    {
+        abort_unless($officer->role === 'petugas', 404);
+
+        $temporaryPassword = PasswordPolicy::temporary();
+        $officer->forceFill(['must_change_password' => true, 'password' => Hash::make($temporaryPassword)])->save();
+        $officer->tokens()->delete();
+        $auditLogger->write(request()->user(), 'officer.password_reset', "Contraseña restablecida para {$officer->username}.");
+
+        return response()->json([
+            'message' => 'Contraseña temporal generada. Entréguela al lector; deberá cambiarla al ingresar.',
+            'temporary_password' => $temporaryPassword,
+        ]);
     }
 
     public function destroy(User $officer): JsonResponse

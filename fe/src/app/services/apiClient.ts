@@ -1,5 +1,5 @@
 import { appEnvironment } from '../config/environment'
-import { getSession, logout } from './authService'
+import { getSession, logout, markPasswordChangeRequired } from './authService'
 
 type ApiRequestOptions = RequestInit & {
   authenticated?: boolean
@@ -45,6 +45,12 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     throw new Error('No se pudo conectar con el servidor. Verifique que el backend (Laravel) esté encendido.')
   }
 
+  if (response.status === 423) {
+    // Temporary/default password: the app shows the change-password screen.
+    markPasswordChangeRequired()
+    throw new Error('Debe cambiar su contraseña antes de continuar.')
+  }
+
   if (response.status === 401 || response.status === 403) {
     // 401: the backend rejected the token itself — expired, revoked, or
     // (via EnsureTokenNotIdle) idle for 60+ minutes. 403: a stale/cross-tab
@@ -86,6 +92,12 @@ export async function apiRequestBlob(path: string): Promise<Blob> {
     })
   } catch {
     throw new Error('No se pudo conectar con el servidor. Verifique que el backend (Laravel) esté encendido.')
+  }
+
+  if (response.status === 423) {
+    // Temporary/default password: the app shows the change-password screen.
+    markPasswordChangeRequired()
+    throw new Error('Debe cambiar su contraseña antes de continuar.')
   }
 
   if (response.status === 401 || response.status === 403) {

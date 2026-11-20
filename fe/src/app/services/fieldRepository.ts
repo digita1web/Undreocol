@@ -215,7 +215,7 @@ export const realFieldRepository: FieldRepository = {
     return {
       area: response.data.area,
       avatar: response.data.avatar ?? response.data.name.slice(0, 2).toUpperCase(),
-      gender: response.data.gender === 'perempuan' ? 'Perempuan' : 'Laki-laki',
+      gender: response.data.gender === 'perempuan' ? 'Perempuan' : response.data.gender === 'laki-laki' ? 'Laki-laki' : '',
       name: response.data.name,
       phone: response.data.phone ?? '-',
       photo: response.data.photo_url ?? undefined,

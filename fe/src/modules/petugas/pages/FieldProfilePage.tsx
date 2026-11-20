@@ -1,13 +1,17 @@
+import { useState } from 'react'
 import { Badge } from '../../../components/Badge'
 import { PageHeader } from '../../../components/PageHeader'
 import type { FieldProfile } from '../data/petugasData'
 import { statusLabel } from '../../../utils/locale'
+import { ChangePasswordForm } from '../../../components/ChangePasswordForm'
 
 type FieldProfilePageProps = {
   profile: FieldProfile
 }
 
 export function FieldProfilePage({ profile }: FieldProfilePageProps) {
+  const [passwordChanged, setPasswordChanged] = useState(false)
+
   return (
     <>
       <PageHeader subtitle="La cuenta la crea y administra el administrador del acueducto." title="Mi perfil" />
@@ -31,7 +35,7 @@ export function FieldProfilePage({ profile }: FieldProfilePageProps) {
           <div className="panel-title">
             <div>
               <h3>Datos de la cuenta</h3>
-              <p>Si necesita cambiar nombre, celular, zona o contraseña, pídaselo a la administración.</p>
+              <p>Si necesita cambiar nombre, celular o zona, pídaselo a la administración.</p>
             </div>
           </div>
           <dl className="profile-readonly-list">
@@ -41,7 +45,16 @@ export function FieldProfilePage({ profile }: FieldProfilePageProps) {
             <div><dt>Zona asignada</dt><dd>{profile.area}</dd></div>
             <div><dt>Género</dt><dd>{statusLabel(profile.gender)}</dd></div>
           </dl>
-          <p className="inline-note">Nota: el número de celular es su contraseña. Solo la administración puede cambiarlo desde el menú Lectores.</p>
+        </section>
+        <section className="panel account-panel">
+          <div className="panel-title">
+            <div>
+              <h3>Cambiar contraseña</h3>
+              <p>Si la olvida, la administración puede generarle una temporal.</p>
+            </div>
+          </div>
+          {passwordChanged && <p className="inline-note">Contraseña actualizada.</p>}
+          <ChangePasswordForm onChanged={() => setPasswordChanged(true)} />
         </section>
       </div>
     </>

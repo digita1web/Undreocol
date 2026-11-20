@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\OtpCodeMail;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use App\Support\PasswordPolicy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -58,7 +59,7 @@ class OtpController extends Controller
         $validated = $request->validate([
             'code' => ['required', 'digits:6'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string'],
         ]);
 
         $attemptKey = 'otp-attempt:'.Str::lower($validated['email']);
@@ -88,7 +89,9 @@ class OtpController extends Controller
             return response()->json(['message' => 'No se encontró la cuenta.'], 422);
         }
 
-        $user->update(['password' => Hash::make($validated['password'])]);
+        validator(['password' => $validated['password'], 'password_confirmation' => $request->input('password_confirmation')], ['password' => PasswordPolicy::rules($user)])->validate();
+        $user->forceFill(['must_change_password' => false, 'password' => Hash::make($validated['password'])])->save();
+        $user->tokens()->delete();
         DB::table('password_reset_tokens')->where('email', $validated['email'])->delete();
         RateLimiter::clear($attemptKey);
 

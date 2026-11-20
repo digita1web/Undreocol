@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use App\Support\PasswordPolicy;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
@@ -29,8 +31,9 @@ class AuthController extends Controller
         $auditLogger->write($user, 'auth.login', 'Inicio de sesión exitoso.');
 
         return response()->json([
+            'must_change_password' => (bool) $user->must_change_password,
             'token' => $token,
-            'user' => $user->only(['id', 'name', 'username', 'email', 'phone', 'role', 'status']),
+            'user' => $user->only(['id', 'name', 'username', 'email', 'phone', 'role', 'status', 'must_change_password']),
         ]);
     }
 
@@ -45,7 +48,35 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return response()->json([
-            'data' => $request->user()?->only(['id', 'name', 'username', 'email', 'phone', 'role', 'status']),
+            'data' => $request->user()?->only(['id', 'name', 'username', 'email', 'phone', 'role', 'status', 'must_change_password']),
         ]);
+    }
+
+    /**
+     * Any logged-in user changes their own password. Required after a
+     * temporary password (first login or admin reset). Other sessions of the
+     * same user are closed.
+     */
+    public function changePassword(Request $request, AuditLogger $auditLogger): JsonResponse
+    {
+        $user = $request->user();
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => PasswordPolicy::rules($user),
+        ]);
+
+        if (! Hash::check($validated['current_password'], $user->password)) {
+            throw ValidationException::withMessages(['current_password' => ['La contraseña actual no es correcta.']]);
+        }
+        if (Hash::check($validated['password'], $user->password)) {
+            throw ValidationException::withMessages(['password' => ['La nueva contraseña debe ser diferente de la actual.']]);
+        }
+
+        $user->forceFill(['must_change_password' => false, 'password' => Hash::make($validated['password'])])->save();
+        $currentTokenId = $user->currentAccessToken()?->id;
+        $user->tokens()->when($currentTokenId, fn ($query) => $query->whereKeyNot($currentTokenId))->delete();
+        $auditLogger->write($user, 'auth.password_changed', 'Contraseña cambiada.');
+
+        return response()->json(['message' => 'Contraseña actualizada.']);
     }
 }

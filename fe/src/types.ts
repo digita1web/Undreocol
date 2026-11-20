@@ -68,6 +68,8 @@ export type Customer = {
 
 export type Officer = {
   id: string
+  /** Only right after creation: shown once to the admin, never stored. */
+  temporaryPassword?: string
   backendId?: number
   name: string
   username: string

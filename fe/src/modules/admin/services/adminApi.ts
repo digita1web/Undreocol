@@ -4,7 +4,7 @@ import { appEnvironment } from '../../../app/config/environment'
 import { mockPublicRepository } from '../../../app/services/publicRepository'
 import { mockOfficerRepository } from '../../../app/services/adminMockRepository'
 import { getCashBalance, listDeposits, listExpenses } from '../../../app/services/financeMockRepository'
-import { getSession, logout } from '../../../app/services/authService'
+import { getSession, logout, markPasswordChangeRequired } from '../../../app/services/authService'
 import type { CustomerPageInput, CustomerPageResult } from '../../../app/services/customerRepository'
 import {
   defaultPublicServiceCards,
@@ -533,12 +533,24 @@ export async function getAdminOfficers(signal?: AbortSignal): Promise<Officer[]>
 
 export async function createAdminOfficer(input: Officer, photo?: Blob | null): Promise<Officer> {
   if (appEnvironment.useMockApi) return mockOfficerRepository.save(input)
-  const payload = await apiRequest<LaravelOfficer>('/admin/officers', {
+  const payload = await apiRequest<LaravelOfficer & { temporary_password?: string }>('/admin/officers', {
     body: toOfficerFormData(input, photo),
     method: 'POST',
   }, false)
 
-  return mapLaravelOfficer(payload)
+  return { ...mapLaravelOfficer(payload), temporaryPassword: payload.temporary_password }
+}
+
+/** New temporary password for a reader (shown once); closes their sessions. */
+export async function resetAdminOfficerPassword(officer: Officer): Promise<string> {
+  if (appEnvironment.useMockApi) throw new Error('No disponible en modo de prueba.')
+  const backendId = officer.backendId ?? Number(officer.id.replace(/\D/g, ''))
+  const response = await apiRequest<{ temporary_password: string }>(`/admin/officers/${backendId}/reset-password`, {
+    headers: { 'Idempotency-Key': `reset-password-${backendId}-${Date.now()}` },
+    method: 'POST',
+  })
+
+  return response.temporary_password
 }
 
 export async function updateAdminOfficer(input: Officer, photo?: Blob | null): Promise<Officer> {
@@ -922,6 +934,12 @@ export async function apiRequest<T = unknown>(path: string, init: RequestInit = 
   if (response.status === 401) {
     window.localStorage.removeItem(TOKEN_KEY)
     response = await requestWithToken(path, await getAdminToken(), init, isJson)
+  }
+
+  if (response.status === 423) {
+    // Temporary/default password: the app shows the change-password screen.
+    markPasswordChangeRequired()
+    throw new Error('Debe cambiar su contraseña antes de continuar.')
   }
 
   if (response.status === 403) {

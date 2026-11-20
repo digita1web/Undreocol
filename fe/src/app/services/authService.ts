@@ -3,7 +3,11 @@ import { fallbackData } from '../../modules/admin/data/mockData'
 import type { Officer } from '../../types'
 
 export type AppRole = 'admin' | 'petugas'
-export type AuthSession = { token: string; role: AppRole; user?: { name?: string; email?: string } }
+/** mustChangePassword: temporary/default password that must be replaced before using the app. */
+export type AuthSession = { mustChangePassword?: boolean; token: string; role: AppRole; user?: { name?: string; email?: string } }
+
+/** Fired when the API answers 423 PASSWORD_CHANGE_REQUIRED. */
+export const PASSWORD_CHANGE_EVENT = 'undrecol:password-change-required'
 
 const SESSION_KEY = 'pamsimas.auth.session.v1'
 const SESSION_TTL_MS = 60 * 60 * 1000
@@ -33,9 +37,9 @@ export async function login(email: string, password: string): Promise<AuthSessio
 
   const response = await fetch(`${appEnvironment.apiBaseUrl}/auth/login`, { body: JSON.stringify({ login: email, password }), headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, method: 'POST' })
   if (!response.ok) throw new Error('Usuario/correo o contraseña incorrectos.')
-  const payload = await response.json() as { token: string; user?: { role?: string; name?: string; email?: string } }
+  const payload = await response.json() as { must_change_password?: boolean; token: string; user?: { role?: string; name?: string; email?: string } }
   const role: AppRole = payload.user?.role === 'petugas' ? 'petugas' : 'admin'
-  const session: StoredSession = { role, token: payload.token, user: payload.user, lastActivityAt: Date.now() }
+  const session: StoredSession = { mustChangePassword: Boolean(payload.must_change_password), role, token: payload.token, user: payload.user, lastActivityAt: Date.now() }
   window.localStorage.setItem(SESSION_KEY, JSON.stringify(session))
   window.localStorage.setItem('pamsimas.admin.token', payload.token)
   return session
@@ -137,11 +141,41 @@ export async function validateSession(): Promise<AuthSession> {
   })
   if (response.status === 401 || response.status === 403) throw new SessionInvalidError('La sesión terminó.')
   if (!response.ok) throw new Error(`Error del servidor (${response.status}).`)
-  const payload = await response.json() as { data: { email?: string; name?: string; role: AppRole; status?: string } }
+  const payload = await response.json() as { data: { email?: string; must_change_password?: boolean; name?: string; role: AppRole; status?: string } }
   if (payload.data.status !== 'aktif') throw new SessionInvalidError('La cuenta está inactiva.')
-  const validatedSession = { ...session, role: payload.data.role, user: payload.data, lastActivityAt: Date.now() }
+  const validatedSession = { ...session, mustChangePassword: Boolean(payload.data.must_change_password), role: payload.data.role, user: payload.data, lastActivityAt: Date.now() }
   window.localStorage.setItem(SESSION_KEY, JSON.stringify(validatedSession))
   return validatedSession
+}
+
+/** Marks the session as requiring a password change and notifies the app. */
+export function markPasswordChangeRequired() {
+  const session = getSession()
+  if (session && !session.mustChangePassword) {
+    window.localStorage.setItem(SESSION_KEY, JSON.stringify({ ...session, mustChangePassword: true }))
+  }
+  window.dispatchEvent(new CustomEvent(PASSWORD_CHANGE_EVENT))
+}
+
+/** The logged-in user replaces their own password (temporary or not). */
+export async function changePassword(currentPassword: string, password: string, passwordConfirmation: string): Promise<void> {
+  const session = getSession()
+  if (!session) throw new SessionInvalidError('No hay una sesión activa.')
+
+  if (!appEnvironment.useMockApi) {
+    const response = await fetch(`${appEnvironment.apiBaseUrl}/auth/change-password`, {
+      body: JSON.stringify({ current_password: currentPassword, password, password_confirmation: passwordConfirmation }),
+      headers: { Accept: 'application/json', Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' },
+      method: 'POST',
+    })
+    if (response.status === 401) throw new SessionInvalidError('La sesión terminó.')
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({})) as { errors?: Record<string, string[]>; message?: string }
+      throw new Error(Object.values(payload.errors ?? {}).flat()[0] ?? payload.message ?? 'No se pudo cambiar la contraseña.')
+    }
+  }
+
+  window.localStorage.setItem(SESSION_KEY, JSON.stringify({ ...session, mustChangePassword: false, lastActivityAt: Date.now() }))
 }
 
 export function logout() {
