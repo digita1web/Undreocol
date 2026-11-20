@@ -85,6 +85,8 @@ class MeterReadingService
                     'client_uuid' => $clientUuid,
                     'current_meter' => (int) $data['current_meter'],
                     'customer_id' => $customer->id,
+                    'ocr_confidence' => isset($data['ocr_confidence']) ? (int) $data['ocr_confidence'] : null,
+                    'ocr_value' => isset($data['ocr_value']) ? (int) $data['ocr_value'] : null,
                     'officer_id' => $officer->id,
                     'period_month' => (int) $data['period_month'],
                     'period_year' => (int) $data['period_year'],

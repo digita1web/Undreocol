@@ -6,11 +6,13 @@ use App\Exceptions\ReadingConflict;
 use App\Exceptions\ReadingRejected;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Petugas\StoreMeterReadingRequest;
+use App\Models\MeterReading;
 use App\Models\MeterReadingConflict;
 use App\Services\MeterReadingService;
 use App\Support\FieldCustomerPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class MeterReadingController extends Controller
@@ -59,6 +61,8 @@ class MeterReadingController extends Controller
             'readings.*.current_meter' => ['required', 'integer', 'min:0', 'max:99999999'],
             'readings.*.previous_meter' => ['nullable', 'integer', 'min:0', 'max:99999999'],
             'readings.*.recorded_at' => ['nullable', 'date'],
+            'readings.*.ocr_value' => ['nullable', 'integer', 'min:0', 'max:99999999'],
+            'readings.*.ocr_confidence' => ['nullable', 'integer', 'between:0,100'],
         ]);
         $officer = $request->user();
         $results = [];
@@ -77,6 +81,8 @@ class MeterReadingController extends Controller
                     'current_meter' => $item['current_meter'],
                     'customer_id' => $item['customer_id'],
                     'existing_reading_id' => $conflict->existing->id,
+                    'ocr_confidence' => $item['ocr_confidence'] ?? null,
+                    'ocr_value' => $item['ocr_value'] ?? null,
                     'officer_id' => $officer->id,
                     'period_month' => $item['period_month'],
                     'period_year' => $item['period_year'],
@@ -100,5 +106,34 @@ class MeterReadingController extends Controller
         }
 
         return response()->json(['results' => $results]);
+    }
+
+    /**
+     * Photo of a reading, uploaded after the reading reached the server (same
+     * client_uuid). 404 = the reading is not on the server yet: the phone keeps
+     * the photo and retries. A photo already stored is never replaced
+     * (evidence), so re-uploading is harmless.
+     */
+    public function photo(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'client_uuid' => ['required', 'uuid'],
+            'photo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:3072', 'dimensions:min_width=320,min_height=240,max_width=4000,max_height=4000'],
+        ]);
+        $officerId = $request->user()->id;
+        $target = MeterReading::query()->where('client_uuid', $validated['client_uuid'])->where('officer_id', $officerId)->first()
+            ?? MeterReadingConflict::query()->where('client_uuid', $validated['client_uuid'])->where('officer_id', $officerId)->first();
+
+        abort_unless($target, 404, 'La lectura de esta foto todavía no está en el servidor.');
+
+        if ($target->photo_path && Storage::disk('local')->exists($target->photo_path)) {
+            return response()->json(['status' => 'already']);
+        }
+
+        $extension = $request->file('photo')->getMimeType() === 'image/png' ? 'png' : ($request->file('photo')->getMimeType() === 'image/webp' ? 'webp' : 'jpg');
+        $path = $request->file('photo')->storeAs('meter-photos/'.now()->format('Y/m'), $validated['client_uuid'].'.'.$extension, 'local');
+        $target->forceFill(['photo_path' => $path, 'photo_uploaded_at' => now()])->save();
+
+        return response()->json(['status' => 'stored'], 201);
     }
 }

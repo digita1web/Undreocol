@@ -10,6 +10,10 @@ class MeterReading extends Model
 {
     protected $fillable = [
         'client_uuid',
+        'ocr_confidence',
+        'ocr_value',
+        'photo_path',
+        'photo_uploaded_at',
         'current_meter',
         'customer_id',
         'officer_id',
@@ -21,7 +25,7 @@ class MeterReading extends Model
         'usage',
     ];
 
-    protected $casts = ['recorded_at' => 'date', 'synced_at' => 'datetime'];
+    protected $casts = ['photo_uploaded_at' => 'datetime', 'recorded_at' => 'date', 'synced_at' => 'datetime'];
 
     public function customer(): BelongsTo
     {

@@ -107,6 +107,14 @@ class ReceiptController extends Controller
         ]);
     }
 
+    /** Private photo evidence of a reading (admin only). */
+    public function meterReadingPhoto(MeterReading $meterReading): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        abort_unless($meterReading->photo_path && Storage::disk('local')->exists($meterReading->photo_path), 404, 'Esta lectura no tiene foto.');
+
+        return Storage::disk('local')->response($meterReading->photo_path);
+    }
+
     public function updateMeterReading(Request $request, MeterReading $meterReading, MeterReadingService $readings): JsonResponse
     {
         $validated = $request->validate([

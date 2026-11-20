@@ -9,6 +9,7 @@ use App\Services\AuditLogger;
 use App\Services\MeterReadingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Readings that arrived from a phone for a customer/period that already had
@@ -58,6 +59,13 @@ class MeterReadingConflictController extends Controller
         return response()->json(['data' => $this->present($conflict->fresh()), 'message' => 'Se conservó la lectura registrada.']);
     }
 
+    public function photo(MeterReadingConflict $conflict): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        abort_unless($conflict->photo_path && Storage::disk('local')->exists($conflict->photo_path), 404, 'Esta lectura no tiene foto.');
+
+        return Storage::disk('local')->response($conflict->photo_path);
+    }
+
     private function assertOpen(MeterReadingConflict $conflict): void
     {
         if ($conflict->status !== 'open') {
@@ -80,6 +88,10 @@ class MeterReadingConflictController extends Controller
                 'recorded_at' => $existing->recorded_at?->toDateString(),
             ] : null,
             'id' => $conflict->id,
+            'existing_has_photo' => (bool) $existing?->photo_path,
+            'existing_reading_id' => $existing?->id,
+            'has_photo' => (bool) $conflict->photo_path,
+            'ocr_value' => $conflict->ocr_value,
             'officer_name' => $conflict->officer?->name,
             'period' => sprintf('%04d-%02d', $conflict->period_year, $conflict->period_month),
             'phone' => [
