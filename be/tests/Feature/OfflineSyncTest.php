@@ -90,6 +90,22 @@ class OfflineSyncTest extends TestCase
         $this->assertSame(12, (int) $reading->usage);
     }
 
+    public function test_evening_reading_sent_in_utc_keeps_the_colombian_date(): void
+    {
+        config(['app.timezone' => 'America/Bogota']);
+        date_default_timezone_set('America/Bogota');
+        [$customer, $other] = $this->unreadCustomers(2)->all();
+
+        // 21:30 in Bogotá on 5 September = 02:30 UTC on 6 September.
+        $this->sync([$this->item($customer, 115, ['recorded_at' => '2026-09-06T02:30:00.000Z'])])->assertOk();
+        $this->assertSame('2026-09-05', MeterReading::query()->where('customer_id', $customer->id)->firstOrFail()->recorded_at->toDateString());
+
+        $this->sync([$this->item($other, 120)]);
+        $conflict = $this->item($other, 125, ['recorded_at' => '2026-09-06T02:30:00.000Z']);
+        $this->sync([$conflict])->assertJsonPath('results.0.status', 'conflict');
+        $this->assertSame('2026-09-05 21:30', MeterReadingConflict::query()->where('client_uuid', $conflict['client_uuid'])->firstOrFail()->recorded_at->format('Y-m-d H:i'));
+    }
+
     public function test_reading_for_a_period_that_already_has_one_is_a_conflict_and_is_not_overwritten(): void
     {
         $customer = $this->unreadCustomers(1)->first();

@@ -7,6 +7,11 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **Lectura sin conexión:** el lector descarga su ruta con señal y registra lecturas sin cobertura. Se guardan en el celular (IndexedDB, almacenamiento persistente) y se sincronizan solas al volver la conexión, por ejemplo con el Wi‑Fi de la oficina.
+- **Sincronización sin duplicados:** cada lectura lleva un UUID generado en el celular y reenviar nunca duplica. Una lectura inválida no bloquea las demás, y nada se borra del celular sin confirmación del servidor.
+- **Conflictos:** si ya existía una lectura del suscriptor ese mes, no se sobrescribe; el administrador decide en *Facturación → Conflictos de lecturas*.
+- Pantalla *Sincronización* del lector (pendientes, rechazadas con opción de corregir y reenviar, en revisión) e indicador en la barra superior ("Sin conexión · N por enviar", "Al día").
+- `OfflineSyncTest` (8 tests) y `scripts/e2e_sin_conexion.mjs` (prueba real con la red cortada).
 - **Sin contraseñas por defecto:** el administrador inicial recibe una contraseña aleatoria (o la de `INITIAL_ADMIN_PASSWORD` si es fuerte) y debe cambiarla al primer ingreso; los lectores reciben una contraseña temporal que se muestra una sola vez. Pantalla de cambio obligatorio, "Restablecer contraseña" en la ficha del lector y "Cambiar contraseña" en el perfil del lector.
 - `PasswordSecurityTest` (7 tests) y prueba de punta a punta que incluye el cambio obligatorio.
 - **Pagos en la oficina** (*Facturación → Registrar pagos*): buscar suscriptor, registrar pago por Nequi, Daviplata o transferencia (efectivo opcional) con número de comprobante único por medio, fecha de recibido, nota y soporte privado. Incluye totales del mes por medio y anulación con motivo.
@@ -23,9 +28,11 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 - Migración que pasa la moneda de las cajas a COP; es reversible. `bbedf1b`
 - Herramientas de verificación: `scripts/check_i18n.py` y `scripts/smoke_ui.mjs`; CI con PHP 8.4, tests, lint y chequeo de idioma. `0f5d9b1`
 - Documentos `HARNESS.md` y `CHANGELOG.md`.
-- 35 tests nuevos de backend (de 32 a 67).
+- 43 tests nuevos de backend (de 32 a 75).
 
 ### Cambiado
+- Sesión del lector: 12 horas sin actividad (antes 60 minutos, que no alcanzaban para una jornada sin señal).
+- Al guardar una lectura con consumo 0 (igual a la anterior), ahora se permite.
 - **El celular ya no es la contraseña del lector**; cambiarlo no afecta el acceso. Política mínima: 8+ caracteres con letras y números, distinta del usuario y del celular.
 - Volver a ejecutar el seeder ya no restablece la contraseña del administrador.
 - Dependencias actualizadas sin cambio de versión mayor: Laravel 12.73, Symfony 7.4.23, CommonMark 2.10.7 (`composer audit` = 0) y `dompurify` 3.4.18 (`npm audit --omit=dev` = 0).
@@ -44,6 +51,10 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 - README nuevo en español; el original pasa a `docs/legacy/`. `a32c4f0`
 
 ### Corregido
+- La hora de las lecturas enviadas desde el celular se guardaba en UTC: las tomadas después de las 7 p. m. quedaban con la fecha del día siguiente.
+- Se podía corregir la lectura de una factura ya pagada, y el pago quedaba descuadrado frente al nuevo total.
+- Dos envíos simultáneos de la misma lectura producían un error 500 en lugar de un conflicto.
+- Mientras cargaba, la app del lector mostraba el perfil de demostración ("Budi Santoso").
 - Una **cuenta desactivada no cerraba sesión** (se comparaba el texto del error), y un error 5xx sí la cerraba. Ahora usa un tipo de error (`SessionInvalidError`). `0dea09e`
 - Los ajustes del seeder de instalación se guardaban **doblemente codificados** y el sistema ignoraba sus valores sin avisar. `bbedf1b`
 - WhatsApp convertía números `0…` al indicativo de Indonesia (`62`) en tres lugares. `16a303c`

@@ -22,8 +22,8 @@ Estado vivo de Undrecol. **Se actualiza al cerrar cada sesión de trabajo**, en 
 | 1 | Marca Undrecol, recibo editable, logo, interfaz 100 % en español | ✅ Hecho |
 | 2a | Pagos en oficina (Nequi, Daviplata, transferencia; efectivo opcional) y lector solo de lecturas | ✅ Hecho |
 | 2b | Seguridad: sin contraseñas por defecto, contraseña propia del lector, cambio obligatorio al primer ingreso, dependencias sin avisos | ✅ Hecho |
-| 3 | App del lector **sin conexión**: descarga de ruta, cola en el celular, sincronización idempotente (sin duplicados) y revisión de conflictos | ⏭️ **Siguiente** |
-| 4 | Foto obligatoria + OCR offline (Tesseract.js) ajustado al medidor **Rain Meter LXSG‑13D1** (solo rodillos negros = m³; rodillo a medio girar → el menor); el lector confirma | ⏳ Pendiente |
+| 3 | App del lector **sin conexión**: descarga de ruta, cola en el celular, sincronización idempotente (sin duplicados) y revisión de conflictos | ✅ Hecho (probado con la red cortada en navegador real) |
+| 4 | Foto obligatoria + OCR offline (Tesseract.js) ajustado al medidor **Rain Meter LXSG‑13D1** (solo rodillos negros = m³; rodillo a medio girar → el menor); el lector confirma | ⏭️ **Siguiente** |
 | 5 | Instalación en el **PC Windows** de la oficina: guía + script, arranque automático, sincronización por **Wi‑Fi de la oficina**; copias automáticas **cifradas** a USB y a **Cloudflare R2** (gratis) + prueba de restauración | ⏳ Pendiente |
 | 6 | *(Opcional, ~USD 10/año por dominio)* Cloudflare Tunnel para sincronizar desde cualquier lugar y publicar el sitio | ⏳ Cuando haya presupuesto |
 | 7 | Medidores digitales; eventualmente todo en Cloudflare (Workers + D1, que es SQLite) | ⏳ Futuro |
@@ -114,7 +114,7 @@ Se necesitan para el punto 3 y para el despliegue:
 ```bash
 cd ~/proyectos/acueducto && git checkout acueducto-colombia && git pull && git status
 export PATH=~/.local/bin:$PATH
-cd be && php artisan test                 # debe dar 67 pasando
+cd be && php artisan test                 # debe dar 75 pasando
 cd ../fe && npm run build && npm run lint
 cd .. && python3 scripts/check_i18n.py    # debe dar 0
 ```
@@ -128,9 +128,10 @@ Luego:
 
 ## 8. Próximo paso concreto
 
-**Punto 3: app del lector sin conexión** (base para la foto y el OCR del punto 4):
-1. **Descarga de ruta** con señal: suscriptores del lector, última lectura, tarifa y periodo (guardados en IndexedDB, almacenamiento persistente).
-2. **Cola local** de lecturas, cada una con un identificador único (UUID) generado en el celular; la lectura se guarda en el celular aunque no haya señal.
-3. **Sincronización idempotente** al recuperar conexión (Wi-Fi de la oficina): reintentos seguros sin duplicados (el servidor reconoce el UUID); nada se borra del celular hasta la confirmación.
-4. **Conflictos** (otra lectura del mismo suscriptor y mes, o corrección del administrador): no se sobrescribe; queda "por revisar" en el celular y en la administración.
-5. Indicador visible de "pendientes de sincronizar" y prueba de punta a punta simulando el modo avión.
+**Punto 4: foto del medidor y OCR, sin conexión.** Se construye sobre la cola del punto 3:
+1. **Foto obligatoria** al guardar la lectura. Se comprime en el celular (~100–150 KB) y se guarda en IndexedDB junto a la lectura, con el mismo UUID.
+2. **Subida de fotos** al sincronizar, en un paso separado y reanudable, después de confirmar la lectura. Se guardan en el disco **privado** del servidor y solo las ve el administrador (como evidencia, también en los conflictos).
+3. **OCR en el celular, sin red** (Tesseract.js con sus datos guardados por el service worker): recuadro guía para encuadrar los **rodillos negros** del Rain Meter LXSG‑13D1, lectura solo de dígitos, regla del rodillo a medio girar (el menor). **El lector siempre confirma o corrige.**
+4. Medir el tiempo y la precisión del OCR en un celular de gama baja. Si no es útil, la foto queda como evidencia y la lectura sigue siendo manual.
+
+Limitaciones conocidas del punto 3 (documentadas en HARNESS R9): iniciar sesión necesita conexión; la sincronización corre con la app abierta.

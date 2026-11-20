@@ -41,7 +41,7 @@ Las cuatro deben pasar. El CI ([.github/workflows/ci.yml](.github/workflows/ci.y
 
 | # | Comando | Qué garantiza |
 |---|---|---|
-| 1 | `cd be && php artisan test` | Backend: 67 tests (SQLite en memoria) |
+| 1 | `cd be && php artisan test` | Backend: 75 tests (SQLite en memoria) |
 | 2 | `cd fe && npm run build && npm run lint` | Tipos TypeScript + bundle; el lint no debe sumar avisos nuevos |
 | 3 | `python3 scripts/check_i18n.py` | Ningún texto visible en indonesio (sale con 1 si encuentra) |
 | 4 | Prueba de humo en navegador (sección 3) | La app real carga, inicia sesión y no muestra errores ni indonesio |
@@ -82,6 +82,15 @@ Para el módulo del lector hay que crear antes una zona, un lector y un suscript
 ```bash
 ADMIN_PASS=Prueba-2026 node scripts/e2e_pago_oficina.mjs /tmp/capturas   # sale con 1 si algo falla
 ```
+
+**Prueba sin conexión** ([scripts/e2e_sin_conexion.mjs](scripts/e2e_sin_conexion.mjs)). Necesita la versión **compilada**, porque el service worker no existe en modo desarrollo. En lugar del paso 3:
+
+```bash
+cd fe && npm run build && npx vite preview --host 127.0.0.1 --port 4173   # el proxy /api sigue apuntando a :8000
+ADMIN_PASS=Prueba-2026 node scripts/e2e_sin_conexion.mjs /tmp/capturas
+```
+
+El escenario: el lector entra con señal, se corta la red (DevTools), se recarga la app y registra 3 lecturas. Otro dispositivo lee al tercer suscriptor y luego vuelve la red. Se verifica que las lecturas queden creadas una sola vez, que haya 1 conflicto sin sobrescribir, que el administrador lo vea y que no haya errores de consola.
 
 El script **sale con código 1 si el login falla**. Por cada página devuelve la ruta final, las líneas sospechosas y los errores de consola.
 
@@ -129,7 +138,18 @@ Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el forma
 - Política ([be/app/Support/PasswordPolicy.php](be/app/Support/PasswordPolicy.php)): 8+ caracteres con letras y números, distinta del usuario, del celular y de contraseñas conocidas. Cambiar la contraseña cierra las demás sesiones.
 - Dependencias: `composer audit` debe dar 0. `npm audit --omit=dev` (lo que llega al navegador) debe dar 0. **Nunca** usar `npm audit fix --omit=dev`: borra las herramientas de compilación de `node_modules` (trampa T9).
 
-### R9. Licencia
+### R9. Lectura sin conexión
+- **Toda lectura se guarda primero en el celular** (IndexedDB, [fe/src/app/offline/](fe/src/app/offline/)) y después se envía. Si no hay señal, queda en la cola.
+- Cada lectura lleva un **UUID generado en el celular** (`meter_readings.client_uuid`, único). Reenviar es siempre seguro: el servidor responde `duplicate` y no crea nada.
+- Un elemento sale de la cola **solo** con respuesta `created`/`duplicate`. Si falla la red, la sesión vence o la contraseña debe cambiarse, todo queda en la cola. Cerrar sesión **no** borra la cola.
+- **Conflicto** (ya hay lectura del suscriptor ese mes): nunca se sobrescribe. Se guarda en `meter_reading_conflicts` y el administrador decide en *Facturación → Conflictos de lecturas*.
+- Toda la lógica de registro está en [MeterReadingService](be/app/Services/MeterReadingService.php), compartida por el registro con señal y la sincronización (`POST /api/petugas/meter-readings/sync`).
+- La hora de la lectura se convierte siempre a `America/Bogota`: el celular envía UTC (trampa T12).
+- Sesión del lector: 12 h sin actividad (servidor y celular); administrador: 60 min.
+- La sincronización corre **con la app abierta**: al abrirla, al volver la conexión y cada minuto. No se usa Background Sync, que iPhone no soporta.
+- Una lectura no se puede corregir si su factura ya está pagada: primero se anula el pago.
+
+### R10. Licencia
 MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](LICENSE); Undrecol (Mateo Castro) se agrega encima.
 
 ### Terminología
@@ -177,6 +197,8 @@ MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](L
 | T9 | `npm audit fix --omit=dev` elimina las dependencias de desarrollo de `node_modules` (falta `tsc` y no compila) | Usar `npm audit fix` sin `--omit=dev`; si pasó, `npm ci` |
 | T10 | En tests de Laravel, el usuario autenticado se reutiliza entre peticiones del mismo test (un token de lector "hereda" al administrador) | `$this->app['auth']->forgetGuards()` antes de cambiar de token |
 | T11 | `Artisan::output()` vacía el buffer al leerlo | Leerlo una vez y guardarlo en una variable |
+| T12 | El celular envía horas ISO en UTC: una lectura de las 9 p. m. en Colombia es "mañana" en UTC; guardarla sin convertir cambia el día | `MeterReadingService::normalizeRecordedAt()` convierte a `config('app.timezone')` |
+| T13 | Esperar "que desaparezca el texto X" puede pasar durante un estado intermedio ("Sincronizando...") | Esperar el estado final explícito ("Al día" / "1 por revisar") |
 | T8 | La validación de Laravel muestra claves crudas (`validation.required`) si `APP_LOCALE` no tiene archivo de idioma | `APP_LOCALE=es`, `APP_FALLBACK_LOCALE=en`; textos en `be/lang/es/validation.php` |
 
 ---

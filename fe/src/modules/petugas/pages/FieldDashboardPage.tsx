@@ -16,7 +16,13 @@ type FieldDashboardPageProps = {
 export function FieldDashboardPage({ customers, setPage, summary }: FieldDashboardPageProps) {
   const assignedCustomers = summary?.assignedCustomers ?? customers.length
   const paidCustomers = summary?.paidCustomers ?? customers.filter((customer) => customer.billStatus === 'Lunas').length
-  const recordedMeters = summary?.recordedMeters ?? customers.filter((customer) => customer.meterStatus === 'Sudah Dicatat').length
+  // Counted from the route on the phone, which includes readings still
+  // waiting to be synchronised (offline).
+  const period = summary?.period
+  const recordedFromPhone = customers.filter((customer) => period
+    ? customer.meterHistory?.some((reading) => reading.period === period)
+    : customer.meterStatus === 'Sudah Dicatat').length
+  const recordedMeters = customers.length > 0 ? recordedFromPhone : summary?.recordedMeters ?? 0
   const monthlyBills = summary?.monthlyBillTotal ?? customers.reduce((total, customer) => total + customer.billAmount, 0)
   const progress = assignedCustomers > 0 ? Math.round((recordedMeters / assignedCustomers) * 100) : 0
   const paidProgress = assignedCustomers > 0 ? Math.round((paidCustomers / assignedCustomers) * 100) : 0

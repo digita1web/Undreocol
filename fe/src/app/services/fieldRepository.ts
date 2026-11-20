@@ -3,7 +3,9 @@ import { fieldCustomersSeed, fieldProfileSeed, getFieldBillingSettings, type Fie
 import type { Customer } from '../../types'
 import { readMockCustomers, writeMockCustomers } from './mockApiService'
 import { mockOfficerRepository } from './adminMockRepository'
-import { apiRequest } from './apiClient'
+import { apiRequest, NetworkError } from './apiClient'
+import { cacheGet, cachePut } from '../offline/offlineDb'
+import { applyQueueToCustomers, currentOwner, enqueueReading, listQueue, syncNow } from '../offline/syncEngine'
 
 export type FieldRepository = {
   getDashboard(): Promise<FieldDashboardSummary>
@@ -179,17 +181,35 @@ export const mockFieldRepository: FieldRepository = {
 
 const realCustomerCache = new Map<string, FieldCustomer>()
 
-async function findRealCustomer(customerId: string) {
-  const cached = realCustomerCache.get(customerId)
-  if (cached) return cached
-  const response = await apiRequest<{ data: FieldCustomer[] }>(`/petugas/customers?per_page=5&search=${encodeURIComponent(customerId)}`)
-  const customer = response.data.find((item) => item.id === customerId)
-  if (customer) realCustomerCache.set(customer.id, customer)
-  return customer
+/**
+ * Network first; on NO SIGNAL (NetworkError) fall back to the last route
+ * downloaded on this phone. Other errors (expired session...) propagate.
+ */
+async function withRouteCache<T>(name: string, load: () => Promise<T>): Promise<T> {
+  const owner = currentOwner()
+  try {
+    const value = await load()
+    if (owner) await cachePut(`route:${owner}:${name}`, value).catch(() => undefined)
+    return value
+  } catch (error) {
+    if (!(error instanceof NetworkError) || !owner) throw error
+    const cached = await cacheGet<T>(`route:${owner}:${name}`).catch(() => undefined)
+    if (cached) return cached.value
+    throw new Error('Sin conexión y sin datos guardados en este celular. Conéctese una vez para descargar su ruta.')
+  }
 }
+
+/** When the route was last downloaded on this phone (null if never). */
+export async function routeSavedAt(): Promise<string | null> {
+  const owner = currentOwner()
+  if (!owner) return null
+  return (await cacheGet(`route:${owner}:customers`).catch(() => undefined))?.savedAt ?? null
+}
+
 
 export const realFieldRepository: FieldRepository = {
   async getDashboard() {
+    return await withRouteCache('dashboard', async () => {
     const response = await apiRequest<{ data: { assigned_customers: number; monthly_bill_total: number; paid_customers: number; pending_deposit_amount: number; pending_verification_amount: number; period: string; recorded_meters: number; water_rate_per_m3: number; admin_fee: number; late_fee: number; due_day: number } }>('/petugas/dashboard')
     const waterRate = Number(response.data.water_rate_per_m3)
     const adminFee = Number(response.data.admin_fee)
@@ -209,8 +229,10 @@ export const realFieldRepository: FieldRepository = {
       lateFee,
       dueDay,
     }
+    })
   },
   async getProfile() {
+    return await withRouteCache('profile', async () => {
     const response = await apiRequest<{ data: { area: string; avatar?: string | null; gender?: string | null; name: string; phone?: string | null; photo_url?: string | null; role: string; status: 'aktif' | 'nonaktif'; username: string } }>('/petugas/account')
     return {
       area: response.data.area,
@@ -220,29 +242,46 @@ export const realFieldRepository: FieldRepository = {
       phone: response.data.phone ?? '-',
       photo: response.data.photo_url ?? undefined,
       role: response.data.role,
-      status: response.data.status === 'aktif' ? 'Aktif' : 'Nonaktif',
+      status: response.data.status === 'aktif' ? 'Aktif' as const : 'Nonaktif' as const,
       username: response.data.username,
     }
+    })
   },
   async listCustomers() {
+    const downloaded = await withRouteCache('customers', async () => {
     const first = await apiRequest<{ data: FieldCustomer[]; meta: { current_page: number; last_page: number } }>('/petugas/customers?per_page=100&page=1')
     const pages = await Promise.all(Array.from({ length: Math.max(first.meta.last_page - 1, 0) }, (_, index) =>
       apiRequest<{ data: FieldCustomer[] }>(`/petugas/customers?per_page=100&page=${index + 2}`),
     ))
-    const customers = [...first.data, ...pages.flatMap((page) => page.data)]
+    return [...first.data, ...pages.flatMap((page) => page.data)]
+    })
+    // Readings still on the phone show as recorded on top of the route.
+    const customers = applyQueueToCustomers(downloaded, await listQueue().catch(() => []))
     customers.forEach((customer) => realCustomerCache.set(customer.id, customer))
     return customers
   },
+  /**
+   * Offline-first: the reading is stored on the phone first, then sent if
+   * there is signal. Without signal it stays queued and is synchronised later.
+   */
   async saveMeter(customerId, previousMeter, currentMeter, _billAmount, _submittedAt, billingPeriod) {
-    const [year, month] = billingPeriod.split('-').map(Number)
-    const customer = await findRealCustomer(customerId)
-    if (!customer?.backendId) throw new Error('No se encontró el suscriptor en la base de datos.')
-    const response = await apiRequest<{ data: FieldCustomer }>('/petugas/meter-readings', {
-      body: JSON.stringify({ customer_id: customer.backendId, previous_meter: previousMeter, current_meter: currentMeter, period_month: month, period_year: year }),
-      method: 'POST',
-    })
-    realCustomerCache.set(customerId, response.data)
-    return response.data
+    let customer = realCustomerCache.get(customerId)
+    if (!customer) customer = (await this.listCustomers()).find((item) => item.id === customerId)
+    if (!customer?.backendId) throw new Error('No se encontró el suscriptor en la ruta descargada.')
+
+    const queued = await enqueueReading({ currentMeter, customer, period: billingPeriod, previousMeter })
+    const summary = await syncNow()
+    const synced = summary.customers.find((item) => item.backendId === customer.backendId)
+    if (synced) {
+      realCustomerCache.set(customerId, synced)
+      return synced
+    }
+
+    const stillQueued = (await listQueue()).find((item) => item.clientUuid === queued.clientUuid)
+    if (stillQueued?.status === 'rejected') throw new Error(stillQueued.message ?? 'La lectura fue rechazada; revísela en Sincronización.')
+    const local = applyQueueToCustomers([customer], stillQueued ? [stillQueued] : [])[0]
+    realCustomerCache.set(customerId, local)
+    return local
   },
 }
 

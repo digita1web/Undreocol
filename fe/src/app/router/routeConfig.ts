@@ -18,6 +18,7 @@ export const pageRoutes: Record<Page, string> = {
   receipts: '/admin/recibos',
   'receipt-bulk': '/admin/recibos/impresion',
   payments: '/admin/pagos',
+  'meter-conflicts': '/admin/conflictos-lecturas',
   verification: '/admin/verificar-entregas',
   'deposit-detail': '/admin/verificar-entregas/detalle',
   cash: '/admin/caja',
@@ -36,6 +37,7 @@ export const pageRoutes: Record<Page, string> = {
   'field-customers': '/lector/suscriptores',
   'field-customer-detail': '/lector/suscriptores/detalle',
   'field-meter': '/lector/lectura',
+  'field-sync': '/lector/sincronizacion',
   'field-profile': '/lector/perfil',
   'field-help': '/lector/ayuda',
 }

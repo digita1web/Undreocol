@@ -11,6 +11,8 @@ export const PASSWORD_CHANGE_EVENT = 'undrecol:password-change-required'
 
 const SESSION_KEY = 'pamsimas.auth.session.v1'
 const SESSION_TTL_MS = 60 * 60 * 1000
+// Readers work in the field without signal: a workday (matches the server).
+const READER_SESSION_TTL_MS = 12 * 60 * 60 * 1000
 
 type StoredSession = AuthSession & { lastActivityAt?: number }
 
@@ -99,7 +101,8 @@ export function getSession(): AuthSession | null {
   if (!stored) return null
   try {
     const session = JSON.parse(stored) as StoredSession
-    if (session.lastActivityAt && Date.now() - session.lastActivityAt >= SESSION_TTL_MS) {
+    const ttl = session.role === 'petugas' ? READER_SESSION_TTL_MS : SESSION_TTL_MS
+    if (session.lastActivityAt && Date.now() - session.lastActivityAt >= ttl) {
       window.localStorage.removeItem(SESSION_KEY)
       window.localStorage.removeItem('pamsimas.admin.token')
       return null

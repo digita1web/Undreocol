@@ -6,6 +6,14 @@ type ApiRequestOptions = RequestInit & {
   idempotencyKey?: string
 }
 
+/** The server could not be reached (no signal, Wi-Fi down, server off). */
+export class NetworkError extends Error {
+  constructor(message = 'Sin conexión con el servidor.') {
+    super(message)
+    this.name = 'NetworkError'
+  }
+}
+
 export type LaravelPaginator<T> = {
   current_page?: number
   data: T[]
@@ -42,7 +50,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   try {
     response = await fetch(`${appEnvironment.apiBaseUrl}${path}`, { ...init, headers })
   } catch {
-    throw new Error('No se pudo conectar con el servidor. Verifique que el backend (Laravel) esté encendido.')
+    throw new NetworkError()
   }
 
   if (response.status === 423) {
@@ -91,7 +99,7 @@ export async function apiRequestBlob(path: string): Promise<Blob> {
       headers: { Accept: 'application/pdf', Authorization: `Bearer ${token}` },
     })
   } catch {
-    throw new Error('No se pudo conectar con el servidor. Verifique que el backend (Laravel) esté encendido.')
+    throw new NetworkError()
   }
 
   if (response.status === 423) {

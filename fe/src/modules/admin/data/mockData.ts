@@ -33,6 +33,7 @@ export const navGroups: NavEntry[] = [
     items: [
       { page: 'receipts', label: 'Imprimir recibos' },
       { page: 'payments', label: 'Registrar pagos' },
+      { page: 'meter-conflicts', label: 'Conflictos de lecturas' },
     ],
   },
   {

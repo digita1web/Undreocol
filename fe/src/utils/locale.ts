@@ -91,6 +91,7 @@ const STATUS_LABELS: Record<string, string> = {
   'Sudah Dicatat': 'Lectura registrada',
   'Belum Dicatat': 'Sin lectura',
   'Terinput Meter': 'Lectura registrada',
+  'pending-sync': 'Guardada en el celular',
   'Belum Input Meter': 'Sin lectura',
   // Deposits (entregas del lector)
   'Belum Disetorkan': 'Por entregar',

@@ -16,6 +16,7 @@ export type Page =
   | 'receipts'
   | 'receipt-bulk'
   | 'payments'
+  | 'meter-conflicts'
   | 'verification'
   | 'deposit-detail'
   | 'cash'
@@ -34,6 +35,7 @@ export type Page =
   | 'field-customers'
   | 'field-customer-detail'
   | 'field-meter'
+  | 'field-sync'
   | 'field-profile'
   | 'field-help'
 

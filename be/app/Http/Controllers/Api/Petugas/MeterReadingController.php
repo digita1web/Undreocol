@@ -81,7 +81,7 @@ class MeterReadingController extends Controller
                     'period_month' => $item['period_month'],
                     'period_year' => $item['period_year'],
                     'previous_meter' => $item['previous_meter'] ?? null,
-                    'recorded_at' => $item['recorded_at'] ?? null,
+                    'recorded_at' => MeterReadingService::normalizeRecordedAt($item['recorded_at'] ?? null),
                 ]);
                 $results[] = [
                     'client_uuid' => $uuid,

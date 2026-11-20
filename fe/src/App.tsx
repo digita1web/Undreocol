@@ -3,6 +3,7 @@ import './App.css'
 import { useAppRouter } from './app/hooks/useAppRouter'
 import { getSession, logout, PASSWORD_CHANGE_EVENT, SessionInvalidError, touchSession, validateSession, type AppRole } from './app/services/authService'
 import { ChangePasswordForm } from './components/ChangePasswordForm'
+import { SYNCED_EVENT } from './app/offline/useSyncStatus'
 import { apiService } from './app/services/apiService'
 import { appEnvironment } from './app/config/environment'
 import { readMockCustomers } from './app/services/mockApiService'
@@ -50,6 +51,7 @@ const OfficersPage = lazy(() => import('./modules/admin/pages/OfficersPage').the
 const ReceiptBulkPage = lazy(() => import('./modules/admin/pages/ReceiptBulkPage').then((module) => ({ default: module.ReceiptBulkPage })))
 const ReceiptsPage = lazy(() => import('./modules/admin/pages/ReceiptsPage').then((module) => ({ default: module.ReceiptsPage })))
 const PaymentsPage = lazy(() => import('./modules/admin/pages/PaymentsPage').then((module) => ({ default: module.PaymentsPage })))
+const MeterConflictsPage = lazy(() => import('./modules/admin/pages/MeterConflictsPage').then((module) => ({ default: module.MeterConflictsPage })))
 const ReportsPage = lazy(() => import('./modules/admin/pages/ReportsPage').then((module) => ({ default: module.ReportsPage })))
 const ReportPrintPage = lazy(() => import('./modules/admin/pages/ReportPrintPage').then((module) => ({ default: module.ReportPrintPage })))
 const RtDetailPage = lazy(() => import('./modules/admin/pages/RtDetailPage').then((module) => ({ default: module.RtDetailPage })))
@@ -66,6 +68,7 @@ const FieldDashboardPage = lazy(() => import('./modules/petugas/pages/FieldDashb
 const FieldHelpPage = lazy(() => import('./modules/petugas/pages/FieldHelpPage').then((module) => ({ default: module.FieldHelpPage })))
 const FieldMeterPage = lazy(() => import('./modules/petugas/pages/FieldMeterPage').then((module) => ({ default: module.FieldMeterPage })))
 const FieldProfilePage = lazy(() => import('./modules/petugas/pages/FieldProfilePage').then((module) => ({ default: module.FieldProfilePage })))
+const FieldSyncPage = lazy(() => import('./modules/petugas/pages/FieldSyncPage').then((module) => ({ default: module.FieldSyncPage })))
 const emptyRealPublicMap: PublicMapSettings = {
   contactLabel: 'Contacto aún no disponible',
   contactWhatsapp: '',
@@ -102,7 +105,8 @@ function App() {
   const [expenses] = useState<string[][]>(initialExpenseRows)
   const [fieldCustomers, setFieldCustomers] = useState<FieldCustomer[]>(() => appEnvironment.useMockApi ? loadStoredFieldCustomers() : [])
   const [fieldCustomersLoaded, setFieldCustomersLoaded] = useState(appEnvironment.useMockApi)
-  const [fieldProfile, setFieldProfile] = useState(fieldProfileSeed)
+  // Real mode: never show the demo profile while the real one loads.
+  const [fieldProfile, setFieldProfile] = useState(() => appEnvironment.useMockApi ? fieldProfileSeed : placeholderFieldProfile())
   const [fieldDashboardSummary, setFieldDashboardSummary] = useState<FieldDashboardSummary | null>(null)
   const [publicMapSettings, setPublicMapSettings] = useState<PublicMapSettings>(() => appEnvironment.useMockApi ? defaultPublicMapSettings : emptyRealPublicMap)
   const [publicProfileContent, setPublicProfileContent] = useState<PublicProfileContent>(() => appEnvironment.useMockApi ? defaultPublicProfile : emptyRealPublicProfile)
@@ -189,6 +193,17 @@ function App() {
 
     return () => { active = false }
   }, [role])
+
+  // Offline readings confirmed by the server: refresh those customers.
+  useEffect(() => {
+    const onSynced = (event: Event) => {
+      const synced = (event as CustomEvent<FieldCustomer[]>).detail ?? []
+      if (synced.length === 0) return
+      setFieldCustomers((current) => current.map((customer) => synced.find((item) => item.backendId === customer.backendId) ?? customer))
+    }
+    window.addEventListener(SYNCED_EVENT, onSynced)
+    return () => window.removeEventListener(SYNCED_EVENT, onSynced)
+  }, [])
 
   useEffect(() => {
     const requireChange = () => setMustChangePassword(true)
@@ -344,6 +359,7 @@ function App() {
             customers: fieldCustomers,
             customersLoaded: fieldCustomersLoaded,
             dashboardSummary: fieldDashboardSummary,
+            notify,
             onError: reportFieldLoadError,
             page,
             profile: fieldProfile,
@@ -467,6 +483,12 @@ function AccessDeniedPage({ onGoToLogin }: { onGoToLogin: () => void }) {
   )
 }
 
+function placeholderFieldProfile(): typeof fieldProfileSeed {
+  const user = getSession()?.user as { name?: string; username?: string } | undefined
+  const name = user?.name ?? 'Lector'
+  return { area: '-', avatar: name.slice(0, 2).toUpperCase(), gender: '', name, phone: '-', role: 'Lector de medidores', status: 'Aktif', username: user?.username ?? '-' }
+}
+
 function isFieldPage(page: Page) {
   return page.startsWith('field-')
 }
@@ -531,6 +553,8 @@ function renderPage({
       return <OfficersPage officers={officers} onAddOfficer={addOfficer} onSelectOfficer={setSelectedOfficerId} setPage={setPage} />
     case 'officer-detail':
       return <OfficerDetailPage officer={officers.find((officer) => officer.id === selectedOfficerId) ?? officers[0]} setPage={setPage} />
+    case 'meter-conflicts':
+      return <MeterConflictsPage notify={notify} />
     case 'payments':
       return <PaymentsPage notify={notify} />
     case 'receipts':
@@ -584,6 +608,7 @@ function renderFieldPage({
   customers,
   customersLoaded,
   dashboardSummary,
+  notify,
   onError,
   page,
   profile,
@@ -596,6 +621,7 @@ function renderFieldPage({
   customers: FieldCustomer[]
   customersLoaded: boolean
   dashboardSummary: FieldDashboardSummary | null
+  notify: (message: string) => void
   onError: (error: unknown) => void
   page: Page
   profile: typeof fieldProfileSeed
@@ -636,6 +662,8 @@ function renderFieldPage({
           setPage={setPage}
         />
       )
+    case 'field-sync':
+      return <FieldSyncPage notify={notify} />
     case 'field-profile':
       return <FieldProfilePage profile={profile} />
     case 'field-help':

@@ -112,7 +112,7 @@ function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selecte
   }
 
   async function saveMeter() {
-    if (!previousMeter || numericMeter === null || numericMeter <= numericPreviousMeter) {
+    if (!previousMeter || numericMeter === null || numericMeter < numericPreviousMeter) {
       return
     }
 
@@ -226,7 +226,7 @@ function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selecte
           </div>
           <div className="button-group align-right">
             <button className="ghost small" onClick={() => setPage('field-dashboard')}>Cancelar</button>
-            <button className="primary small" disabled={isSaving || hasRecordedThisMonth || numericMeter === null || numericMeter <= numericPreviousMeter} onClick={() => void saveMeter()}>
+            <button className="primary small" disabled={isSaving || hasRecordedThisMonth || numericMeter === null || numericMeter < numericPreviousMeter} onClick={() => void saveMeter()}>
               <Icon name="wallet" />
               {isSaving ? 'Guardando...' : 'Guardar y generar factura'}
             </button>

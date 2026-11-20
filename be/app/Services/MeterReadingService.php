@@ -186,14 +186,23 @@ class MeterReadingService
         return Carbon::create($year, $month, min(max($dueDay, 1), Carbon::create($year, $month, 1)->daysInMonth));
     }
 
-    /** Date the reading was taken in the field; never in the future. */
-    private function recordedAt(?string $value): Carbon
+    /**
+     * Moment the reading was taken in the field, in the aqueduct's time zone
+     * (phones send ISO-8601 in UTC: an evening reading in Colombia is already
+     * "tomorrow" in UTC). Never in the future.
+     */
+    public static function normalizeRecordedAt(?string $value): Carbon
     {
         if (! $value) {
             return now();
         }
-        $date = Carbon::parse($value);
+        $date = Carbon::parse($value)->setTimezone(config('app.timezone'));
 
         return $date->isAfter(now()->addDay()) ? now() : $date;
+    }
+
+    private function recordedAt(?string $value): Carbon
+    {
+        return self::normalizeRecordedAt($value);
     }
 }
