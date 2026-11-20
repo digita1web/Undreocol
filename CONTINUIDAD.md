@@ -1,0 +1,128 @@
+# CONTINUIDAD — dónde vamos y por dónde seguir
+
+Estado vivo de Undrecol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
+
+**Última actualización:** 2026-11-19 · rama `acueducto-colombia` · último commit `eed6642`
+
+---
+
+## 1. Resumen en 30 segundos
+
+- **Undrecol** es el sistema para acueductos comunitarios de Colombia, creado por Mateo Castro sobre la base de PAMSIMAS (licencia MIT).
+- **Ya funciona:** interfaz en español, recibo editable con logo propio, instalación limpia en pesos (COP), lectura de medidores por el lector y **pago en la oficina** (Nequi, Daviplata, transferencia) registrado por el administrador.
+- **Lo siguiente:** cerrar el punto 2 (seguridad: contraseñas por defecto y dependencias). Luego el punto 3: lectura del medidor con foto y OCR, y funcionamiento sin señal.
+- **Riesgo abierto:** el trabajo **no está respaldado fuera de este equipo** (ver §5.1).
+
+---
+
+## 2. Hoja de ruta
+
+| # | Punto | Estado |
+|---|---|---|
+| 1 | Marca Undrecol, recibo editable, logo, interfaz 100 % en español | ✅ Hecho |
+| 2a | Pagos en oficina (Nequi, Daviplata, transferencia; efectivo opcional) y lector solo de lecturas | ✅ Hecho |
+| 2b | Seguridad: contraseñas por defecto, contraseña del lector = celular, 13 avisos de `composer audit` | ⏭️ **Siguiente** |
+| 3 | Lectura de medidor: foto obligatoria, OCR del medidor analógico con confirmación del lector, cola sin conexión | ⏳ Pendiente (faltan datos, §6) |
+| 4 | Despliegue en el equipo de la oficina (red local), copias de seguridad de SQLite | ⏳ Pendiente |
+| 5 | Acceso externo con Cloudflare Tunnel (por verificar) | ⏳ Pendiente |
+| 6 | Medidores digitales | ⏳ Más adelante |
+
+---
+
+## 3. Qué está hecho (con commits)
+
+| Commit | Qué |
+|---|---|
+| `9bbc146` | Marca Undrecol, recibo editable desde Ajustes, README en español, SQLite y PHP 8.4 por defecto |
+| `f5908d7` | Logo propio del acueducto en el recibo, íconos, prefijo `REC-` |
+| `c65db3b` | Mensajes del backend, validación y correo en español |
+| `5424a60` … `205a8d9` | Interfaz completa en español, formato `es-CO`, rutas `/admin`, `/lector`, `/sitio` |
+| `a54d83f` | Instalación limpia (solo administrador, sin datos de Indonesia), cajas en COP |
+| `1087bd1` | Correcciones halladas con prueba real en navegador; scripts de verificación; CI |
+| `d914470` | HARNESS.md y CHANGELOG.md |
+| `f5137c6` | Pagos en oficina (backend): API, medios configurables, anulación, migración |
+| `eed6642` | Pantalla "Registrar pagos", lector solo de lecturas, ficha del lector con lecturas |
+
+**Verificación al cierre de `eed6642`:** 60 tests de backend ✅ · compilación y lint ✅ · `check_i18n` = 0 ✅ · prueba de humo de 19 pantallas ✅ · prueba de punta a punta del pago en navegador ✅ ($41.000 a la caja Nequi).
+
+---
+
+## 4. Decisiones tomadas (no reabrir sin motivo)
+
+| Decisión | Detalle |
+|---|---|
+| Una instalación por acueducto | Cada uno con su equipo y su SQLite. No multi-tenant. |
+| Tarifa | `consumo (m³) × valor del m³ + cargo fijo`. Cargo fijo = mantenimiento del alcantarillado, $ 5.000. Sin estratos ni subsidios. |
+| Recibo | Editable por acueducto (textos, notas, firmante, logo); lo impreso queda congelado. |
+| Pagos | Solo en la oficina, por Nequi, Daviplata o transferencia; **sin pagos en línea**. Efectivo opcional por configuración. |
+| Quién hace qué | El administrador registra pagos; el lector solo lee medidores. Sin rol de cajero aparte. |
+| Cobro | No se cobra sin recibo impreso (o reimpreso tras corregir una lectura). |
+| Medidores | Analógicos con lectura por foto/OCR (punto 3); digitales más adelante. |
+| Licencia | MIT; se conserva el aviso de luminariadev. |
+
+Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
+
+---
+
+## 5. Pendientes y riesgos conocidos
+
+### 5.1 ⚠️ Respaldo del código (prioritario)
+- El remoto `origin` apunta al repositorio **original** `github.com/luminariadev/pamsimas`, que no es tuyo. **No hacer `git push` a ese remoto.**
+- La rama `acueducto-colombia` (12 commits) **solo existe en este equipo**.
+- Acción sugerida: crear un repositorio propio (por ejemplo `undrecol`) y apuntar `origin` a él:
+  `git remote rename origin upstream && git remote add origin <url-propia> && git push -u origin acueducto-colombia`
+
+### 5.2 Técnicos
+- Contraseñas por defecto (`INITIAL_ADMIN_PASSWORD=password`) y contraseña del lector = celular → punto 2b.
+- 13 avisos de seguridad de dependencias (`composer audit`) → punto 2b.
+- Datos demo (`SEED_DEMO_DATA=true`) y repositorios *mock* del frontend siguen con datos de Indonesia; los usan 11 archivos de test.
+- Restos heredados solo para historial: código `qris`, entregas del lector (`/admin/verificar-entregas`, fuera del menú), columna `qris_proof_path`.
+- `docs/` sigue en indonesio; `docker-compose.yml` sin adaptar (no se usa Docker).
+- Anclas del sitio público en indonesio (`/sitio#peta-air`).
+- El frontend no tiene ejecutor de tests unitarios.
+
+### 5.3 Entorno local
+- PHP 8.4 estático y Composer en `~/.local/bin` (`export PATH=~/.local/bin:$PATH`).
+- `be/.env` local quedó con `APP_LOCALE=es` y `APP_TIMEZONE=America/Bogota`; sigue con `DB_CONNECTION=mysql`, así que para usar SQLite hay que cambiarlo.
+- `fe/.env` local tiene `VITE_REVERB_APP_KEY` con valor: hay que dejarlo vacío (no se usa Reverb).
+
+---
+
+## 6. Datos que faltan del acueducto
+
+Se necesitan para el punto 3 y para el despliegue:
+
+| Dato | Para qué |
+|---|---|
+| Número de suscriptores | Dimensionar el equipo y las copias de seguridad |
+| ¿Hay señal de celular en campo? | Definir cuánto debe funcionar sin conexión la lectura |
+| Marca/tipo de medidor analógico y una foto de ejemplo | Ajustar el OCR |
+| Valor real del m³ de agua | Reemplazar el valor de ejemplo (3.000) en Ajustes |
+| NIT, nombre, ciudad, firmante y logo | Configurar el recibo |
+| Día de vencimiento y valor del recargo por mora | Ajustes (hoy: día 25 y $ 2.000) |
+
+---
+
+## 7. Cómo retomar (checklist)
+
+```bash
+cd ~/proyectos/acueducto && git checkout acueducto-colombia && git status
+export PATH=~/.local/bin:$PATH
+cd be && php artisan test                 # debe dar 60 pasando
+cd ../fe && npm run build && npm run lint
+cd .. && python3 scripts/check_i18n.py    # debe dar 0
+```
+
+Luego:
+1. Leer §2 (hoja de ruta) y tomar el primer punto marcado ⏭️.
+2. Seguir [HARNESS.md](HARNESS.md): puertas de calidad antes de cada commit y prueba en navegador si se tocan pantallas.
+3. **Al terminar:** actualizar este archivo (fecha, último commit, §2, §3, §5) y [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+## 8. Próximo paso concreto
+
+**Punto 2b — Seguridad:**
+1. Obligar a cambiar la contraseña inicial del administrador en el primer ingreso; que no exista `password` por defecto.
+2. Contraseña propia para el lector (definida por él o generada), en vez de su celular.
+3. Revisar los 13 avisos de `composer audit` y actualizar lo que sea seguro sin romper los tests.

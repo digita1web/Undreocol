@@ -2,7 +2,7 @@
 
 Este documento es el **arnés de control** del proyecto: cómo preparar el entorno, qué debe pasar antes de cada commit, las reglas que no se rompen y las trampas ya conocidas. Si un cambio contradice algo de aquí, se actualiza este archivo en el mismo commit.
 
-El historial de cambios está en [CHANGELOG.md](CHANGELOG.md).
+El historial de cambios está en [CHANGELOG.md](CHANGELOG.md). El estado actual y el siguiente paso están en [CONTINUIDAD.md](CONTINUIDAD.md), que se actualiza al cerrar cada sesión.
 
 ---
 

@@ -6,6 +6,7 @@ Creado por **Mateo Castro**. Está basado en [PAMSIMAS](https://github.com/lumin
 
 ## Documentos de control
 
+- [CONTINUIDAD.md](CONTINUIDAD.md): dónde vamos, qué sigue y cómo retomar (léalo primero).
 - [HARNESS.md](HARNESS.md): entorno, verificaciones obligatorias, reglas y trampas conocidas.
 - [CHANGELOG.md](CHANGELOG.md): registro de cambios.
 
