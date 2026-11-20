@@ -21,11 +21,12 @@ Estado vivo de Undrecol. **Se actualiza al cerrar cada sesión de trabajo**, en 
 |---|---|---|
 | 1 | Marca Undrecol, recibo editable, logo, interfaz 100 % en español | ✅ Hecho |
 | 2a | Pagos en oficina (Nequi, Daviplata, transferencia; efectivo opcional) y lector solo de lecturas | ✅ Hecho |
-| 2b | Seguridad: contraseñas por defecto, contraseña del lector = celular, 13 avisos de `composer audit` | ⏭️ **Siguiente** |
-| 3 | Lectura de medidor: foto obligatoria, OCR del medidor analógico con confirmación del lector, cola sin conexión | ⏳ Pendiente (faltan datos, §6) |
-| 4 | Despliegue en el equipo de la oficina (red local), copias de seguridad de SQLite | ⏳ Pendiente |
-| 5 | Acceso externo con Cloudflare Tunnel (por verificar) | ⏳ Pendiente |
-| 6 | Medidores digitales | ⏳ Más adelante |
+| 2b | Seguridad (**obligatoria antes de conectar a red/internet**): sin contraseñas por defecto, contraseña propia del lector, cambio obligatorio al primer ingreso, `composer audit` | ⏭️ **En curso** |
+| 3 | App del lector **sin conexión**: descarga de ruta, cola en el celular, sincronización idempotente (sin duplicados) y revisión de conflictos | ⏳ Pendiente |
+| 4 | Foto obligatoria + OCR offline (Tesseract.js) ajustado al medidor **Rain Meter LXSG‑13D1** (solo rodillos negros = m³; rodillo a medio girar → el menor); el lector confirma | ⏳ Pendiente |
+| 5 | Instalación en el **PC Windows** de la oficina: guía + script, arranque automático, sincronización por **Wi‑Fi de la oficina**; copias automáticas **cifradas** a USB y a **Cloudflare R2** (gratis) + prueba de restauración | ⏳ Pendiente |
+| 6 | *(Opcional, ~USD 10/año por dominio)* Cloudflare Tunnel para sincronizar desde cualquier lugar y publicar el sitio | ⏳ Cuando haya presupuesto |
+| 7 | Medidores digitales; eventualmente todo en Cloudflare (Workers + D1, que es SQLite) | ⏳ Futuro |
 
 ---
 
@@ -59,6 +60,9 @@ Estado vivo de Undrecol. **Se actualiza al cerrar cada sesión de trabajo**, en 
 | Cobro | No se cobra sin recibo impreso (o reimpreso tras corregir una lectura). |
 | Medidores | Analógicos con lectura por foto/OCR (punto 3); digitales más adelante. |
 | Licencia | MIT; se conserva el aviso de luminariadev. |
+| Infraestructura (2026-11-19) | Servidor principal = PC **Windows** de la oficina (tiene internet y Wi‑Fi). Sin costo: los lectores sincronizan por el Wi‑Fi de la oficina. Respaldo "híbrido" = copias cifradas automáticas a USB + Cloudflare R2; **no** dos servidores vivos sincronizados (riesgo de conflictos). |
+| Sin señal en campo | En partes del barrio no hay señal: la lectura debe funcionar 100 % sin conexión y sincronizar después sin duplicar ni sobrescribir. |
+| Medidor | Rain Meter LXSG‑13D1 (rodillos analógicos); digitales en el futuro. |
 
 Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
 
@@ -97,8 +101,8 @@ Se necesitan para el punto 3 y para el despliegue:
 | Dato | Para qué |
 |---|---|
 | Número de suscriptores | Dimensionar el equipo y las copias de seguridad |
-| ¿Hay señal de celular en campo? | Definir cuánto debe funcionar sin conexión la lectura |
-| Marca/tipo de medidor analógico y una foto de ejemplo | Ajustar el OCR |
+| ~~¿Hay señal en campo?~~ | ✅ Respondido: en algunas partes no hay señal |
+| ~~Tipo de medidor~~ | ✅ Rain Meter LXSG‑13D1 (foto recibida) |
 | Valor real del m³ de agua | Reemplazar el valor de ejemplo (3.000) en Ajustes |
 | NIT, nombre, ciudad, firmante y logo | Configurar el recibo |
 | Día de vencimiento y valor del recargo por mora | Ajustes (hoy: día 25 y $ 2.000) |
