@@ -2,7 +2,7 @@
 
 Estado vivo de Undrecol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
-**Última actualización:** 2026-11-19 · rama `acueducto-colombia` · último commit `eed6642`
+**Última actualización:** 2026-11-19 · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
 
 ---
 
@@ -11,7 +11,7 @@ Estado vivo de Undrecol. **Se actualiza al cerrar cada sesión de trabajo**, en 
 - **Undrecol** es el sistema para acueductos comunitarios de Colombia, creado por Mateo Castro sobre la base de PAMSIMAS (licencia MIT).
 - **Ya funciona:** interfaz en español, recibo editable con logo propio, instalación limpia en pesos (COP), lectura de medidores por el lector y **pago en la oficina** (Nequi, Daviplata, transferencia) registrado por el administrador.
 - **Lo siguiente:** cerrar el punto 2 (seguridad: contraseñas por defecto y dependencias). Luego el punto 3: lectura del medidor con foto y OCR, y funcionamiento sin señal.
-- **Riesgo abierto:** el trabajo **no está respaldado fuera de este equipo** (ver §5.1).
+- **Respaldo:** el código está en GitHub y el CI pasa en verde (ver §5.1).
 
 ---
 
@@ -66,11 +66,12 @@ Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
 
 ## 5. Pendientes y riesgos conocidos
 
-### 5.1 ⚠️ Respaldo del código (prioritario)
-- El remoto `origin` apunta al repositorio **original** `github.com/luminariadev/pamsimas`, que no es tuyo. **No hacer `git push` a ese remoto.**
-- La rama `acueducto-colombia` (12 commits) **solo existe en este equipo**.
-- Acción sugerida: crear un repositorio propio (por ejemplo `undrecol`) y apuntar `origin` a él:
-  `git remote rename origin upstream && git remote add origin <url-propia> && git push -u origin acueducto-colombia`
+### 5.1 ✅ Respaldo del código (resuelto el 2026-11-19)
+- `origin` = **https://github.com/digita1web/Undreocol** (repositorio propio). La rama `acueducto-colombia` está subida y enlazada (`git push` sin argumentos).
+- `upstream` = repositorio original `luminariadev/pamsimas`: solo como referencia. **No subir ahí.**
+- El primer CI en GitHub ([ejecución 44650217252](https://github.com/digita1web/Undreocol/actions/runs/44650217252)) pasó en verde.
+- Pendiente menor: el nombre del repositorio es `Undreocol` y el del sistema es `Undrecol`. Si se renombra en GitHub, hay que actualizar `git remote set-url origin ...`.
+- Al cerrar cada sesión: `git push` para que lo hecho no quede solo en este equipo.
 
 ### 5.2 Técnicos
 - Contraseñas por defecto (`INITIAL_ADMIN_PASSWORD=password`) y contraseña del lector = celular → punto 2b.
@@ -106,7 +107,7 @@ Se necesitan para el punto 3 y para el despliegue:
 ## 7. Cómo retomar (checklist)
 
 ```bash
-cd ~/proyectos/acueducto && git checkout acueducto-colombia && git status
+cd ~/proyectos/acueducto && git checkout acueducto-colombia && git pull && git status
 export PATH=~/.local/bin:$PATH
 cd be && php artisan test                 # debe dar 60 pasando
 cd ../fe && npm run build && npm run lint
@@ -116,7 +117,7 @@ cd .. && python3 scripts/check_i18n.py    # debe dar 0
 Luego:
 1. Leer §2 (hoja de ruta) y tomar el primer punto marcado ⏭️.
 2. Seguir [HARNESS.md](HARNESS.md): puertas de calidad antes de cada commit y prueba en navegador si se tocan pantallas.
-3. **Al terminar:** actualizar este archivo (fecha, último commit, §2, §3, §5) y [CHANGELOG.md](CHANGELOG.md).
+3. **Al terminar:** actualizar este archivo (fecha, §2, §3, §5) y [CHANGELOG.md](CHANGELOG.md), hacer commit y `git push`.
 
 ---
 
