@@ -24,6 +24,7 @@ function getDefaultSystemSettings(): SystemSettings {
     adminFee: '5000',
     dueDate: '25',
     lateFee: '2000',
+    paymentMethods: [],
     receiptLayout: DEFAULT_RECEIPT_LAYOUT,
     receiptLogoIsCustom: false,
     receiptLogoUrl: '',
@@ -101,6 +102,15 @@ export function SystemSettingsPage({ notify }: { notify: (message: string) => vo
     }
   }
 
+  function togglePaymentMethod(code: string, enabled: boolean) {
+    const next = settings.paymentMethods.map((method) => (method.code === code ? { ...method, enabled } : method))
+    if (!next.some((method) => method.enabled)) {
+      notify('Debe dejar al menos un medio de pago activo.')
+      return
+    }
+    setSettings({ ...settings, paymentMethods: next })
+  }
+
   function setLayout(patch: Partial<ReceiptLayout>) {
     setSettings({ ...settings, receiptLayout: { ...layout, ...patch } })
   }
@@ -133,6 +143,19 @@ export function SystemSettingsPage({ notify }: { notify: (message: string) => vo
           <label>{layout.fixedFeeLabel || 'Cargo fijo'} (COP)<input min={0} onChange={(e) => setSettings({ ...settings, adminFee: e.target.value })} type="number" value={settings.adminFee} /></label>
           <label>Recargo por mora (COP)<input min={0} onChange={(e) => setSettings({ ...settings, lateFee: e.target.value })} type="number" value={settings.lateFee} /></label>
           <button className="primary small" disabled={isSaving} onClick={() => void saveSettings('Tarifa')}>Guardar tarifa</button>
+        </article>
+        <article className="panel setting-card">
+          <span className="stat-icon"><Icon name="wallet" /></span>
+          <h3>Medios de pago</h3>
+          <p className="setting-card-note">Los suscriptores pagan en la oficina. Solo los medios activos aparecen al registrar un pago. En Nequi, Daviplata y transferencia se exige el número de comprobante.</p>
+          {settings.paymentMethods.length === 0 && <p className="setting-card-note">Cargando medios de pago...</p>}
+          {settings.paymentMethods.map((method) => (
+            <label className="checkbox-row" key={method.code}>
+              <input checked={method.enabled} onChange={(e) => togglePaymentMethod(method.code, e.target.checked)} type="checkbox" />
+              {method.label}
+            </label>
+          ))}
+          <button className="primary small" disabled={isSaving || settings.paymentMethods.length === 0} onClick={() => void saveSettings('Medios de pago')}>Guardar medios de pago</button>
         </article>
         <article className="panel setting-card">
           <span className="stat-icon"><Icon name="receipt" /></span>

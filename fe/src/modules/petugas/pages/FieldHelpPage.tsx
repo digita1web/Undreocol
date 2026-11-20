@@ -9,16 +9,10 @@ const guideCards = [
     note: 'La lectura no puede ser menor que la del periodo anterior.',
   },
   {
-    icon: 'wallet',
-    title: 'Cobros',
-    points: ['Abra el menú Cobros.', 'Filtre por manzana o estado si hay muchos suscriptores.', 'Pulse Registrar pago solo en los que están Sin pagar.', 'Elija el medio de pago y guarde el comprobante.'],
-    note: 'La foto del recibo sellado es obligatoria (máximo 2 MB).',
-  },
-  {
     icon: 'receipt',
-    title: 'Entregas',
-    points: ['Verifique que todos los pagos estén registrados.', 'Abra el menú Entregas.', 'Revise los totales en el resumen.', 'Pulse Entregar para enviar el dinero a la administración.'],
-    note: 'Un pago que ya está en una entrega no se puede incluir en otra.',
+    title: 'Pagos',
+    points: ['El lector no recibe dinero.', 'Los suscriptores pagan en la oficina del acueducto por Nequi, Daviplata o transferencia bancaria.', 'Si un suscriptor pregunta, indíquele que lleve el recibo a la oficina.'],
+    note: 'Su trabajo en campo es registrar las lecturas del medidor.',
   },
 ]
 

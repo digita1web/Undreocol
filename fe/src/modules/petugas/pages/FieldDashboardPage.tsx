@@ -17,20 +17,17 @@ export function FieldDashboardPage({ customers, setPage, summary }: FieldDashboa
   const assignedCustomers = summary?.assignedCustomers ?? customers.length
   const paidCustomers = summary?.paidCustomers ?? customers.filter((customer) => customer.billStatus === 'Lunas').length
   const recordedMeters = summary?.recordedMeters ?? customers.filter((customer) => customer.meterStatus === 'Sudah Dicatat').length
-  const pendingDepositAmount = summary?.pendingDepositAmount ?? customers
-    .filter((customer) => customer.depositStatus === 'Belum Disetorkan')
-    .reduce((total, customer) => total + customer.billAmount, 0)
   const monthlyBills = summary?.monthlyBillTotal ?? customers.reduce((total, customer) => total + customer.billAmount, 0)
   const progress = assignedCustomers > 0 ? Math.round((recordedMeters / assignedCustomers) * 100) : 0
   const paidProgress = assignedCustomers > 0 ? Math.round((paidCustomers / assignedCustomers) * 100) : 0
 
   return (
     <>
-      <PageHeader subtitle="Resumen de sus lecturas y cobros." title="Inicio" />
+      <PageHeader subtitle="Resumen de sus lecturas del mes." title="Inicio" />
       <div className="stat-grid three">
         <StatCard stat={{ label: 'Suscriptores asignados', value: String(assignedCustomers), tone: 'blue' }} />
         <StatCard stat={{ label: 'Facturado este mes', value: formatMoney(monthlyBills), tone: 'muted' }} />
-        <StatCard stat={{ label: 'Dinero por entregar', note: summary ? `${formatMoney(summary.pendingVerificationAmount)} en verificación` : undefined, value: formatMoney(pendingDepositAmount), tone: 'orange' }} />
+        <StatCard stat={{ label: 'Lecturas pendientes', note: 'Suscriptores sin lectura este mes', value: String(Math.max(assignedCustomers - recordedMeters, 0)), tone: 'orange' }} />
       </div>
 
       <div className="dashboard-grid">

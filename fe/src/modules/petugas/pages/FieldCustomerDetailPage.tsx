@@ -8,11 +8,10 @@ import { formatMoney, formatMonthYear, statusLabel } from '../../../utils/locale
 
 type FieldCustomerDetailPageProps = {
   customer: FieldCustomer
-  onPay: (customer: FieldCustomer) => void
   setPage: SetPage
 }
 
-export function FieldCustomerDetailPage({ customer, onPay, setPage }: FieldCustomerDetailPageProps) {
+export function FieldCustomerDetailPage({ customer, setPage }: FieldCustomerDetailPageProps) {
   const usage = customer.currentMeter - customer.lastMeter
   const paymentStatus = getFieldPaymentStatus(customer)
   const history = [...(customer.meterHistory ?? [])].sort((left, right) => right.period.localeCompare(left.period))
@@ -70,10 +69,8 @@ export function FieldCustomerDetailPage({ customer, onPay, setPage }: FieldCusto
               Registrar lectura primero
             </button>
           ) : (
-            <button className="primary block" disabled={paymentStatus !== 'Belum Membayar'} onClick={() => onPay(customer)}>
-              <Icon name="money" />
-              {paymentStatus === 'Belum Membayar' ? 'Registrar pago' : 'Pago registrado'}
-            </button>
+            // Payments are received at the office (Nequi, Daviplata, transfer).
+            <p className="muted">El suscriptor paga en la oficina del acueducto.</p>
           )}
         </section>
       </div>

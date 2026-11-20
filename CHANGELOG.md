@@ -7,6 +7,11 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **Pagos en la oficina** (*Facturación → Registrar pagos*): buscar suscriptor, registrar pago por Nequi, Daviplata o transferencia (efectivo opcional) con número de comprobante único por medio, fecha de recibido, nota y soporte privado. Incluye totales del mes por medio y anulación con motivo.
+- **Medios de pago configurables** en Ajustes; una caja por medio (Nequi, Daviplata, Cuenta bancaria, Caja efectivo).
+- Ficha del lector con lecturas del periodo, pendientes e historial de lecturas.
+- Tablero: recaudado del mes, facturas por pagar y saldo de todas las cajas.
+- `scripts/e2e_pago_oficina.mjs`: prueba de punta a punta del pago en la interfaz real.
 - **Nombre y marca Undrecol** (creador: Mateo Castro), con logo genérico de gota de agua, favicon e íconos de la app instalable. `9bbc146`, `f5908d7`
 - **Recibo editable por acueducto** en *Ajustes → Formato del recibo*: nombre, dos líneas libres (NIT, dirección), ciudad, título, nombre del cargo fijo, texto del sello, símbolo de moneda y hasta 5 notas con `{dia_vencimiento}` y `{recargo}`. Incluye vista previa en vivo. `9bbc146`
 - **Logo propio del acueducto** en el recibo (PNG/JPG ≤ 1 MB), con opción de volver al genérico. `f5908d7`
@@ -16,9 +21,12 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 - Migración que pasa la moneda de las cajas a COP; es reversible. `a54d83f`
 - Herramientas de verificación: `scripts/check_i18n.py` y `scripts/smoke_ui.mjs`; CI con PHP 8.4, tests, lint y chequeo de idioma. `1087bd1`
 - Documentos `HARNESS.md` y `CHANGELOG.md`.
-- 16 tests nuevos de backend (de 32 a 48).
+- 28 tests nuevos de backend (de 32 a 60).
 
 ### Cambiado
+- **El lector solo registra lecturas**: se retiran sus pantallas de Cobros y Entregas; al guardar una lectura pasa al siguiente suscriptor pendiente. Se elimina "Verificar entregas" del menú (queda solo como historial).
+- Ayudas y pregunta frecuente pública: el pago se hace en la oficina; el lector no recibe dinero.
+- Migración `office_payments`: medio de pago, tipo de caja y estado del pago pasan de `enum` a texto; nuevas columnas `reference` y `registered_by`; la caja QRIS heredada se elimina solo si no tiene historial.
 - **Toda la interfaz en español** (administración, lector, sitio público), con moneda en pesos (`$ 12.500`), fechas `es-CO`, zona horaria `America/Bogota` y meses en español. `5424a60` … `1087bd1`
 - Mensajes del backend, registros de auditoría y correo de recuperación de contraseña en español. `c65db3b`
 - Rutas en español: `/sitio`, `/admin/...`, `/lector/...`. `5424a60`

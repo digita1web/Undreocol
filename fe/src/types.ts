@@ -15,6 +15,7 @@ export type Page =
   | 'officer-detail'
   | 'receipts'
   | 'receipt-bulk'
+  | 'payments'
   | 'verification'
   | 'deposit-detail'
   | 'cash'
@@ -33,8 +34,6 @@ export type Page =
   | 'field-customers'
   | 'field-customer-detail'
   | 'field-meter'
-  | 'field-payments'
-  | 'field-deposits'
   | 'field-profile'
   | 'field-help'
 
@@ -110,6 +109,12 @@ export type DashboardSummary = {
     cash: number
     qris: number
   }
+  /** Every cash account (one per payment method) with its balance. */
+  accounts: Array<{ balance: number; name: string; type: string }>
+  /** Office payments received this calendar month (voided excluded). */
+  collectedThisMonth: number
+  /** Bills still waiting for payment. */
+  unpaidBills: number
   periodLabel: string
   billingWindow: {
     dueDay: number

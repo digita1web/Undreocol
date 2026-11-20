@@ -32,7 +32,7 @@ export const navGroups: NavEntry[] = [
     icon: 'receipt',
     items: [
       { page: 'receipts', label: 'Imprimir recibos' },
-      { page: 'verification', label: 'Verificar entregas' },
+      { page: 'payments', label: 'Registrar pagos' },
     ],
   },
   {

@@ -114,7 +114,7 @@ export const publicFaq = [
     items: [
       {
         question: '¿Cómo pago la factura del agua?',
-        answer: 'Puede pagar al lector de su zona cuando le entregue el recibo, o en la oficina del acueducto.',
+        answer: 'En la oficina del acueducto, por Nequi, Daviplata o transferencia bancaria. Lleve su recibo; el lector no recibe dinero.',
       },
       {
         question: '¿Hasta qué día puedo pagar sin recargo?',

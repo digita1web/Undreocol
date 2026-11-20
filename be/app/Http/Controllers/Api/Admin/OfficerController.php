@@ -7,6 +7,7 @@ use App\Http\Requests\Api\Admin\StoreOfficerRequest;
 use App\Http\Requests\Api\Admin\UpdateOfficerRequest;
 use App\Models\Bill;
 use App\Models\Customer;
+use App\Models\MeterReading;
 use App\Models\OfficerDeposit;
 use App\Models\Setting;
 use App\Models\User;
@@ -73,8 +74,17 @@ class OfficerController extends Controller
             ->latest('submitted_at')
             ->get();
 
+        // The reader only reads meters (payments are made at the office).
+        $recordedReadings = MeterReading::query()
+            ->whereIn('customer_id', $customerIds)
+            ->where('period_month', $month)
+            ->where('period_year', $year)
+            ->count();
+
         $data['summary'] = [
             'customers' => $customerIds->count(),
+            'pending_readings' => max($customerIds->count() - $recordedReadings, 0),
+            'recorded_readings' => $recordedReadings,
             'pending_deposit' => (int) round((float) $deposits->where('status', 'pending')->sum('total_amount')),
             'total_bill' => (int) round((float) Bill::query()
                 ->whereIn('customer_id', $customerIds)
@@ -87,6 +97,24 @@ class OfficerController extends Controller
                 ->where('period_year', $year)
                 ->sum('received_amount')),
         ];
+        $data['readings'] = MeterReading::query()
+            ->with('customer:id,customer_code,name')
+            ->where('officer_id', $officer->id)
+            ->latest('recorded_at')
+            ->latest('id')
+            ->limit(100)
+            ->get()
+            ->map(fn (MeterReading $reading) => [
+                'current_meter' => (int) $reading->current_meter,
+                'customer_code' => $reading->customer?->customer_code,
+                'customer_name' => $reading->customer?->name,
+                'id' => $reading->id,
+                'period' => sprintf('%04d-%02d', $reading->period_year, $reading->period_month),
+                'previous_meter' => (int) $reading->previous_meter,
+                'recorded_at' => $reading->recorded_at?->toDateString(),
+                'usage' => (int) $reading->usage,
+            ])->values();
+        // Legacy field-collection history (kept for old databases).
         $data['deposits'] = $deposits->map(fn (OfficerDeposit $deposit) => [
             'cash' => (int) round((float) $deposit->cash_total),
             'customer_count' => (int) $deposit->payments_count,

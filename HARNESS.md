@@ -41,7 +41,7 @@ Las cuatro deben pasar. El CI ([.github/workflows/ci.yml](.github/workflows/ci.y
 
 | # | Comando | Qué garantiza |
 |---|---|---|
-| 1 | `cd be && php artisan test` | Backend: 48 tests (SQLite en memoria) |
+| 1 | `cd be && php artisan test` | Backend: 60 tests (SQLite en memoria) |
 | 2 | `cd fe && npm run build && npm run lint` | Tipos TypeScript + bundle; el lint no debe sumar avisos nuevos |
 | 3 | `python3 scripts/check_i18n.py` | Ningún texto visible en indonesio (sale con 1 si encuentra) |
 | 4 | Prueba de humo en navegador (sección 3) | La app real carga, inicia sesión y no muestra errores ni indonesio |
@@ -77,6 +77,12 @@ CHROME_BIN=/ruta/a/chrome-headless-shell SMOKE_USER=admin SMOKE_PASS=Prueba-2026
 
 Para el módulo del lector hay que crear antes una zona, un lector y un suscriptor, desde el panel o por la API, y repetir el paso 4 con `SMOKE_USER=<usuario del lector>` y `SMOKE_PASS=<su celular>` en las rutas `/lector/...`.
 
+**Prueba de punta a punta del pago en oficina** ([scripts/e2e_pago_oficina.mjs](scripts/e2e_pago_oficina.mjs)). Sobre una base **limpia** con los servidores de los pasos 2 y 3, crea por la API la zona, el lector, el suscriptor, la lectura y la impresión del recibo. Luego registra el pago **en la interfaz** (buscar → Registrar pago → Nequi → comprobante) y verifica que la factura quedó pagada y que el valor entró a la caja Nequi:
+
+```bash
+ADMIN_PASS=Prueba-2026 node scripts/e2e_pago_oficina.mjs /tmp/capturas   # sale con 1 si algo falla
+```
+
 El script **sale con código 1 si el login falla**. Por cada página devuelve la ruta final, las líneas sospechosas y los errores de consola.
 
 ---
@@ -106,7 +112,17 @@ Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el forma
 - Los seeders son idempotentes y **no sobrescriben** lo configurado (`firstOrCreate`).
 - Al modelo `Setting` (cast `array`) se le pasan valores PHP, **nunca** `json_encode()` (ver trampa T3).
 
-### R7. Licencia
+### R7. Pagos en oficina
+- El suscriptor paga **en la oficina**; el administrador registra el pago en *Facturación → Registrar pagos*. El lector **no recibe dinero**: solo registra lecturas.
+- Medios configurables en Ajustes (`payment_methods`): Nequi, Daviplata y transferencia activos por defecto; efectivo (`tunai`) disponible pero desactivado. Siempre debe quedar al menos uno activo.
+- Los medios digitales exigen un número de comprobante **único por medio**.
+- El pago queda firme al registrarlo: la factura queda pagada y el valor entra como ingreso a la caja del medio (una caja por medio). El recargo por mora se calcula con la **fecha en que se recibió el dinero**, que no puede ser futura.
+- No se cobra una factura cuyo recibo no está impreso, o que debe reimprimirse tras corregir una lectura.
+- Un error se corrige **anulando** el pago con un motivo: el ingreso queda como `voided` en el historial, la factura se reabre y el comprobante se libera. Nunca se borra un pago.
+- Los soportes de pago se guardan en el disco **privado** y solo los descarga el administrador.
+- Catálogo de medios: [be/app/Support/PaymentMethods.php](be/app/Support/PaymentMethods.php). Las entregas de dinero del lector (`officer_deposits`) son historial heredado: no se crean nuevas.
+
+### R8. Licencia
 MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](LICENSE); Undrecol (Mateo Castro) se agrega encima.
 
 ### Terminología
@@ -117,7 +133,8 @@ MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](L
 | petugas | lector / cobrador (códigos `LEC-001`) |
 | setoran | entrega (de dinero a caja) |
 | kwitansi / tagihan | recibo (`REC-…`) / factura |
-| kas tunai / kas qris | caja efectivo / caja digital |
+| kas tunai / kas qris | caja efectivo / (QRIS: solo historial) |
+| método `nequi` / `daviplata` / `transferencia` / `tunai` | Nequi / Daviplata / Transferencia bancaria / Efectivo (cada uno con su caja) |
 | dusun / rw / rt / kampung | sector / zona / manzana / barrio |
 | admin_fee | cargo fijo (por defecto "Mantenimiento alcantarillado") |
 | denda | recargo por mora |
@@ -133,6 +150,9 @@ MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](L
 | 2026-11-19 | Formato del recibo editable por acueducto, incluido el logo. |
 | 2026-11-19 | Medidores analógicos con lectura por foto/OCR (pendiente); digitales más adelante. |
 | 2026-11-19 | Rutas en español: `/sitio`, `/admin/...`, `/lector/...`. |
+| 2026-11-19 | Pagos solo en la oficina, por Nequi, Daviplata o transferencia bancaria; sin pagos en línea. Medios configurables por acueducto (efectivo opcional). |
+| 2026-11-19 | El lector solo lee medidores; el administrador registra los pagos (sin rol de cajero aparte). |
+| 2026-11-19 | Se mantiene la regla de recibo impreso antes de cobrar, para cobrar siempre el valor del recibo vigente. |
 
 ---
 
@@ -154,7 +174,7 @@ MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](L
 ## 7. Pendientes conocidos
 
 1. **Seguridad:** contraseñas por defecto (`INITIAL_ADMIN_PASSWORD=password`; la contraseña del lector es su celular) y 13 avisos de `composer audit`.
-2. **QRIS (Indonesia):** retirar o reemplazar por un medio de pago colombiano. Los códigos `qris` siguen en BD y API.
+2. **Restos de QRIS / entregas:** el código `qris` y las pantallas de entregas (`/admin/verificar-entregas`, fuera del menú) quedan solo para bases con historial; `qris_proof_path` en `payments` y el flujo de entregas del seeder demo siguen existiendo.
 3. **Lectura de medidor:** foto obligatoria, OCR de medidor analógico (Tesseract.js) con confirmación manual y cola sin conexión (IndexedDB).
 4. **Datos demo** (`PamsimasSeeder`, `SEED_DEMO_DATA=true`) y repositorios *mock* del frontend siguen con nombres y zonas de Indonesia; los usan 11 archivos de test.
 5. Documentación en `docs/` todavía en indonesio; `docker-compose.yml` sin adaptar (no se usa Docker).

@@ -244,4 +244,17 @@ class OfficePaymentTest extends TestCase
             ->assertJsonPath('data.payment_methods.1.enabled', false)
             ->assertJsonPath('data.payment_methods.3.enabled', true);
     }
+
+    public function test_officer_detail_reports_readings_instead_of_collections(): void
+    {
+        $bill = $this->printedBill(9, 2026);
+        Setting::query()->updateOrCreate(['key' => 'billing_period'], ['value' => ['month' => 9, 'year' => 2026, 'due_day' => 25]]);
+
+        Sanctum::actingAs($this->admin);
+        $this->getJson("/api/admin/officers/{$this->officer->id}")->assertOk()
+            ->assertJsonPath('data.summary.recorded_readings', 1)
+            ->assertJsonPath('data.readings.0.customer_code', $bill->customer->customer_code)
+            ->assertJsonPath('data.readings.0.usage', 15)
+            ->assertJsonPath('data.readings.0.period', '2026-09');
+    }
 }

@@ -77,10 +77,16 @@ function DashboardContent({ setPage, summary }: { setPage: SetPage; summary: Das
       value: formatNumber(summary.activeCustomers),
     },
     {
-      label: 'Entregas por verificar',
-      note: 'Entregas de dinero por revisar',
+      label: 'Recaudado este mes',
+      note: 'Pagos registrados en oficina',
+      tone: 'green',
+      value: formatCurrency(summary.collectedThisMonth),
+    },
+    {
+      label: 'Facturas por pagar',
+      note: 'Pendientes de todos los periodos',
       tone: 'orange',
-      value: formatNumber(summary.pendingDeposits),
+      value: formatNumber(summary.unpaidBills),
     },
     {
       label: 'Gastos del mes',
@@ -92,7 +98,7 @@ function DashboardContent({ setPage, summary }: { setPage: SetPage; summary: Das
   return (
     <>
       <BillingWindowBanner billingWindow={summary.billingWindow} />
-      <section className="stat-grid three">
+      <section className="stat-grid four">
         {stats.map((stat) => (
           <StatCard key={stat.label} stat={stat} />
         ))}
@@ -121,14 +127,12 @@ function DashboardContent({ setPage, summary }: { setPage: SetPage; summary: Das
           <div className="panel-title">
             <h3>Resumen de caja</h3>
           </div>
-          <div className="row-item">
-            <span>Caja efectivo</span>
-            <strong>{formatCurrency(summary.cashAccounts.cash)}</strong>
-          </div>
-          <div className="row-item">
-            <span>Caja QRIS</span>
-            <strong>{formatCurrency(summary.cashAccounts.qris)}</strong>
-          </div>
+          {summary.accounts.map((account) => (
+            <div className="row-item" key={account.type}>
+              <span>{account.name}</span>
+              <strong>{formatCurrency(account.balance)}</strong>
+            </div>
+          ))}
           <a
             className="primary"
             href={resolvePath('cash')}

@@ -74,6 +74,7 @@ function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selecte
   const [meterNote, setMeterNote] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [savedMessage, setSavedMessage] = useState('')
   const submittedAt = new Intl.DateTimeFormat(APP_LOCALE, { dateStyle: 'full', timeStyle: 'short', timeZone: APP_TIME_ZONE }).format(new Date())
   const numericPreviousMeter = Number(previousMeter) || 0
   const numericMeter = currentMeter ? Number(currentMeter) : null
@@ -119,7 +120,16 @@ function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selecte
     setSaveError('')
     try {
       await onSaveMeter(customer.id, numericPreviousMeter, numericMeter, total, submittedAt, billingPeriod)
-      setPage('field-payments')
+      // The reader only reads meters now (payments are made at the office):
+      // move straight to the next subscriber still without a reading.
+      const nextPending = customers.find((item) => item.id !== customer.id
+        && !item.meterHistory?.some((reading) => reading.period === billingPeriod))
+      if (nextPending) {
+        setSavedMessage(`Lectura de ${customer.name} guardada. Siguiente: ${nextPending.name}.`)
+        changeCustomer(nextPending.id)
+      } else {
+        setPage('field-dashboard')
+      }
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'No se pudo guardar la lectura; intente de nuevo.')
     } finally {
@@ -222,6 +232,7 @@ function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selecte
             </button>
           </div>
           {saveError && <p className="error-panel">{saveError}</p>}
+          {savedMessage && !saveError && <p className="muted" role="status">{savedMessage}</p>}
         </section>
       </div>
     </>

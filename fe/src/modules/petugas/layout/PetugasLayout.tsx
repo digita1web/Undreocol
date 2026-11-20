@@ -9,8 +9,6 @@ const petugasNav: Array<{ icon: string; label: string; page: Page }> = [
   { icon: 'grid', label: 'Inicio', page: 'field-dashboard' },
   { icon: 'user', label: 'Suscriptores', page: 'field-customers' },
   { icon: 'chart', label: 'Lectura', page: 'field-meter' },
-  { icon: 'wallet', label: 'Cobros', page: 'field-payments' },
-  { icon: 'receipt', label: 'Entregas', page: 'field-deposits' },
 ]
 
 type PetugasLayoutProps = {

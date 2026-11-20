@@ -36,11 +36,11 @@ export function OfficerDetailPage({ officer: selectedOfficer, setPage }: { offic
   }
 
   const officer = detail?.officer ?? selectedOfficer
-  const summary = detail?.summary ?? { customers: officer.customers, pendingDeposit: 0, totalBill: 0, verifiedDeposit: 0 }
+  const summary = detail?.summary ?? { customers: officer.customers, pendingReadings: 0, recordedReadings: 0, totalBill: 0 }
   const areas = officer.areas?.length ? officer.areas : [officer.area]
-  const deposits = detail?.deposits ?? []
+  const readings = detail?.readings ?? []
   const pageSize = 15
-  const paginatedHistory = deposits.slice((pageNumber - 1) * pageSize, pageNumber * pageSize)
+  const paginatedHistory = readings.slice((pageNumber - 1) * pageSize, pageNumber * pageSize)
 
   return (
     <>
@@ -66,8 +66,8 @@ export function OfficerDetailPage({ officer: selectedOfficer, setPage }: { offic
           <section className="stat-grid two compact-summary-cards">
             <StatCard stat={{ label: 'Suscriptores asignados', value: String(summary.customers), tone: 'blue' }} />
             <StatCard stat={{ label: 'Facturado este mes', value: formatCurrency(summary.totalBill), tone: 'blue' }} />
-            <StatCard stat={{ label: 'Entregas verificadas', value: formatCurrency(summary.verifiedDeposit), tone: 'green' }} />
-            <StatCard stat={{ label: 'En verificación', value: formatCurrency(summary.pendingDeposit), tone: 'orange' }} />
+            <StatCard stat={{ label: 'Lecturas del periodo', value: String(summary.recordedReadings), tone: 'green' }} />
+            <StatCard stat={{ label: 'Lecturas pendientes', value: String(summary.pendingReadings), tone: 'orange' }} />
           </section>
           <article className="panel officer-area-panel compact-area-card">
             <div className="panel-title"><h3>Zonas asignadas</h3></div>
@@ -75,23 +75,19 @@ export function OfficerDetailPage({ officer: selectedOfficer, setPage }: { offic
           </article>
         </div>
       </section>
-      <TableCard footer={buildPaginationSummary(pageNumber, pageSize, deposits.length, 'entregas')} pagination={{ onPageChange: setPageNumber, page: pageNumber, pageSize, total: deposits.length }} title="Historial de entregas">
-        <thead><tr><th>Fecha</th><th>Periodo</th><th>Suscriptores</th><th>Efectivo</th><th>QRIS</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <TableCard footer={buildPaginationSummary(pageNumber, pageSize, readings.length, 'lecturas')} pagination={{ onPageChange: setPageNumber, page: pageNumber, pageSize, total: readings.length }} title="Lecturas registradas">
+        <thead><tr><th>Fecha</th><th>Periodo</th><th>Código</th><th>Suscriptor</th><th>Lectura anterior</th><th>Lectura actual</th><th>Consumo</th></tr></thead>
         <tbody>
-          {paginatedHistory.length === 0 && <tr><td colSpan={8}>El lector todavía no tiene entregas.</td></tr>}
-          {paginatedHistory.map((deposit) => (
-            <tr key={deposit.id}>
-              <td>{formatDate(deposit.date)}</td>
-              <td>{formatPeriod(deposit.period)}</td>
-              <td>{deposit.customerCount}</td>
-              <td>{formatCurrency(deposit.cash)}</td>
-              <td>{formatCurrency(deposit.qris)}</td>
-              <td>{formatCurrency(deposit.total)}</td>
-              <td><Badge status={deposit.status === 'verified' ? 'Terverifikasi' : deposit.status === 'pending' ? 'Menunggu Verifikasi' : 'Ditolak'} /></td>
-              <td><button className="link" onClick={() => {
-                sessionStorage.setItem('pamsimas-selected-deposit-id', String(deposit.id))
-                setPage('deposit-detail')
-              }}>Ver detalle</button></td>
+          {paginatedHistory.length === 0 && <tr><td colSpan={7}>El lector todavía no ha registrado lecturas.</td></tr>}
+          {paginatedHistory.map((reading) => (
+            <tr key={reading.id}>
+              <td>{formatDate(reading.recordedAt)}</td>
+              <td>{formatPeriod(reading.period)}</td>
+              <td>{reading.customerCode}</td>
+              <td>{reading.customerName}</td>
+              <td>{reading.previousMeter} m³</td>
+              <td>{reading.currentMeter} m³</td>
+              <td><strong>{reading.usage} m³</strong></td>
             </tr>
           ))}
         </tbody>

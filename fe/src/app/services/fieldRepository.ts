@@ -1,20 +1,15 @@
 import { appEnvironment } from '../config/environment'
-import { fieldCustomersSeed, fieldProfileSeed, getFieldBillSummary, getFieldBillingSettings, type FieldCustomer, type FieldDeposit, type FieldMeterHistory, type FieldProfile } from '../../modules/petugas/data/petugasData'
+import { fieldCustomersSeed, fieldProfileSeed, getFieldBillingSettings, type FieldCustomer, type FieldMeterHistory, type FieldProfile } from '../../modules/petugas/data/petugasData'
 import type { Customer } from '../../types'
 import { readMockCustomers, writeMockCustomers } from './mockApiService'
-import { listDeposits as listFinanceDeposits, registerFieldDeposit, type FieldDepositInput } from './financeMockRepository'
 import { mockOfficerRepository } from './adminMockRepository'
-import { apiRequest, createIdempotencyKey } from './apiClient'
+import { apiRequest } from './apiClient'
 
 export type FieldRepository = {
   getDashboard(): Promise<FieldDashboardSummary>
   getProfile(): Promise<FieldProfile>
   listCustomers(): Promise<FieldCustomer[]>
-  listDeposits(): Promise<FieldDeposit[]>
   saveMeter(customerId: string, previousMeter: number, currentMeter: number, billAmount: number, submittedAt: string, billingPeriod: string): Promise<FieldCustomer>
-  payCustomer(customerId: string, method: 'Tunai' | 'QRIS', proof?: PaymentProof, billId?: number): Promise<FieldCustomer>
-  updatePaymentProof(customerId: string, proof: PaymentProof, paymentId?: number): Promise<FieldCustomer>
-  createDeposit(deposit: FieldDeposit, customers: FieldCustomer[]): Promise<FieldDeposit>
 }
 
 export type FieldDashboardSummary = {
@@ -31,22 +26,6 @@ export type FieldDashboardSummary = {
   dueDay: number
 }
 
-export type PaymentProof = {
-  file?: File
-  name: string
-  preview?: string
-  qrisFile?: File
-  qrisName?: string
-  qrisPreview?: string
-}
-type LaravelDeposit = {
-  id: number
-  payment_summary: { cash: number; count: number; qris: number }
-  period: string
-  received_at?: string | null
-  status: 'pending' | 'verified' | 'rejected'
-  submitted_at?: string
-}
 
 const CUSTOMER_KEY = 'pamsimas.mock.field.customers.v1'
 
@@ -143,17 +122,6 @@ function writeSharedFieldCustomers(customers: FieldCustomer[]) {
   write(CUSTOMER_KEY, customers)
 }
 
-function toFieldDeposit(deposit: ReturnType<typeof listFinanceDeposits>[number]): FieldDeposit {
-  return {
-    id: `SET-${String(deposit.id).padStart(3, '0')}`,
-    date: deposit.received_at ?? deposit.submitted_at,
-    period: deposit.period,
-    customerCount: deposit.payment_summary.count,
-    cash: deposit.payment_summary.cash,
-    qris: deposit.payment_summary.qris,
-    status: deposit.status === 'verified' ? 'Terverifikasi' : deposit.status === 'pending' ? 'Menunggu Verifikasi' : 'Belum Diserahkan',
-  }
-}
 
 export const mockFieldRepository: FieldRepository = {
   async getDashboard() {
@@ -193,7 +161,6 @@ export const mockFieldRepository: FieldRepository = {
     writeSharedFieldCustomers(customers)
     return customers
   },
-  async listDeposits() { return listFinanceDeposits().map(toFieldDeposit) },
   async saveMeter(customerId, previousMeter, currentMeter, billAmount, submittedAt, billingPeriod) {
     const customers = readSharedFieldCustomers()
     const customer = customers.find((item) => item.id === customerId)
@@ -207,63 +174,6 @@ export const mockFieldRepository: FieldRepository = {
     const masterCustomers = readMockCustomers()
     writeMockCustomers(masterCustomers.map((item) => item.id === customerId ? { ...item, billAmount, meterEnd: currentMeter, meterPeriod: billingPeriod, meterRecordedAt: submittedAt, meterStart: previousMeter, meterUsage: currentMeter - previousMeter, paymentStatus: 'Belum Membayar' as const, status: 'Menunggak' as const } : item))
     return next
-  },
-  async payCustomer(customerId, method, proof, _billId) {
-    const customers = readSharedFieldCustomers()
-    const customer = customers.find((item) => item.id === customerId)
-    if (!customer) throw new Error('No se encontró el suscriptor.')
-    const appliedLateFee = getFieldBillSummary(customer).lateFee
-    const next = {
-      ...customer,
-      baseBillAmount: customer.baseBillAmount ?? customer.billAmount,
-      billStatus: 'Sudah Membayar' as const,
-      lateFeeAmount: appliedLateFee,
-      depositStatus: 'Belum Disetorkan' as const,
-      paymentMethod: method,
-      paymentPaidAt: new Date().toISOString(),
-      paymentProofName: proof?.name,
-      paymentProofPreview: proof?.preview,
-      qrisProofName: method === 'QRIS' ? proof?.qrisName : undefined,
-      qrisProofPreview: method === 'QRIS' ? proof?.qrisPreview : undefined,
-    }
-    write(CUSTOMER_KEY, customers.map((item) => item.id === customerId ? next : item))
-    const masterCustomers = readMockCustomers()
-    writeMockCustomers(masterCustomers.map((item) => item.id === customerId ? { ...item, paymentMethod: method, paymentStatus: 'Sudah Membayar' as const } : item))
-    return next
-  },
-  async updatePaymentProof(customerId, proof, _paymentId) {
-    const customers = readSharedFieldCustomers()
-    const customer = customers.find((item) => item.id === customerId)
-    if (!customer) throw new Error('No se encontró el suscriptor.')
-    const next = {
-      ...customer,
-      paymentProofName: proof.name ?? customer.paymentProofName,
-      paymentProofPreview: proof.preview ?? customer.paymentProofPreview,
-      qrisProofName: proof.qrisName ?? customer.qrisProofName,
-      qrisProofPreview: proof.qrisPreview ?? customer.qrisProofPreview,
-    }
-    write(CUSTOMER_KEY, customers.map((item) => item.id === customerId ? next : item))
-    return next
-  },
-  async createDeposit(deposit, customers) {
-    const input: FieldDepositInput = {
-      ...deposit,
-      payments: customers.map((customer) => ({
-        bill_amount: getFieldBillSummary(customer).totalAmount,
-        customer_area: `${customer.dusun} / ${customer.rw} / ${customer.rt} / ${customer.kampung}`,
-        customer_id: customer.id,
-        customer_name: customer.name,
-        method: customer.paymentMethod === 'QRIS' ? 'QRIS' : 'Tunai',
-        payment_date: customer.paymentPaidAt,
-        proof_name: customer.paymentProofName,
-        proof_preview: customer.paymentProofPreview,
-        qris_proof_name: customer.qrisProofName,
-        qris_proof_preview: customer.qrisProofPreview,
-        receipt_number: `INV-${(customer.billingPeriod ?? '2026-08').replace('-', '')}-${customer.id.replace(/\D/g, '').slice(-4)}`,
-        total_usage: Math.max(customer.currentMeter - customer.lastMeter, 0),
-      })),
-    }
-    return toFieldDeposit(registerFieldDeposit(input))
   },
 }
 
@@ -323,18 +233,6 @@ export const realFieldRepository: FieldRepository = {
     customers.forEach((customer) => realCustomerCache.set(customer.id, customer))
     return customers
   },
-  async listDeposits() {
-    const deposits = (await apiRequest<{ data: LaravelDeposit[] }>('/petugas/deposits?per_page=50')).data
-    return deposits.map((deposit) => ({
-      cash: Number(deposit.payment_summary.cash),
-      customerCount: deposit.payment_summary.count,
-      date: deposit.received_at ?? deposit.submitted_at ?? '-',
-      id: `SET-${String(deposit.id).padStart(3, '0')}`,
-      period: deposit.period,
-      qris: Number(deposit.payment_summary.qris),
-      status: deposit.status === 'verified' ? 'Terverifikasi' : deposit.status === 'pending' ? 'Menunggu Verifikasi' : 'Belum Diserahkan',
-    }))
-  },
   async saveMeter(customerId, previousMeter, currentMeter, _billAmount, _submittedAt, billingPeriod) {
     const [year, month] = billingPeriod.split('-').map(Number)
     const customer = await findRealCustomer(customerId)
@@ -346,66 +244,7 @@ export const realFieldRepository: FieldRepository = {
     realCustomerCache.set(customerId, response.data)
     return response.data
   },
-  async payCustomer(customerId, method, proof, billId) {
-    if (!proof?.file) throw new Error('Debe elegir la foto del recibo sellado.')
-    const form = new FormData()
-    const customer = await findRealCustomer(customerId)
-    if (!customer?.backendId) throw new Error('No se encontró el suscriptor en la base de datos.')
-    form.append('customer_id', String(customer.backendId))
-    form.append('method', method.toLowerCase())
-    form.append('proof', proof.file)
-    // Pin the exact bill being paid — without this the backend falls back to
-    // "the customer's latest bill", which silently pays the wrong period's
-    // bill (or rejects with "kwitansi belum dicetak" for a newer unprinted
-    // bill) whenever the petugas is looking at a month that isn't the
-    // customer's most recent one.
-    if (billId) form.append('bill_id', String(billId))
-    if (method === 'QRIS') {
-      if (!proof.qrisFile) throw new Error('Debe elegir el comprobante QRIS.')
-      form.append('qris_proof', proof.qrisFile)
-    }
-    const response = await apiRequest<{ data: FieldCustomer }>('/petugas/payments', { body: form, method: 'POST' })
-    const refreshedCustomer = { ...response.data, billStatus: 'Sudah Membayar' as const, paymentMethod: method }
-    realCustomerCache.set(customerId, refreshedCustomer)
-    return refreshedCustomer
-  },
-  async updatePaymentProof(customerId, proof, paymentId) {
-    const customer = await findRealCustomer(customerId)
-    const targetPaymentId = paymentId ?? customer?.paymentId
-    if (!targetPaymentId) throw new Error('No se encontró el pago de este suscriptor.')
-    const form = new FormData()
-    if (proof.file) form.append('proof', proof.file)
-    if (proof.qrisFile) form.append('qris_proof', proof.qrisFile)
-    const response = await apiRequest<{ data: FieldCustomer }>(`/petugas/payments/${targetPaymentId}/proof`, { body: form, method: 'POST' })
-    realCustomerCache.set(customerId, response.data)
-    return response.data
-  },
-  async createDeposit(deposit) {
-    const period = normalizeFieldPeriod(deposit.period)
-    const response = await apiRequest<{ data: LaravelDeposit }>('/petugas/deposits', {
-      body: JSON.stringify({ period }),
-      idempotencyKey: createIdempotencyKey('field-deposit'),
-      method: 'POST',
-    })
-    return {
-      cash: response.data.payment_summary.cash,
-      customerCount: response.data.payment_summary.count,
-      date: response.data.received_at ?? response.data.submitted_at ?? new Date().toISOString(),
-      id: `SET-${String(response.data.id).padStart(3, '0')}`,
-      period: response.data.period,
-      qris: response.data.payment_summary.qris,
-      status: 'Menunggu Verifikasi',
-    }
-  },
 }
 
-function normalizeFieldPeriod(period: string) {
-  if (/^\d{4}-\d{2}$/.test(period)) return period
-  const year = period.match(/\d{4}/)?.[0] ?? String(new Date().getFullYear())
-  const monthNames = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember']
-  const month = monthNames.findIndex((name) => period.toLowerCase().includes(name)) + 1
-
-  return `${year}-${String(month > 0 ? month : new Date().getMonth() + 1).padStart(2, '0')}`
-}
 
 export const fieldRepository: FieldRepository = appEnvironment.useMockApi ? mockFieldRepository : realFieldRepository

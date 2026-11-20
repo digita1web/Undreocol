@@ -20,10 +20,9 @@ import {
   type PublicSummary,
 } from './modules/admin/services/adminApi'
 const ExpensesPage = lazy(() => import('./modules/admin/pages/ExpensesPage').then((module) => ({ default: module.ExpensesPage })))
-import { fieldCustomersSeed, fieldProfileSeed, setLiveFieldBillingSettings, type FieldCustomer, type FieldDeposit } from './modules/petugas/data/petugasData'
+import { fieldCustomersSeed, fieldProfileSeed, setLiveFieldBillingSettings, type FieldCustomer } from './modules/petugas/data/petugasData'
 import type { FieldDashboardSummary } from './app/services/fieldRepository'
 import { PetugasLayout } from './modules/petugas/layout/PetugasLayout'
-import { FieldPaymentsPage, PaymentModal } from './modules/petugas/pages/FieldPaymentsPage'
 import { PublicLandingPage } from './modules/publik/pages/PublicLandingPage'
 import {
   defaultPublicMapSettings,
@@ -49,6 +48,7 @@ const OfficerDetailPage = lazy(() => import('./modules/admin/pages/OfficerDetail
 const OfficersPage = lazy(() => import('./modules/admin/pages/OfficersPage').then((module) => ({ default: module.OfficersPage })))
 const ReceiptBulkPage = lazy(() => import('./modules/admin/pages/ReceiptBulkPage').then((module) => ({ default: module.ReceiptBulkPage })))
 const ReceiptsPage = lazy(() => import('./modules/admin/pages/ReceiptsPage').then((module) => ({ default: module.ReceiptsPage })))
+const PaymentsPage = lazy(() => import('./modules/admin/pages/PaymentsPage').then((module) => ({ default: module.PaymentsPage })))
 const ReportsPage = lazy(() => import('./modules/admin/pages/ReportsPage').then((module) => ({ default: module.ReportsPage })))
 const ReportPrintPage = lazy(() => import('./modules/admin/pages/ReportPrintPage').then((module) => ({ default: module.ReportPrintPage })))
 const RtDetailPage = lazy(() => import('./modules/admin/pages/RtDetailPage').then((module) => ({ default: module.RtDetailPage })))
@@ -62,7 +62,6 @@ const SystemSettingsPage = lazy(() => import('./modules/admin/pages/SystemSettin
 const FieldCustomerDetailPage = lazy(() => import('./modules/petugas/pages/FieldCustomerDetailPage').then((module) => ({ default: module.FieldCustomerDetailPage })))
 const FieldCustomersPage = lazy(() => import('./modules/petugas/pages/FieldCustomersPage').then((module) => ({ default: module.FieldCustomersPage })))
 const FieldDashboardPage = lazy(() => import('./modules/petugas/pages/FieldDashboardPage').then((module) => ({ default: module.FieldDashboardPage })))
-const FieldDepositsPage = lazy(() => import('./modules/petugas/pages/FieldDepositsPage').then((module) => ({ default: module.FieldDepositsPage })))
 const FieldHelpPage = lazy(() => import('./modules/petugas/pages/FieldHelpPage').then((module) => ({ default: module.FieldHelpPage })))
 const FieldMeterPage = lazy(() => import('./modules/petugas/pages/FieldMeterPage').then((module) => ({ default: module.FieldMeterPage })))
 const FieldProfilePage = lazy(() => import('./modules/petugas/pages/FieldProfilePage').then((module) => ({ default: module.FieldProfilePage })))
@@ -100,7 +99,6 @@ function App() {
   const [expenses] = useState<string[][]>(initialExpenseRows)
   const [fieldCustomers, setFieldCustomers] = useState<FieldCustomer[]>(() => appEnvironment.useMockApi ? loadStoredFieldCustomers() : [])
   const [fieldCustomersLoaded, setFieldCustomersLoaded] = useState(appEnvironment.useMockApi)
-  const [fieldDeposits, setFieldDeposits] = useState<FieldDeposit[]>(() => appEnvironment.useMockApi ? loadStoredFieldDeposits() : [])
   const [fieldProfile, setFieldProfile] = useState(fieldProfileSeed)
   const [fieldDashboardSummary, setFieldDashboardSummary] = useState<FieldDashboardSummary | null>(null)
   const [publicMapSettings, setPublicMapSettings] = useState<PublicMapSettings>(() => appEnvironment.useMockApi ? defaultPublicMapSettings : emptyRealPublicMap)
@@ -113,7 +111,6 @@ function App() {
   const [publicSummaryState, setPublicSummaryState] = useState<PublicSummary>({ activeCustomers: 0, overduePercentage: 0, servedAreas: [] })
   const [selectedOfficerId, setSelectedOfficerId] = useState<string | null>(fallbackData.officers[0]?.id ?? null)
   const [selectedFieldCustomerId, setSelectedFieldCustomerId] = useState(() => appEnvironment.useMockApi ? fieldCustomersSeed[0].id : '')
-  const [paymentCustomerId, setPaymentCustomerId] = useState<string | null>(null)
   const [flashMessage, setFlashMessage] = useState('')
   const needsPublicContent = isPublicPage(page) || page === 'map-settings' || page === 'pamsimas-profile'
   const navigateToLogin = useEffectEvent(() => navigate('login'))
@@ -214,7 +211,6 @@ function App() {
     // Dashboard dan profil tidak perlu menunggu seluruh halaman pelanggan selesai.
     loadDashboard()
     load(apiService.field.getProfile(), setFieldProfile)
-    load(apiService.field.listDeposits(), setFieldDeposits)
     setFieldCustomersLoaded(false)
     void apiService.field.listCustomers().then((data) => {
       if (active) setFieldCustomers(data)
@@ -235,12 +231,10 @@ function App() {
     const refreshSharedMockData = () => {
       void Promise.all([
         apiService.field.listCustomers(),
-        apiService.field.listDeposits(),
         apiService.field.getDashboard(),
         apiService.field.getProfile(),
-      ]).then(([nextCustomers, nextDeposits, nextDashboard, nextProfile]) => {
+      ]).then(([nextCustomers, nextDashboard, nextProfile]) => {
         setFieldCustomers(nextCustomers)
-        setFieldDeposits(nextDeposits)
         setFieldDashboardSummary(nextDashboard)
         setFieldProfile(nextProfile)
       })
@@ -317,7 +311,6 @@ function App() {
 
   if (isFieldPage(page)) {
     if (role === 'admin') return <AccessDeniedPage onGoToLogin={goToLogin} />
-    const selectedPaymentCustomer = fieldCustomers.find((customer) => customer.id === paymentCustomerId) ?? null
 
     return (
       <PetugasLayout page={page} profile={fieldProfile} setPage={navigate}>
@@ -326,33 +319,17 @@ function App() {
             customers: fieldCustomers,
             customersLoaded: fieldCustomersLoaded,
             dashboardSummary: fieldDashboardSummary,
-            deposits: fieldDeposits,
             onError: reportFieldLoadError,
             page,
             profile: fieldProfile,
             selectedCustomerId: selectedFieldCustomerId,
             setPage: navigate,
-            setPaymentCustomerId,
             setSelectedCustomerId: setSelectedFieldCustomerId,
             syncAdminCustomerFromField,
             updateCustomers: (updater) => setFieldCustomers((current) => { const next = typeof updater === 'function' ? updater(current) : updater; persistFieldCustomers(next); return next }),
-            updateDeposits: (updater) => setFieldDeposits((current) => { const next = typeof updater === 'function' ? updater(current) : updater; persistFieldDeposits(next); return next }),
           })}
         </Suspense>
         {flashMessage && <div className="toast-message">{flashMessage}</div>}
-        {selectedPaymentCustomer && (
-          <PaymentModal
-            customer={selectedPaymentCustomer}
-            onClose={() => setPaymentCustomerId(null)}
-            onSubmit={(method, proof) => apiService.field.payCustomer(selectedPaymentCustomer.id, method, proof).then((savedCustomer) => {
-              setFieldCustomers((current) => { const next = current.map((customer) => customer.id === savedCustomer.id ? savedCustomer : customer); persistFieldCustomers(next); return next })
-              syncAdminCustomerFromField(savedCustomer)
-            }).catch((error: unknown) => {
-              reportFieldLoadError(error)
-              throw error
-            })}
-          />
-        )}
       </PetugasLayout>
     )
   }
@@ -514,6 +491,8 @@ function renderPage({
       return <OfficersPage officers={officers} onAddOfficer={addOfficer} onSelectOfficer={setSelectedOfficerId} setPage={setPage} />
     case 'officer-detail':
       return <OfficerDetailPage officer={officers.find((officer) => officer.id === selectedOfficerId) ?? officers[0]} setPage={setPage} />
+    case 'payments':
+      return <PaymentsPage notify={notify} />
     case 'receipts':
       return <ReceiptsPage notify={notify} setPage={setPage} />
     case 'receipt-bulk':
@@ -565,32 +544,26 @@ function renderFieldPage({
   customers,
   customersLoaded,
   dashboardSummary,
-  deposits,
   onError,
   page,
   profile,
   selectedCustomerId,
   setPage,
-  setPaymentCustomerId,
   setSelectedCustomerId,
   syncAdminCustomerFromField,
   updateCustomers,
-  updateDeposits,
 }: {
   customers: FieldCustomer[]
   customersLoaded: boolean
   dashboardSummary: FieldDashboardSummary | null
-  deposits: FieldDeposit[]
   onError: (error: unknown) => void
   page: Page
   profile: typeof fieldProfileSeed
   selectedCustomerId: string
   setPage: (page: Page) => void
-  setPaymentCustomerId: (customerId: string | null) => void
   setSelectedCustomerId: (customerId: string) => void
   syncAdminCustomerFromField: (customer: FieldCustomer) => void
   updateCustomers: Dispatch<SetStateAction<FieldCustomer[]>>
-  updateDeposits: Dispatch<SetStateAction<FieldDeposit[]>>
 }) {
   const selectedCustomer = customers.find((customer) => customer.id === selectedCustomerId) ?? customers[0]
 
@@ -601,7 +574,7 @@ function renderFieldPage({
       return <FieldCustomersPage customers={customers} onSelectCustomer={setSelectedCustomerId} setPage={setPage} />
     case 'field-customer-detail':
       return selectedCustomer
-        ? <FieldCustomerDetailPage customer={selectedCustomer} onPay={(customer) => setPaymentCustomerId(customer.id)} setPage={setPage} />
+        ? <FieldCustomerDetailPage customer={selectedCustomer} setPage={setPage} />
         : <FieldCustomersPage customers={customers} onSelectCustomer={setSelectedCustomerId} setPage={setPage} />
     case 'field-meter':
       return (
@@ -623,34 +596,6 @@ function renderFieldPage({
           setPage={setPage}
         />
       )
-    case 'field-payments':
-      return <FieldPaymentsPage
-        activePeriod={dashboardSummary?.period}
-        billing={dashboardSummary ? { dueDay: dashboardSummary.dueDay, lateFee: dashboardSummary.lateFee } : null}
-        customers={customers}
-        onEditPaymentProof={(customerId, proof, paymentId) => apiService.field.updatePaymentProof(customerId, proof, paymentId).then((savedCustomer) => {
-          updateCustomers((current) => current.map((customer) => customer.id === savedCustomer.id ? savedCustomer : customer))
-          syncAdminCustomerFromField(savedCustomer)
-        }).catch((error: unknown) => { onError(error); throw error })}
-        onPayCustomer={(customerId, method, proof, billId) => apiService.field.payCustomer(customerId, method, proof, billId).then((savedCustomer) => {
-          updateCustomers((current) => current.map((customer) => customer.id === savedCustomer.id ? savedCustomer : customer))
-          syncAdminCustomerFromField(savedCustomer)
-        }).catch((error: unknown) => { onError(error); throw error })}
-        onSelectMeterCustomer={setSelectedCustomerId}
-        setPage={setPage}
-      />
-    case 'field-deposits':
-      return <FieldDepositsPage
-        customers={customers}
-        deposits={deposits}
-        onCreateDeposit={(deposit, customerIds) => {
-          const depositedCustomers = customers.filter((customer) => customerIds.includes(customer.id))
-          return apiService.field.createDeposit(deposit, depositedCustomers).then((savedDeposit) => {
-            updateDeposits((current) => [savedDeposit, ...current])
-            updateCustomers((current) => current.map((customer) => customerIds.includes(customer.id) ? { ...customer, depositStatus: 'Menunggu Verifikasi' } : customer))
-          }).catch((error: unknown) => { onError(error); throw error })
-        }}
-      />
     case 'field-profile':
       return <FieldProfilePage profile={profile} />
     case 'field-help':
@@ -671,19 +616,6 @@ function loadStoredFieldCustomers() {
 
 function persistFieldCustomers(customers: FieldCustomer[]) {
   window.localStorage.setItem('pamsimas.mock.field.customers.v1', JSON.stringify(customers))
-}
-
-function loadStoredFieldDeposits() {
-  try {
-    const stored = window.localStorage.getItem('pamsimas.mock.field.deposits.v1')
-    return stored ? JSON.parse(stored) as FieldDeposit[] : []
-  } catch {
-    return []
-  }
-}
-
-function persistFieldDeposits(deposits: FieldDeposit[]) {
-  window.localStorage.setItem('pamsimas.mock.field.deposits.v1', JSON.stringify(deposits))
 }
 
 export default App

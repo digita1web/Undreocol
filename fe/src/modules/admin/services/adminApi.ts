@@ -16,6 +16,7 @@ import {
 } from '../../publik/data/publicData'
 import { areaUnits } from '../data/regionData'
 import { MONTH_NAMES_ES } from '../../../utils/locale'
+import { mapPaymentMethods, type PaymentMethodOption, type PaymentMethodPayload } from './paymentMethods'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api'
 const TOKEN_KEY = 'pamsimas.admin.token'
@@ -192,6 +193,8 @@ export type SystemSettings = {
   adminFee: string
   dueDate: string
   lateFee: string
+  /** Payment methods accepted at the office, with their enabled flag. */
+  paymentMethods: PaymentMethodOption[]
   receiptLayout: ReceiptLayout
   /** data: URI of the receipt logo ('' = use the bundled generic logo). */
   receiptLogoUrl: string
@@ -243,14 +246,26 @@ export type OfficerDepositDetail = {
   total: number
 }
 
+export type OfficerReading = {
+  currentMeter: number
+  customerCode: string
+  customerName: string
+  id: number
+  period: string
+  previousMeter: number
+  recordedAt: string | null
+  usage: number
+}
+
 export type AdminOfficerDetail = {
-  deposits: OfficerDepositDetail[]
   officer: Officer
+  /** Latest meter readings registered by this reader. */
+  readings: OfficerReading[]
   summary: {
     customers: number
-    pendingDeposit: number
+    pendingReadings: number
+    recordedReadings: number
     totalBill: number
-    verifiedDeposit: number
   }
 }
 
@@ -282,6 +297,9 @@ type DashboardSummaryPayload = {
     cash?: number
     qris?: number
   }
+  accounts?: Array<{ balance?: number; name?: string; type?: string }>
+  collected_this_month?: number
+  unpaid_bills?: number
   period_label?: string
   periodLabel?: string
   billing_window?: {
@@ -313,6 +331,9 @@ export async function getDashboardSummary(signal?: AbortSignal): Promise<Dashboa
       monthlyExpenses: listExpenses().filter((expense) => expense.status === 'posted').reduce((total, expense) => total + expense.amount, 0),
       payment: { paidPercentage, unpaidPercentage: activeCustomers.length > 0 ? 100 - paidPercentage : 0 },
       cashAccounts: { cash: getCashBalance(1), qris: getCashBalance(2) },
+      accounts: [{ balance: getCashBalance(1), name: 'Caja efectivo', type: 'tunai' }],
+      collectedThisMonth: 0,
+      unpaidBills: 0,
       periodLabel: 'Modo de prueba',
       billingWindow: {
         dueDay,
@@ -535,28 +556,28 @@ export async function getAdminOfficerDetail(officer: Officer, signal?: AbortSign
   if (appEnvironment.useMockApi) {
     const totalBill = officer.customers * 45000
     return {
-      deposits: [],
       officer,
-      summary: { customers: officer.customers, pendingDeposit: totalBill, totalBill, verifiedDeposit: 0 },
+      readings: [],
+      summary: { customers: officer.customers, pendingReadings: officer.customers, recordedReadings: 0, totalBill },
     }
   }
 
   type LaravelOfficerDetail = LaravelOfficer & {
-    deposits?: Array<{
-      cash: number
-      customer_count: number
-      date?: string | null
+    readings?: Array<{
+      current_meter: number
+      customer_code: string | null
+      customer_name: string | null
       id: number
       period: string
-      qris: number
-      status: 'pending' | 'verified' | 'rejected'
-      total: number
+      previous_meter: number
+      recorded_at: string | null
+      usage: number
     }>
     summary?: {
       customers: number
-      pending_deposit: number
+      pending_readings?: number
+      recorded_readings?: number
       total_bill: number
-      verified_deposit: number
     }
   }
   const backendId = officer.backendId ?? Number(officer.id.replace(/\D/g, ''))
@@ -564,22 +585,22 @@ export async function getAdminOfficerDetail(officer: Officer, signal?: AbortSign
   const payload = response.data
 
   return {
-    deposits: (payload.deposits ?? []).map((deposit) => ({
-      cash: Number(deposit.cash),
-      customerCount: deposit.customer_count,
-      date: deposit.date,
-      id: deposit.id,
-      period: deposit.period,
-      qris: Number(deposit.qris),
-      status: deposit.status,
-      total: Number(deposit.total),
-    })),
     officer: mapLaravelOfficer(payload),
+    readings: (payload.readings ?? []).map((reading) => ({
+      currentMeter: reading.current_meter,
+      customerCode: reading.customer_code ?? '-',
+      customerName: reading.customer_name ?? '-',
+      id: reading.id,
+      period: reading.period,
+      previousMeter: reading.previous_meter,
+      recordedAt: reading.recorded_at,
+      usage: reading.usage,
+    })),
     summary: {
       customers: payload.summary?.customers ?? payload.customers_count,
-      pendingDeposit: Number(payload.summary?.pending_deposit ?? 0),
+      pendingReadings: Number(payload.summary?.pending_readings ?? 0),
+      recordedReadings: Number(payload.summary?.recorded_readings ?? 0),
       totalBill: Number(payload.summary?.total_bill ?? 0),
-      verifiedDeposit: Number(payload.summary?.verified_deposit ?? 0),
     },
   }
 }
@@ -756,7 +777,7 @@ export async function getSystemSettings(signal?: AbortSignal): Promise<SystemSet
     }
   }
 
-  const response = await apiRequest<{ data: { active_tariff?: { admin_fee?: number | string; water_rate_per_m3?: number | string }; receipt_logo?: { data_uri?: string; is_custom?: boolean }; settings?: Record<string, unknown> } }>('/admin/settings', { signal })
+  const response = await apiRequest<{ data: { active_tariff?: { admin_fee?: number | string; water_rate_per_m3?: number | string }; payment_methods?: PaymentMethodPayload[]; receipt_logo?: { data_uri?: string; is_custom?: boolean }; settings?: Record<string, unknown> } }>('/admin/settings', { signal })
   const settings = response.data.settings ?? {}
   const billing = (settings.billing_period ?? {}) as { due_day?: number; month?: number; year?: number }
   const baseTariff = (settings.base_tariff ?? {}) as { admin_fee?: number; water_rate_per_m3?: number }
@@ -770,6 +791,7 @@ export async function getSystemSettings(signal?: AbortSignal): Promise<SystemSet
     adminFee: String(Number(tariff.admin_fee ?? baseTariff.admin_fee ?? 5000)),
     dueDate: String(billing.due_day ?? 25),
     lateFee: String(settings.late_fee ?? 2000),
+    paymentMethods: mapPaymentMethods(response.data.payment_methods),
     receiptLayout: mapReceiptLayout(settings.receipt_layout as ReceiptLayoutPayload | undefined),
     receiptLogoIsCustom: Boolean(response.data.receipt_logo?.is_custom),
     receiptLogoUrl: response.data.receipt_logo?.data_uri ?? '',
@@ -792,6 +814,7 @@ export async function saveSystemSettings(settings: SystemSettings): Promise<Syst
         base_tariff: { admin_fee: Number(settings.adminFee), water_rate_per_m3: Number(settings.waterRate) },
         billing_period: { due_day: Number(settings.dueDate), month: month > 0 ? month : 1, year: Number(settings.activeYear) },
         late_fee: Number(settings.lateFee),
+        payment_methods: Object.fromEntries(settings.paymentMethods.map((method) => [method.code, method.enabled])),
         receipt_layout: toReceiptLayoutPayload(settings.receiptLayout),
         receipt_signatory: { name: settings.signatoryName, title: settings.signatoryTitle },
       },
@@ -892,7 +915,7 @@ export async function saveAdminAccount(account: AdminAccount): Promise<AdminAcco
   }
 }
 
-async function apiRequest<T = unknown>(path: string, init: RequestInit = {}, isJson = true): Promise<T> {
+export async function apiRequest<T = unknown>(path: string, init: RequestInit = {}, isJson = true): Promise<T> {
   const token = await getAdminToken()
   let response = await requestWithToken(path, token, init, isJson)
 
@@ -918,6 +941,13 @@ async function apiRequest<T = unknown>(path: string, init: RequestInit = {}, isJ
   }
 
   return await response.json() as T
+}
+
+/** Authenticated binary download (e.g. a payment proof) as an object URL. */
+export async function fetchAdminBlobUrl(path: string): Promise<string> {
+  const response = await requestWithToken(path, await getAdminToken(), {}, false)
+  if (!response.ok) throw new Error(await parseApiError(response))
+  return URL.createObjectURL(await response.blob())
 }
 
 async function requestWithToken(path: string, token: string, init: RequestInit = {}, isJson = true) {
@@ -983,6 +1013,9 @@ function normalizeDashboardSummary(summary: DashboardSummaryPayload): DashboardS
       cash: cashAccounts.cash ?? 0,
       qris: cashAccounts.qris ?? 0,
     },
+    accounts: (summary.accounts ?? []).map((account) => ({ balance: account.balance ?? 0, name: account.name ?? '-', type: account.type ?? '' })),
+    collectedThisMonth: summary.collected_this_month ?? 0,
+    unpaidBills: summary.unpaid_bills ?? 0,
     periodLabel: summary.period_label ?? summary.periodLabel ?? 'Periodo actual',
     billingWindow: {
       dueDay: summary.billing_window?.due_day ?? 25,
@@ -1100,6 +1133,7 @@ function getDefaultSystemSettings(): SystemSettings {
     adminFee: '5000',
     dueDate: '25',
     lateFee: '2000',
+    paymentMethods: [],
     receiptLayout: DEFAULT_RECEIPT_LAYOUT,
     receiptLogoIsCustom: false,
     receiptLogoUrl: '',
