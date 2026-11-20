@@ -7,6 +7,7 @@ use App\Http\Requests\Api\Admin\StoreReceiptBatchRequest;
 use App\Http\Resources\ReceiptResource;
 use App\Models\MeterReading;
 use App\Models\ReceiptBatch;
+use App\Services\MeterReadingService;
 use App\Services\ReceiptBatchService;
 use App\Support\RealtimeNotifier;
 use Illuminate\Http\JsonResponse;
@@ -106,51 +107,14 @@ class ReceiptController extends Controller
         ]);
     }
 
-    public function updateMeterReading(Request $request, MeterReading $meterReading): JsonResponse
+    public function updateMeterReading(Request $request, MeterReading $meterReading, MeterReadingService $readings): JsonResponse
     {
         $validated = $request->validate([
             'current_meter' => ['required', 'integer', 'min:0'],
             'previous_meter' => ['required', 'integer', 'min:0'],
         ]);
-        abort_if($validated['current_meter'] < $validated['previous_meter'], 422, 'La lectura actual no puede ser menor que la lectura anterior.');
-        $usage = $validated['current_meter'] - $validated['previous_meter'];
 
-        DB::transaction(function () use ($meterReading, $validated, $usage) {
-            $meterReading->update([...$validated, 'usage' => $usage]);
-            $bill = $meterReading->bill;
-
-            if (! $bill) {
-                return;
-            }
-
-            $bill->update([
-                'print_status' => 'belum_dicetak',
-                'total_amount' => ($usage * (float) $bill->water_rate) + (float) $bill->admin_fee,
-                'usage' => $usage,
-            ]);
-
-            // A correction after the kwitansi was already printed invalidates
-            // the physical copy that was handed out — reset it to queued so
-            // it shows as "Belum Dicetak" again and the corrected numbers can
-            // be selected into a fresh print batch. queueForBill() below only
-            // refreshes a receipt's snapshot when it's queued, so this must
-            // happen before that call.
-            $receipt = $bill->receipts()->first();
-            if ($receipt && $receipt->status === 'printed') {
-                $receipt->update([
-                    'printed_at' => null,
-                    'printed_by' => null,
-                    'receipt_batch_id' => null,
-                    'status' => 'queued',
-                ]);
-            }
-
-            $this->receiptService->queueForBill($bill->fresh(['customer', 'meterReading.officer']));
-        });
-
-        RealtimeNotifier::updated(['receipts', 'field', 'dashboard', 'public-summary'], 'admin.meter_reading.updated');
-
-        return response()->json(['data' => $meterReading->fresh(['bill.customer'])]);
+        return response()->json(['data' => $readings->correct($meterReading, (int) $validated['current_meter'], (int) $validated['previous_meter'])]);
     }
 
     private function batchPayload(ReceiptBatch $batch): array

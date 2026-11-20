@@ -2,100 +2,103 @@
 
 namespace App\Http\Controllers\Api\Petugas;
 
+use App\Exceptions\ReadingConflict;
+use App\Exceptions\ReadingRejected;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Petugas\StoreMeterReadingRequest;
-use App\Models\Bill;
-use App\Models\Customer;
-use App\Models\MeterReading;
-use App\Models\Setting;
-use App\Models\Tariff;
-use Carbon\Carbon;
-use App\Services\ReceiptBatchService;
+use App\Models\MeterReadingConflict;
+use App\Services\MeterReadingService;
 use App\Support\FieldCustomerPresenter;
-use App\Support\RealtimeNotifier;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 class MeterReadingController extends Controller
 {
-    public function __construct(private readonly ReceiptBatchService $receiptService) {}
+    public function __construct(private readonly MeterReadingService $readings) {}
 
+    /** One reading taken with signal. */
     public function store(StoreMeterReadingRequest $request): JsonResponse
     {
-        $validated = $request->validated();
-        $customer = Customer::findOrFail($validated['customer_id']);
-        abort_unless($request->user()->canAccessCustomer($customer), 403, 'El suscriptor no está en su zona asignada.');
-        $previousReading = $customer->meterReadings()
-            ->where(function ($query) use ($validated) {
-                $query->where('period_year', '<', $validated['period_year'])
-                    ->orWhere(function ($periodQuery) use ($validated) {
-                        $periodQuery->where('period_year', $validated['period_year'])
-                            ->where('period_month', '<', $validated['period_month']);
-                    });
-            })
-            ->orderByDesc('period_year')
-            ->orderByDesc('period_month')
-            ->first();
-        if (! $previousReading && ! array_key_exists('previous_meter', $validated)) {
-            throw ValidationException::withMessages([
-                'previous_meter' => 'La lectura anterior es obligatoria en la primera lectura del suscriptor.',
-            ]);
+        try {
+            $result = $this->readings->record($request->user(), $request->validated());
+        } catch (ReadingConflict) {
+            throw ValidationException::withMessages(['period_month' => 'La lectura de este suscriptor para este periodo ya fue registrada.']);
+        } catch (ReadingRejected $rejected) {
+            if ($rejected->field) {
+                throw ValidationException::withMessages([$rejected->field => $rejected->getMessage()]);
+            }
+            abort(str_contains($rejected->getMessage(), 'zona') ? 403 : 422, $rejected->getMessage());
         }
 
-        $alreadyRecorded = $customer->meterReadings()
-            ->where('period_year', $validated['period_year'])
-            ->where('period_month', $validated['period_month'])
-            ->exists();
-        if ($alreadyRecorded) {
-            throw ValidationException::withMessages([
-                'period_month' => 'La lectura de este suscriptor para este periodo ya fue registrada.',
-            ]);
+        return response()->json(
+            ['data' => FieldCustomerPresenter::make($result['reading']->customer->fresh())],
+            $result['created'] ? 201 : 200,
+        );
+    }
+
+    /**
+     * Synchronisation of readings taken offline. Each item is processed on
+     * its own (one bad reading never blocks the rest) and gets a status:
+     *  created   – stored now
+     *  duplicate – this client_uuid was already stored (safe re-send)
+     *  conflict  – the customer already has a reading for that period; the
+     *              phone value is kept for the admin to review, nothing is
+     *              overwritten
+     *  rejected  – breaks a rule; the reader can correct it and resend
+     * The phone only deletes an item from its queue after a final status.
+     */
+    public function sync(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'readings' => ['required', 'array', 'min:1', 'max:200'],
+            'readings.*.client_uuid' => ['required', 'uuid', 'distinct'],
+            'readings.*.customer_id' => ['required', 'integer'],
+            'readings.*.period_month' => ['required', 'integer', 'between:1,12'],
+            'readings.*.period_year' => ['required', 'integer', 'between:2020,2100'],
+            'readings.*.current_meter' => ['required', 'integer', 'min:0', 'max:99999999'],
+            'readings.*.previous_meter' => ['nullable', 'integer', 'min:0', 'max:99999999'],
+            'readings.*.recorded_at' => ['nullable', 'date'],
+        ]);
+        $officer = $request->user();
+        $results = [];
+
+        foreach ($validated['readings'] as $item) {
+            $uuid = $item['client_uuid'];
+            try {
+                $result = $this->readings->record($officer, $item);
+                $results[] = [
+                    'client_uuid' => $uuid,
+                    'customer' => FieldCustomerPresenter::make($result['reading']->customer->fresh()),
+                    'status' => $result['created'] ? 'created' : 'duplicate',
+                ];
+            } catch (ReadingConflict $conflict) {
+                $record = MeterReadingConflict::query()->firstOrCreate(['client_uuid' => $uuid], [
+                    'current_meter' => $item['current_meter'],
+                    'customer_id' => $item['customer_id'],
+                    'existing_reading_id' => $conflict->existing->id,
+                    'officer_id' => $officer->id,
+                    'period_month' => $item['period_month'],
+                    'period_year' => $item['period_year'],
+                    'previous_meter' => $item['previous_meter'] ?? null,
+                    'recorded_at' => $item['recorded_at'] ?? null,
+                ]);
+                $results[] = [
+                    'client_uuid' => $uuid,
+                    'conflict_id' => $record->id,
+                    'existing' => [
+                        'current_meter' => (int) $conflict->existing->current_meter,
+                        'previous_meter' => (int) $conflict->existing->previous_meter,
+                        'recorded_at' => $conflict->existing->recorded_at?->toDateString(),
+                    ],
+                    'message' => 'Ya había una lectura de este suscriptor en ese mes. Quedó para revisión de la administración.',
+                    'status' => 'conflict',
+                ];
+            } catch (ReadingRejected $rejected) {
+                $results[] = ['client_uuid' => $uuid, 'message' => $rejected->getMessage(), 'status' => 'rejected'];
+            }
         }
 
-        $previousMeter = (int) ($previousReading?->current_meter ?? $validated['previous_meter'] ?? 0);
-        abort_if($validated['current_meter'] < $previousMeter, 422, 'La lectura actual no puede ser menor que la del periodo anterior.');
-        $usage = max($validated['current_meter'] - $previousMeter, 0);
-        $tariff = Tariff::where('is_active', true)->latest('effective_from')->firstOrFail();
-        $waterRate = (float) $tariff->water_rate_per_m3;
-        $adminFee = (float) $tariff->admin_fee;
-
-        $reading = DB::transaction(function () use ($validated, $previousMeter, $usage, $waterRate, $adminFee, $tariff, $request) {
-            $reading = MeterReading::create([
-                ...$validated,
-                'officer_id' => $request->user()->id,
-                'previous_meter' => $previousMeter,
-                'recorded_at' => $validated['recorded_at'] ?? now(),
-                'usage' => $usage,
-            ]);
-
-            $billingSettings = Setting::where('key', 'billing_period')->value('value') ?? [];
-            $dueDay = (int) ($billingSettings['due_day'] ?? 25);
-            $daysInMonth = Carbon::create($validated['period_year'], $validated['period_month'], 1)->daysInMonth;
-            $dueDate = Carbon::create($validated['period_year'], $validated['period_month'], min(max($dueDay, 1), $daysInMonth));
-
-            $bill = Bill::create([
-                'admin_fee' => $adminFee,
-                'customer_id' => $validated['customer_id'],
-                'due_date' => $dueDate,
-                'invoice_number' => sprintf('INV-%04d%02d-%04d', $validated['period_year'], $validated['period_month'], $validated['customer_id']),
-                'meter_reading_id' => $reading->id,
-                'period_month' => $validated['period_month'],
-                'period_year' => $validated['period_year'],
-                'tariff_id' => $tariff->id,
-                'total_amount' => ($usage * $waterRate) + $adminFee,
-                'usage' => $usage,
-                'water_rate' => $waterRate,
-                'payment_status' => 'belum_lunas',
-            ]);
-
-            $this->receiptService->queueForBill($bill);
-
-            return $reading;
-        });
-
-        RealtimeNotifier::updated(['field', 'receipts', 'dashboard', 'public-summary'], 'petugas.meter_reading.created');
-
-        return response()->json(['data' => FieldCustomerPresenter::make($customer->fresh())], 201);
+        return response()->json(['results' => $results]);
     }
 }

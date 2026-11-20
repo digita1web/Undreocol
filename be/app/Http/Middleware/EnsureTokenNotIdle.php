@@ -25,6 +25,13 @@ class EnsureTokenNotIdle
 {
     private const IDLE_LIMIT_MINUTES = 60;
 
+    /**
+     * Readers work in the field, partly without signal: their session must
+     * survive a workday without contact with the server. Offline readings are
+     * never lost anyway (they stay on the phone until synced after login).
+     */
+    private const READER_IDLE_LIMIT_MINUTES = 12 * 60;
+
     public function handle(Request $request, Closure $next): Response
     {
         $plainTextToken = $request->bearerToken();
@@ -32,11 +39,13 @@ class EnsureTokenNotIdle
         if ($plainTextToken) {
             $accessToken = PersonalAccessToken::findToken($plainTextToken);
 
-            if ($accessToken?->last_used_at && $accessToken->last_used_at->diffInMinutes(now()) > self::IDLE_LIMIT_MINUTES) {
+            $limit = $accessToken?->tokenable?->role === 'petugas' ? self::READER_IDLE_LIMIT_MINUTES : self::IDLE_LIMIT_MINUTES;
+
+            if ($accessToken?->last_used_at && $accessToken->last_used_at->diffInMinutes(now()) > $limit) {
                 $accessToken->delete();
 
                 return response()->json([
-                    'message' => 'La sesión terminó por 60 minutos de inactividad. Inicie sesión de nuevo.',
+                    'message' => 'La sesión terminó por inactividad. Inicie sesión de nuevo; las lecturas guardadas en el celular se sincronizarán después.',
                 ], 401);
             }
         }

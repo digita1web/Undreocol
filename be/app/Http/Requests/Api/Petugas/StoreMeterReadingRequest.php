@@ -20,6 +20,7 @@ class StoreMeterReadingRequest extends FormRequest
             'period_year' => ['required', 'integer', 'min:2020'],
             'previous_meter' => ['nullable', 'integer', 'min:0'],
             'recorded_at' => ['nullable', 'date'],
+            'client_uuid' => ['nullable', 'uuid'],
         ];
     }
 }

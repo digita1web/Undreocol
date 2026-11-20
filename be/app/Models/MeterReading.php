@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class MeterReading extends Model
 {
     protected $fillable = [
+        'client_uuid',
         'current_meter',
         'customer_id',
         'officer_id',
@@ -16,10 +17,11 @@ class MeterReading extends Model
         'period_year',
         'previous_meter',
         'recorded_at',
+        'synced_at',
         'usage',
     ];
 
-    protected $casts = ['recorded_at' => 'date'];
+    protected $casts = ['recorded_at' => 'date', 'synced_at' => 'datetime'];
 
     public function customer(): BelongsTo
     {

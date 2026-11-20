@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\OtpController;
 use App\Http\Controllers\Api\Petugas\AccountController as PetugasAccountController;
 use App\Http\Controllers\Api\Petugas\CustomerController as PetugasCustomerController;
 use App\Http\Controllers\Api\Petugas\DashboardController as PetugasDashboardController;
+use App\Http\Controllers\Api\Admin\MeterReadingConflictController;
 use App\Http\Controllers\Api\Admin\OfficePaymentController;
 use App\Http\Controllers\Api\Petugas\MeterReadingController;
 use App\Http\Controllers\Api\Publik\ContentController;
@@ -60,6 +61,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/receipts', [ReceiptController::class, 'index']);
         Route::post('/receipts/cancel', [ReceiptController::class, 'cancelReceipt'])->middleware('idempotent');
         Route::patch('/meter-readings/{meterReading}', [ReceiptController::class, 'updateMeterReading']);
+        Route::get('/meter-reading-conflicts', [MeterReadingConflictController::class, 'index']);
+        Route::post('/meter-reading-conflicts/{conflict}/accept', [MeterReadingConflictController::class, 'accept'])->middleware('idempotent');
+        Route::post('/meter-reading-conflicts/{conflict}/discard', [MeterReadingConflictController::class, 'discard'])->middleware('idempotent');
         Route::post('/receipts/batch-print', [ReceiptController::class, 'store'])->middleware('idempotent');
         Route::post('/receipts/batches', [ReceiptController::class, 'store'])->middleware('idempotent');
         Route::get('/receipts/batches/{batch}', [ReceiptController::class, 'showBatch']);
@@ -104,6 +108,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/dashboard', PetugasDashboardController::class);
         Route::get('/customers', [PetugasCustomerController::class, 'index']);
         Route::post('/meter-readings', [MeterReadingController::class, 'store']);
+        Route::post('/meter-readings/sync', [MeterReadingController::class, 'sync'])->middleware('throttle:60,1');
         // Payments are received at the office (admin), not collected in the field.
     });
 });
