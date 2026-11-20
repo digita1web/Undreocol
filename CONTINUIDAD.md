@@ -33,17 +33,17 @@ Estado vivo de Undrecol. **Se actualiza al cerrar cada sesión de trabajo**, en 
 
 | Commit | Qué |
 |---|---|
-| `9bbc146` | Marca Undrecol, recibo editable desde Ajustes, README en español, SQLite y PHP 8.4 por defecto |
-| `f5908d7` | Logo propio del acueducto en el recibo, íconos, prefijo `REC-` |
-| `c65db3b` | Mensajes del backend, validación y correo en español |
-| `5424a60` … `205a8d9` | Interfaz completa en español, formato `es-CO`, rutas `/admin`, `/lector`, `/sitio` |
-| `a54d83f` | Instalación limpia (solo administrador, sin datos de Indonesia), cajas en COP |
-| `1087bd1` | Correcciones halladas con prueba real en navegador; scripts de verificación; CI |
-| `d914470` | HARNESS.md y CHANGELOG.md |
-| `f5137c6` | Pagos en oficina (backend): API, medios configurables, anulación, migración |
-| `eed6642` | Pantalla "Registrar pagos", lector solo de lecturas, ficha del lector con lecturas |
+| `a32c4f0` | Marca Undrecol, recibo editable desde Ajustes, README en español, SQLite y PHP 8.4 por defecto |
+| `34c9123` | Logo propio del acueducto en el recibo, íconos, prefijo `REC-` |
+| `52097a2` | Mensajes del backend, validación y correo en español |
+| `0dea09e` … `8cbd1ef` | Interfaz completa en español, formato `es-CO`, rutas `/admin`, `/lector`, `/sitio` |
+| `bbedf1b` | Instalación limpia (solo administrador, sin datos de Indonesia), cajas en COP |
+| `0f5d9b1` | Correcciones halladas con prueba real en navegador; scripts de verificación; CI |
+| `be430dc` | HARNESS.md y CHANGELOG.md |
+| `b6fa08a` | Pagos en oficina (backend): API, medios configurables, anulación, migración |
+| `a1bca1b` | Pantalla "Registrar pagos", lector solo de lecturas, ficha del lector con lecturas |
 
-**Verificación al cierre de `eed6642`:** 60 tests de backend ✅ · compilación y lint ✅ · `check_i18n` = 0 ✅ · prueba de humo de 19 pantallas ✅ · prueba de punta a punta del pago en navegador ✅ ($41.000 a la caja Nequi).
+**Verificación al cierre de `a1bca1b`:** 60 tests de backend ✅ · compilación y lint ✅ · `check_i18n` = 0 ✅ · prueba de humo de 19 pantallas ✅ · prueba de punta a punta del pago en navegador ✅ ($41.000 a la caja Nequi).
 
 ---
 
@@ -72,6 +72,7 @@ Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
 - El primer CI en GitHub ([ejecución 44650217252](https://github.com/digita1web/Undreocol/actions/runs/44650217252)) pasó en verde.
 - Pendiente menor: el nombre del repositorio es `Undreocol` y el del sistema es `Undrecol`. Si se renombra en GitHub, hay que actualizar `git remote set-url origin ...`.
 - Al cerrar cada sesión: `git push` para que lo hecho no quede solo en este equipo.
+- 2026-11-19: se reescribió la historia de los 14 commits de Undrecol para quitar la línea `Co-Authored-By` de la herramienta (decisión del usuario); los identificadores de commit cambiaron y este archivo y CHANGELOG.md ya usan los nuevos. **Regla:** los commits no llevan coautores de herramientas.
 
 ### 5.2 Técnicos
 - Contraseñas por defecto (`INITIAL_ADMIN_PASSWORD=password`) y contraseña del lector = celular → punto 2b.
