@@ -30,7 +30,7 @@ export function FieldHelpPage() {
           <p>Anote qué pantalla falló, el suscriptor y el último paso que hizo, y avise a la administración.</p>
         </div>
         <div className="developer-card">
-          <small>Undrecol</small>
+          <small>UndreoCol</small>
           <strong>Creador: Mateo Castro</strong>
           <span>Software libre (licencia MIT)</span>
         </div>

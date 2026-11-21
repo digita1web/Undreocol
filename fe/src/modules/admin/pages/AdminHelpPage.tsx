@@ -22,7 +22,7 @@ export function AdminHelpPage() {
           <p>Consulte esta guía cuando necesite ayuda con alguna función del sistema.</p>
         </div>
         <div className="developer-card">
-          <small>Undrecol</small>
+          <small>UndreoCol</small>
           <strong>Creador: Mateo Castro</strong>
           <span>Software libre (licencia MIT)</span>
         </div>

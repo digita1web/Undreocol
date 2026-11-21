@@ -439,9 +439,9 @@ function App() {
 function AppPageFallback({ compact = false }: { compact?: boolean }) {
   return (
     <div className={compact ? 'panel' : 'min-h-[40vh] px-4 py-10 sm:px-6 lg:px-8'}>
-      <div className="mx-auto flex w-full max-w-5xl items-center justify-center rounded-[1.75rem] border border-sky-100/90 bg-white/88 px-6 py-10 text-center shadow-[0_20px_48px_rgba(14,165,233,0.08)] backdrop-blur">
+      <div className="mx-auto flex w-full max-w-5xl items-center justify-center rounded-[1.75rem] border border-emerald-100/90 bg-white/88 px-6 py-10 text-center shadow-[0_20px_48px_rgba(6,169,111,0.08)] backdrop-blur">
         <div>
-          <p className="text-sm font-bold uppercase tracking-[0.18em] text-sky-600">Cargando</p>
+          <p className="text-sm font-bold uppercase tracking-[0.18em] text-emerald-600">Cargando</p>
           <h2 className="mt-3 text-2xl font-black tracking-tight text-slate-800">Preparando la sección</h2>
           <p className="mt-2 text-sm font-medium leading-relaxed text-slate-500">Solo se carga la sección abierta para que la aplicación sea liviana.</p>
         </div>
@@ -459,7 +459,7 @@ function ForcedPasswordChangePage({ onChanged, onLogout }: { onChanged: () => vo
         <div className="mt-6">
           <ChangePasswordForm onChanged={onChanged} submitLabel="Guardar y continuar" />
         </div>
-        <button className="mt-4 text-sm font-bold text-[#0070A8] hover:underline" onClick={onLogout} type="button">Cerrar sesión</button>
+        <button className="mt-4 text-sm font-bold text-[#007A55] hover:underline" onClick={onLogout} type="button">Cerrar sesión</button>
       </section>
     </main>
   )
@@ -472,7 +472,7 @@ function AccessDeniedPage({ onGoToLogin }: { onGoToLogin: () => void }) {
         <h1 className="text-2xl font-black text-slate-800">Acceso no disponible</h1>
         <p className="mt-3 text-slate-500">Esta cuenta no tiene permiso para esta sección.</p>
         <button
-          className="mt-6 rounded-xl bg-[#0070A8] px-6 py-3 text-sm font-bold text-white transition-transform hover:scale-[0.98] active:scale-95"
+          className="mt-6 rounded-xl bg-[#007A55] px-6 py-3 text-sm font-bold text-white transition-transform hover:scale-[0.98] active:scale-95"
           onClick={onGoToLogin}
           type="button"
         >

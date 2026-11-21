@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BrandName, BrandSymbol } from '../../../components/BrandMark'
 import { Icon } from '../../../components/Icon'
 import { login, requestOtp, resetPasswordWithOtp, type AppRole } from '../../../app/services/authService'
 
@@ -31,11 +32,9 @@ export function LoginPage({ onLogin }: LoginPageProps) {
     <main className="flex min-h-screen items-center justify-center bg-[var(--page)] px-4 py-10 font-sans">
       <section className="login-card w-full max-w-md p-8 sm:p-10">
         <div className="mb-8 flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] bg-[#0070A8] text-white">
-            <Icon name="drop" />
-          </span>
+          <BrandSymbol size={48} />
           <div>
-            <h1 className="text-lg font-black text-[#0070A8]">Undrecol</h1>
+            <h1 className="text-lg font-black text-[#0F172A]"><BrandName /></h1>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Acueducto comunitario</p>
           </div>
         </div>
@@ -56,7 +55,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
             Correo o usuario
             <input
               autoComplete="username"
-              className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-[#0070A8]"
+              className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-[#007A55]"
               onChange={(event) => setEmail(event.target.value)}
               placeholder="admin o nombre@acueducto.local"
               type="text"
@@ -67,14 +66,14 @@ export function LoginPage({ onLogin }: LoginPageProps) {
           <div className="grid gap-2 text-sm font-bold text-slate-700">
             <span className="flex items-center justify-between gap-3">
               <label htmlFor="login-password">Contraseña</label>
-              <button className="text-xs font-bold text-[#0070A8] hover:underline" onClick={() => setIsForgotOpen(true)} type="button">
+              <button className="text-xs font-bold text-[#007A55] hover:underline" onClick={() => setIsForgotOpen(true)} type="button">
                 ¿Olvidó su contraseña?
               </button>
             </span>
             <div className="relative">
               <input
                 autoComplete="current-password"
-                className="h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 pr-11 text-sm font-medium text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-[#0070A8]"
+                className="h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 pr-11 text-sm font-medium text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-[#007A55]"
                 id="login-password"
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Escriba su contraseña"
@@ -101,7 +100,7 @@ export function LoginPage({ onLogin }: LoginPageProps) {
           )}
 
           <button
-            className="mt-1 inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[#0070A8] px-6 text-sm font-bold text-white transition-colors hover:bg-[#005e8c] disabled:opacity-70"
+            className="mt-1 inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[#007A55] px-6 text-sm font-bold text-white transition-colors hover:bg-[#005e8c] disabled:opacity-70"
             disabled={isLoading}
             type="submit"
           >
@@ -185,7 +184,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
           <label className="grid gap-2 text-sm font-bold text-slate-700">
             Correo
             <input
-              className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium text-slate-800 outline-none focus:border-[#0070A8] disabled:bg-slate-100"
+              className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium text-slate-800 outline-none focus:border-[#007A55] disabled:bg-slate-100"
               disabled={step === 'reset'}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="nombre@acueducto.local"
@@ -199,7 +198,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
               <label className="grid gap-2 text-sm font-bold text-slate-700">
                 Código recibido
                 <input
-                  className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium tracking-[0.3em] text-slate-800 outline-none focus:border-[#0070A8]"
+                  className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium tracking-[0.3em] text-slate-800 outline-none focus:border-[#007A55]"
                   inputMode="numeric"
                   maxLength={6}
                   onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
@@ -211,7 +210,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
                 Nueva contraseña
                 <div className="relative">
                   <input
-                    className="h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 pr-11 text-sm font-medium text-slate-800 outline-none focus:border-[#0070A8]"
+                    className="h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 pr-11 text-sm font-medium text-slate-800 outline-none focus:border-[#007A55]"
                     onChange={(event) => setNewPassword(event.target.value)}
                     placeholder="Mínimo 8 caracteres"
                     type={isPasswordVisible ? 'text' : 'password'}
@@ -231,14 +230,14 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
               <label className="grid gap-2 text-sm font-bold text-slate-700">
                 Confirmar contraseña
                 <input
-                  className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium text-slate-800 outline-none focus:border-[#0070A8]"
+                  className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium text-slate-800 outline-none focus:border-[#007A55]"
                   onChange={(event) => setConfirmation(event.target.value)}
                   placeholder="Repita la nueva contraseña"
                   type={isPasswordVisible ? 'text' : 'password'}
                   value={confirmation}
                 />
               </label>
-              <button className="text-xs font-bold text-[#0070A8] hover:underline" disabled={isSubmitting} onClick={() => void sendCode()} type="button">
+              <button className="text-xs font-bold text-[#007A55] hover:underline" disabled={isSubmitting} onClick={() => void sendCode()} type="button">
                 Reenviar código
               </button>
             </>
@@ -248,7 +247,7 @@ function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
           {error && <p className="rounded-[var(--radius-sm)] bg-[var(--tone-danger-bg)] px-4 py-3 text-sm font-semibold text-[var(--tone-danger-fg)]">{error}</p>}
 
           <button
-            className="mt-1 inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[#0070A8] px-6 text-sm font-bold text-white transition-colors hover:bg-[#005e8c] disabled:opacity-70"
+            className="mt-1 inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[#007A55] px-6 text-sm font-bold text-white transition-colors hover:bg-[#005e8c] disabled:opacity-70"
             disabled={isSubmitting}
             onClick={() => void (step === 'request' ? sendCode() : submitReset())}
             type="button"

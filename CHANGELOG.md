@@ -1,6 +1,6 @@
 # Registro de cambios
 
-Cambios relevantes de **Undrecol**. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según [SemVer](https://semver.org/lang/es/).
+Cambios relevantes de **UndreoCol**. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según [SemVer](https://semver.org/lang/es/).
 
 Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 
@@ -24,7 +24,7 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 - Ficha del lector con lecturas del periodo, pendientes e historial de lecturas.
 - Tablero: recaudado del mes, facturas por pagar y saldo de todas las cajas.
 - `scripts/e2e_pago_oficina.mjs`: prueba de punta a punta del pago en la interfaz real.
-- **Nombre y marca Undrecol** (creador: Mateo Castro), con logo genérico de gota de agua, favicon e íconos de la app instalable. `a32c4f0`, `34c9123`
+- **Nombre y marca UndreoCol** (creador: Mateo Castro), con logo genérico de gota de agua, favicon e íconos de la app instalable. `a32c4f0`, `34c9123`
 - **Recibo editable por acueducto** en *Ajustes → Formato del recibo*: nombre, dos líneas libres (NIT, dirección), ciudad, título, nombre del cargo fijo, texto del sello, símbolo de moneda y hasta 5 notas con `{dia_vencimiento}` y `{recargo}`. Incluye vista previa en vivo. `a32c4f0`
 - **Logo propio del acueducto** en el recibo (PNG/JPG ≤ 1 MB), con opción de volver al genérico. `34c9123`
 - Cada recibo impreso **conserva** el formato, firmante y logo con que se imprimió. `a32c4f0`, `34c9123`
@@ -36,6 +36,7 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 - 43 tests nuevos de backend (de 32 a 75).
 
 ### Cambiado
+- **Nombre correcto: UndreoCol** (antes se escribía "Undrecol" por error). Se aplica el kit de marca [`undreocol_brand_kit/`](undreocol_brand_kit/): símbolo U con flecha en el menú, el inicio de sesión y el sitio público; íconos de la app instalable y favicon; logo genérico del recibo; paleta verde (#06A96F / #00D39A). En textos y botones se usa un verde más oscuro (#007A55) para conservar el contraste AA. La franja del título del recibo pasa a un verde muy claro, legible en blanco y negro. Los identificadores internos cambian a `undreocol` (almacenamiento del celular, cachés, eventos).
 - Sesión del lector: 12 horas sin actividad (antes 60 minutos, que no alcanzaban para una jornada sin señal).
 - Al guardar una lectura con consumo 0 (igual a la anterior), ahora se permite.
 - **El celular ya no es la contraseña del lector**; cambiarlo no afecta el acceso. Política mínima: 8+ caracteres con letras y números, distinta del usuario y del celular.

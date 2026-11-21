@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { BrandName, BrandSymbol } from '../../../components/BrandMark'
 import { Icon } from '../../../components/Icon'
 import type { Page, SetPage } from '../../../types'
 import { scrollToPublicSection, usePublicScrollSpy, type PublicSectionId } from '../hooks/usePublicScrollSpy'
@@ -33,8 +34,8 @@ export function PublicLayout({ children, setPage }: { children: ReactNode; page:
       <header className="public-header-spa">
         <div className="public-header-inner">
           <button className="public-brand" onClick={() => goToSection('home')} type="button">
-            <span className="public-brand-mark"><Icon name="drop" /></span>
-            <span>Undrecol</span>
+            <BrandSymbol size={36} />
+            <span><BrandName /></span>
           </button>
 
           <nav className="public-nav-spa" aria-label="Navegación">
@@ -79,7 +80,7 @@ export function PublicLayout({ children, setPage }: { children: ReactNode; page:
 
       <footer className="public-footer-spa">
         <div>
-          <strong>Undrecol</strong>
+          <strong><BrandName /></strong>
           <p>Información del servicio de agua, red de acueducto, transparencia de cobros y guía para los usuarios.</p>
         </div>
         <div>

@@ -15,7 +15,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Clean start for a REAL installation of Undrecol (SEED_DEMO_DATA=false).
+ * Clean start for a REAL installation of UndreoCol (SEED_DEMO_DATA=false).
  *
  * Deliberately minimal and generic, because every installation belongs to a
  * different community aqueduct:

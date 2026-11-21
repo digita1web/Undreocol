@@ -41,8 +41,8 @@ export function PublicMapGuideSection({
       </div>
 
       <aside className={`${revealClassName ? `${revealClassName} ` : ''}glass-panel guide-motion-card public-guide-card-equal relative flex overflow-hidden rounded-[2.5rem] p-5 shadow-card-elevated transition-all duration-500 sm:p-6 lg:col-span-5`}>
-        <span className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-sky-200/35 blur-2xl" />
-        <span className="pointer-events-none absolute -bottom-16 left-10 h-40 w-40 rounded-full bg-cyan-200/28 blur-3xl" />
+        <span className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-emerald-200/35 blur-2xl" />
+        <span className="pointer-events-none absolute -bottom-16 left-10 h-40 w-40 rounded-full bg-emerald-200/28 blur-3xl" />
         <div className="relative flex h-full w-full flex-col overflow-hidden">
           <h3 className="public-gradient-heading text-3xl font-black tracking-tight md:text-4xl">{mapSettings.guideTitle}</h3>
           {hasGuideDescription && (
@@ -54,18 +54,18 @@ export function PublicMapGuideSection({
             <ol className="relative py-2 pl-2 pr-3">
             {mapSettings.guideSteps.map((step, index) => (
               <li className="guide-step group relative grid grid-cols-[52px_1fr] gap-4 pb-6 last:pb-0" key={`${index + 1}-${step}`}>
-                {index < mapSettings.guideSteps.length - 1 && <span className="absolute left-[25px] top-12 h-[calc(100%-3rem)] w-px bg-gradient-to-b from-sky-200 to-cyan-100" />}
-                <span className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full bg-sky-50 text-sm font-black text-[#0070A8] ring-4 ring-white transition-all duration-300 group-hover:scale-110 group-hover:bg-[#0A9CA8] group-hover:text-white">
+                {index < mapSettings.guideSteps.length - 1 && <span className="absolute left-[25px] top-12 h-[calc(100%-3rem)] w-px bg-gradient-to-b from-emerald-200 to-emerald-100" />}
+                <span className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-sm font-black text-[#007A55] ring-4 ring-white transition-all duration-300 group-hover:scale-110 group-hover:bg-[#06A96F] group-hover:text-white">
                   {index + 1}
                 </span>
-                <p className="rounded-2xl px-3 py-2 text-sm font-medium leading-relaxed text-slate-600 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:bg-sky-50 group-hover:text-slate-800 group-hover:shadow-sm">{step}</p>
+                <p className="rounded-2xl px-3 py-2 text-sm font-medium leading-relaxed text-slate-600 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:bg-emerald-50 group-hover:text-slate-800 group-hover:shadow-sm">{step}</p>
               </li>
             ))}
             </ol>
           </div>
           <div className="mt-auto grid gap-3">
             {fieldOfficerWhatsappUrl && (
-              <a className="map-contact-cta inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-pamsimas-blue px-6 py-4 text-sm font-black text-white shadow-lg shadow-sky-700/20 transition-all duration-300 hover:-translate-y-1 hover:bg-pamsimas-teal hover:shadow-2xl hover:shadow-sky-700/25" href={fieldOfficerWhatsappUrl} rel="noreferrer" target="_blank">
+              <a className="map-contact-cta inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-pamsimas-blue px-6 py-4 text-sm font-black text-white shadow-lg shadow-emerald-700/20 transition-all duration-300 hover:-translate-y-1 hover:bg-pamsimas-teal hover:shadow-2xl hover:shadow-emerald-700/25" href={fieldOfficerWhatsappUrl} rel="noreferrer" target="_blank">
                 <Icon name="phone" />
                 {mapSettings.contactLabel}
               </a>

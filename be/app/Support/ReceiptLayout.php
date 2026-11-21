@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Editable layout of the printed receipt (recibo/factura). Every installation
- * of Undrecol belongs to a different community aqueduct, so nothing on the
+ * of UndreoCol belongs to a different community aqueduct, so nothing on the
  * receipt — organisation name, NIT, city, notes, fee labels — may be
  * hard-coded. Admins edit it from Ajustes (Setting key "receipt_layout"); this
  * class merges what is stored with sane defaults so a fresh install, or an
@@ -75,7 +75,7 @@ class ReceiptLayout
     /**
      * Logo as a data URI, for dompdf and for the admin preview (the API uses
      * Bearer tokens, so the browser cannot fetch a protected image by URL).
-     * Falls back to the generic Undrecol logo when no logo was uploaded, the
+     * Falls back to the generic UndreoCol logo when no logo was uploaded, the
      * file is gone, or the path is not inside LOGO_DIR (a tampered snapshot).
      */
     public static function logoDataUri(?string $path): string
@@ -94,7 +94,7 @@ class ReceiptLayout
             $bytes = Storage::disk('local')->get($path);
             $mime = str_ends_with(strtolower($path), '.png') ? 'image/png' : 'image/jpeg';
         } else {
-            $bytes = file_get_contents(resource_path('images/logo-undrecol.png'));
+            $bytes = file_get_contents(resource_path('images/logo-undreocol.png'));
             $mime = 'image/png';
         }
 

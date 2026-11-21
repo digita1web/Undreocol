@@ -27,7 +27,7 @@ async function renderCrop(crop: AdminCropState, canvas: HTMLCanvasElement) {
   context.beginPath()
   context.rect(0, 0, size, size)
   context.clip()
-  context.fillStyle = '#e9f4fb'
+  context.fillStyle = '#e8f6ef'
   context.fillRect(0, 0, size, size)
 
   const baseSize = Math.max(size, size * (image.height / image.width)) * crop.scale

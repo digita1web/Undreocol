@@ -16,7 +16,7 @@ import { photoDelete, photoPut, photosByOwner, queueByOwner, queueDelete, queueG
  *  - only one synchronisation runs at a time (also across tabs).
  */
 
-export const QUEUE_CHANGED_EVENT = 'undrecol:queue-changed'
+export const QUEUE_CHANGED_EVENT = 'undreocol:queue-changed'
 const BATCH_SIZE = 50
 
 export type SyncSummary = {
@@ -120,7 +120,7 @@ export function syncNow(): Promise<SyncSummary> {
   if (running) return running
   const work = async () => {
     if (typeof navigator !== 'undefined' && 'locks' in navigator && navigator.locks) {
-      return await navigator.locks.request('undrecol-sync', () => doSync())
+      return await navigator.locks.request('undreocol-sync', () => doSync())
     }
     return await doSync()
   }

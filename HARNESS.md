@@ -1,4 +1,4 @@
-# HARNESS — cómo se trabaja y se verifica Undrecol
+# HARNESS — cómo se trabaja y se verifica UndreoCol
 
 Este documento es el **arnés de control** del proyecto: cómo preparar el entorno, qué debe pasar antes de cada commit, las reglas que no se rompen y las trampas ya conocidas. Si un cambio contradice algo de aquí, se actualiza este archivo en el mismo commit.
 
@@ -56,7 +56,7 @@ Se usa [scripts/smoke_ui.mjs](scripts/smoke_ui.mjs), sin dependencias: Node 22 m
 
 ```bash
 # 1. Base limpia con el seeder de instalación real
-DB=/tmp/undrecol-smoke.sqlite; rm -f $DB; touch $DB
+DB=/tmp/undreocol-smoke.sqlite; rm -f $DB; touch $DB
 cd be
 DB_CONNECTION=sqlite DB_DATABASE=$DB INITIAL_ADMIN_PASSWORD=Prueba-2026 php artisan migrate --seed --force
 
@@ -160,12 +160,12 @@ Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el forma
 - **La foto es obligatoria** para guardar una lectura. Se toma con la cámara nativa (`<input type="file" capture="environment">`, que funciona sin HTTPS) y se comprime en el celular: lado mayor 1600 px, JPEG 0,72 (~60–300 KB).
 - La foto se guarda en IndexedDB (almacén `photos`) **antes** que la lectura, con el mismo UUID. Sube en un paso aparte, después de que el servidor confirma la lectura (o la guarda como conflicto). Si el servidor responde 404, la foto se queda para el siguiente intento. El servidor **nunca reemplaza** una foto ya guardada.
 - Las fotos van al disco **privado** (`storage/app/private/meter-photos/AAAA/MM/<uuid>.jpg`). Solo el administrador las ve: "Ver foto" en *Conflictos de lecturas* y en la ficha del lector.
-- **OCR solo como ayuda:** Tesseract.js (Apache‑2.0) corre en el celular. Sus archivos (~8,5 MB en `/ocr/`, copiados por `fe/scripts/copy-ocr-assets.mjs`) se descargan la primera vez que hay señal y el service worker los guarda (`undrecol-ocr-v1`). **No** van en el precache, para no inflar la instalación.
+- **OCR solo como ayuda:** Tesseract.js (Apache‑2.0) corre en el celular. Sus archivos (~8,5 MB en `/ocr/`, copiados por `fe/scripts/copy-ocr-assets.mjs`) se descargan la primera vez que hay señal y el service worker los guarda (`undreocol-ocr-v1`). **No** van en el precache, para no inflar la instalación.
 - Método ([fe/src/app/ocr/](fe/src/app/ocr/)): el lector encierra **solo los rodillos negros** (m³ enteros). El recuadro se divide en N celdas (Ajustes → *Medidor*, 3–8; Rain Meter LXSG‑13D1 = 5). Cada celda se limpia (Otsu, manchas del borde, apertura) y se lee como un solo dígito con 3 umbrales. Un rodillo ilegible se completa con la lectura anterior; si su confianza es menor de 60 queda **resaltado como dudoso**. Sin lectura anterior y con un rodillo ilegible, no se sugiere nada.
 - **El lector siempre confirma**: la sugerencia solo llena el campo con "Usar X m³". Se guardan `ocr_value` y `ocr_confidence` para medir la precisión real.
 
 ### R10. Licencia
-MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](LICENSE); Undrecol (Mateo Castro) se agrega encima.
+MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](LICENSE); UndreoCol (Mateo Castro) se agrega encima.
 
 ### Terminología
 
@@ -191,6 +191,7 @@ MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](L
 | 2026-11-19 | Tarifa: `consumo (m³) × valor del m³ + cargo fijo`. Cargo fijo = mantenimiento del alcantarillado ($ 5.000). Sin estratos ni subsidios. |
 | 2026-11-19 | Formato del recibo editable por acueducto, incluido el logo. |
 | 2026-11-19 | Medidores analógicos con lectura por foto/OCR; digitales más adelante. |
+| 2026-11-20 | El nombre es **UndreoCol** (kit en `undreocol_brand_kit/`). Verde del kit para símbolo y acentos; **#007A55** para textos y botones (el #06A96F del kit da 3:1, no pasa AA). Los tonos "info" siguen azules (significado, no marca). |
 | 2026-11-20 | Foto obligatoria; OCR en el celular solo como sugerencia (el lector confirma); cámara nativa en vez de `getUserMedia` (no exige HTTPS). |
 | 2026-11-19 | Rutas en español: `/sitio`, `/admin/...`, `/lector/...`. |
 | 2026-11-19 | Pagos solo en la oficina, por Nequi, Daviplata o transferencia bancaria; sin pagos en línea. Medios configurables por acueducto (efectivo opcional). |

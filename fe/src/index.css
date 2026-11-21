@@ -16,8 +16,14 @@
   --glass-border: #eaeaea;
   --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.06);
   --shadow-colored: 0 2px 6px rgba(16, 24, 40, 0.08);
-  --blue: #1fa9df;
-  --blue-dark: #006f99;
+  /* UndreoCol (undreocol_brand_kit/web/brand.css). Text/buttons use a darker
+     shade of the brand green for AA contrast (the kit's #06A96F is 3:1). */
+  --brand: #06a96f;
+  --brand-bright: #00d39a;
+  --brand-ink: #0f172a;
+  --brand-tint: #e6f7ef;
+  --blue: #06a96f;
+  --blue-dark: #00704d;
   --green: #16a34a;
   --red: #d71920;
   --orange: #e58600;
@@ -63,6 +69,6 @@ button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 3px solid rgba(0, 111, 153, 0.25);
+  outline: 3px solid rgba(0, 112, 77, 0.25);
   outline-offset: 2px;
 }

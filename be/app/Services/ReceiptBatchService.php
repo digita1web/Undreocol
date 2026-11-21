@@ -269,7 +269,7 @@ class ReceiptBatchService
             'layout' => ReceiptLayout::current(),
             'signatory_name' => $signatory['name'] ?? 'Representante legal',
             'signatory_title' => $signatory['title'] ?? 'Presidente de la junta',
-            'template' => 'UNDRECOL_RECIBO_V1',
+            'template' => 'UNDREOCOL_RECIBO_V1',
         ];
     }
 

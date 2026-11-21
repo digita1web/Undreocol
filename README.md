@@ -1,4 +1,4 @@
-# Undrecol
+# UndreoCol
 
 Sistema de código abierto para **acueductos comunitarios**: suscriptores, lectura de medidores, recibos, cobro, caja y reportes.
 

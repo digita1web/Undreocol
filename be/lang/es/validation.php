@@ -1,7 +1,7 @@
 <?php
 
 // Mensajes de validación en español (Colombia). Cubre las reglas que usa
-// Undrecol; cualquier regla no listada cae al inglés (fallback_locale).
+// UndreoCol; cualquier regla no listada cae al inglés (fallback_locale).
 
 return [
     'accepted' => 'Debe aceptar el campo :attribute.',

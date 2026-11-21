@@ -1,6 +1,6 @@
 # CONTINUIDAD — dónde vamos y por dónde seguir
 
-Estado vivo de Undreocol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
+Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
 **Última actualización:** 2026-11-20 · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
 
@@ -8,7 +8,7 @@ Estado vivo de Undreocol. **Se actualiza al cerrar cada sesión de trabajo**, en
 
 ## 1. Resumen en 30 segundos
 
-- **Undrecol** es el sistema para acueductos comunitarios de Colombia, creado por Mateo Castro sobre la base de PAMSIMAS (licencia MIT).
+- **UndreoCol** es el sistema para acueductos comunitarios de Colombia, creado por Mateo Castro sobre la base de PAMSIMAS (licencia MIT).
 - **Ya funciona:** interfaz en español, recibo editable con logo propio, instalación limpia en pesos (COP), **pago en la oficina** (Nequi, Daviplata, transferencia) registrado por el administrador, seguridad sin contraseñas por defecto, y la app del lector **sin señal** con **foto obligatoria y OCR** que sugiere el número.
 - **Lo siguiente:** punto 5, instalación en el PC Windows de la oficina, con HTTPS en la red local y copias cifradas a USB y R2.
 - **Respaldo:** el código está en GitHub y el CI pasa en verde (ver §5.1).
@@ -19,7 +19,7 @@ Estado vivo de Undreocol. **Se actualiza al cerrar cada sesión de trabajo**, en
 
 | # | Punto | Estado |
 |---|---|---|
-| 1 | Marca Undrecol, recibo editable, logo, interfaz 100 % en español | ✅ Hecho |
+| 1 | Marca UndreoCol, recibo editable, logo, interfaz 100 % en español | ✅ Hecho |
 | 2a | Pagos en oficina (Nequi, Daviplata, transferencia; efectivo opcional) y lector solo de lecturas | ✅ Hecho |
 | 2b | Seguridad: sin contraseñas por defecto, contraseña propia del lector, cambio obligatorio al primer ingreso, dependencias sin avisos | ✅ Hecho |
 | 3 | App del lector **sin conexión**: descarga de ruta, cola en el celular, sincronización idempotente (sin duplicados) y revisión de conflictos | ✅ Hecho (probado con la red cortada en navegador real) |
@@ -34,7 +34,7 @@ Estado vivo de Undreocol. **Se actualiza al cerrar cada sesión de trabajo**, en
 
 | Commit | Qué |
 |---|---|
-| `a32c4f0` | Marca Undrecol, recibo editable desde Ajustes, README en español, SQLite y PHP 8.4 por defecto |
+| `a32c4f0` | Marca UndreoCol, recibo editable desde Ajustes, README en español, SQLite y PHP 8.4 por defecto |
 | `34c9123` | Logo propio del acueducto en el recibo, íconos, prefijo `REC-` |
 | `52097a2` | Mensajes del backend, validación y correo en español |
 | `0dea09e` … `8cbd1ef` | Interfaz completa en español, formato `es-CO`, rutas `/admin`, `/lector`, `/sitio` |
@@ -77,9 +77,9 @@ Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
 - `origin` = **https://github.com/digita1web/Undreocol** (repositorio propio). La rama `acueducto-colombia` está subida y enlazada (`git push` sin argumentos).
 - `upstream` = repositorio original `luminariadev/pamsimas`: solo como referencia. **No subir ahí.**
 - El primer CI en GitHub ([ejecución 44650217252](https://github.com/digita1web/Undreocol/actions/runs/44650217252)) pasó en verde.
-- Pendiente menor: el nombre del repositorio es `Undreocol` y el del sistema es `Undrecol`. Si se renombra en GitHub, hay que actualizar `git remote set-url origin ...`.
+- Nombre: el sistema se llama **UndreoCol** (decisión del usuario, 2026-11-20; antes se escribía "Undrecol" por error). El repositorio de GitHub se llama `Undreocol`; si se renombra, hay que actualizar `git remote set-url origin ...`.
 - Al cerrar cada sesión: `git push` para que lo hecho no quede solo en este equipo.
-- 2026-11-19: se reescribió la historia de los 14 commits de Undrecol para quitar la línea `Co-Authored-By` de la herramienta (decisión del usuario); los identificadores de commit cambiaron y este archivo y CHANGELOG.md ya usan los nuevos. **Regla:** los commits no llevan coautores de herramientas.
+- 2026-11-19: se reescribió la historia de los 14 commits de UndreoCol para quitar la línea `Co-Authored-By` de la herramienta (decisión del usuario); los identificadores de commit cambiaron y este archivo y CHANGELOG.md ya usan los nuevos. **Regla:** los commits no llevan coautores de herramientas.
 
 ### 5.2 Técnicos
 - 4 avisos moderados de npm solo en herramientas de compilación (`glob`/`minimatch` vía `vite-plugin-pwa`); ver HARNESS §7.

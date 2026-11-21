@@ -7,7 +7,7 @@ export type AppRole = 'admin' | 'petugas'
 export type AuthSession = { mustChangePassword?: boolean; token: string; role: AppRole; user?: { name?: string; email?: string } }
 
 /** Fired when the API answers 423 PASSWORD_CHANGE_REQUIRED. */
-export const PASSWORD_CHANGE_EVENT = 'undrecol:password-change-required'
+export const PASSWORD_CHANGE_EVENT = 'undreocol:password-change-required'
 
 const SESSION_KEY = 'pamsimas.auth.session.v1'
 const SESSION_TTL_MS = 60 * 60 * 1000

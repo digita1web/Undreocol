@@ -5,7 +5,7 @@ import { appEnvironment } from '../../../app/config/environment'
 import { receiptRepository, type Receipt } from '../../../app/services/receiptRepository'
 import { DEFAULT_RECEIPT_LAYOUT, formatReceiptMoney, getSystemSettings, renderReceiptNote, type ReceiptLayout } from '../services/adminApi'
 import type { SetPage } from '../../../types'
-import genericLogo from '../../../assets/logo-undrecol.png'
+import genericLogo from '../../../assets/logo-undreocol.png'
 
 // Must match ReceiptBatchService::SLOTS_PER_PAGE on the backend — the batch's
 // page_count/slots_per_page are computed there, so a mismatch here means the

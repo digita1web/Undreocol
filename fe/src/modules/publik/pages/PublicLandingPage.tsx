@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { BrandSymbol } from '../../../components/BrandMark'
 import { Icon } from '../../../components/Icon'
 import heroImage from '../../../assets/portada-agua.jpg'
 import type { Customer } from '../../../types'
@@ -249,21 +250,21 @@ export function PublicLandingPage({
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[radial-gradient(circle_at_12%_12%,rgba(0,112,168,0.10),transparent_30rem),radial-gradient(circle_at_88%_20%,rgba(10,156,168,0.075),transparent_32rem),radial-gradient(circle_at_16%_56%,rgba(14,165,233,0.08),transparent_34rem),radial-gradient(circle_at_86%_78%,rgba(10,156,168,0.055),transparent_34rem),linear-gradient(180deg,#f7fcff_0%,#eef8ff_15%,#ffffff_32%,#f5fbff_50%,#edf8ff_68%,#ffffff_86%,#f8fcff_100%)] font-sans text-slate-700 selection:bg-sky-200">
+    <div className="min-h-screen overflow-x-hidden bg-[radial-gradient(circle_at_12%_12%,rgba(0,122,85,0.10),transparent_30rem),radial-gradient(circle_at_88%_20%,rgba(6,169,111,0.075),transparent_32rem),radial-gradient(circle_at_16%_56%,rgba(6,169,111,0.08),transparent_34rem),radial-gradient(circle_at_86%_78%,rgba(6,169,111,0.055),transparent_34rem),linear-gradient(180deg,#f7fcff_0%,#eef8ff_15%,#ffffff_32%,#f5fbff_50%,#edf8ff_68%,#ffffff_86%,#f8fcff_100%)] font-sans text-slate-700 selection:bg-emerald-200">
       <nav
         className={`fixed left-0 right-0 top-0 z-50 rounded-b-2xl transition-all duration-500 ${isTransparentNav
-          ? 'border-b border-white/10 bg-gradient-to-r from-[#003f66]/34 via-[#0070A8]/28 to-[#0A9CA8]/18 text-white shadow-none backdrop-blur-xl'
-          : 'border-b border-sky-100/80 bg-white/92 text-[#0070A8] shadow-[0_14px_36px_rgba(0,112,168,0.12)] backdrop-blur-xl'
+          ? 'border-b border-white/10 bg-gradient-to-r from-[#00402c]/34 via-[#007A55]/28 to-[#06A96F]/18 text-white shadow-none backdrop-blur-xl'
+          : 'border-b border-emerald-100/80 bg-white/92 text-[#007A55] shadow-[0_14px_36px_rgba(0,122,85,0.12)] backdrop-blur-xl'
           }`}
       >
         <div className="mx-auto flex min-h-[72px] w-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <button className="flex items-center gap-3 text-left" onClick={() => scrollTo('beranda')} type="button">
-            <span className={`flex h-10 w-10 items-center justify-center rounded-2xl shadow-sm transition-all duration-500 ${isTransparentNav ? 'bg-white/15 text-white ring-1 ring-white/25 backdrop-blur' : 'bg-gradient-to-br from-[#0070A8] to-[#0A9CA8] text-white ring-1 ring-sky-100'}`}>
-              <Icon name="drop" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
+              <BrandSymbol size={30} />
             </span>
             <span className="leading-none">
-              <span className={`block text-lg font-black tracking-tight transition-colors duration-500 sm:text-xl ${isTransparentNav ? 'text-white' : 'text-[#0070A8]'}`}>{profile.name || 'Acueducto'}</span>
-              <span className={`block text-[11px] font-bold uppercase tracking-[0.16em] transition-colors duration-500 ${isTransparentNav ? 'text-white/75' : 'text-sky-700/70'}`}>Undrecol</span>
+              <span className={`block text-lg font-black tracking-tight transition-colors duration-500 sm:text-xl ${isTransparentNav ? 'text-white' : 'text-[#007A55]'}`}>{profile.name || 'Acueducto'}</span>
+              <span className={`block text-[11px] font-bold uppercase tracking-[0.16em] transition-colors duration-500 ${isTransparentNav ? 'text-white/75' : 'text-emerald-700/70'}`}>UndreoCol</span>
             </span>
           </button>
 
@@ -272,11 +273,11 @@ export function PublicLandingPage({
               <button
                 className={`rounded-xl px-4 py-2.5 text-sm font-extrabold transition-all duration-300 hover:-translate-y-0.5 ${activeNavId === item.id
                   ? isTransparentNav
-                    ? 'bg-white/90 text-[#0070A8] shadow-sm shadow-white/20'
-                    : 'bg-[#0070A8] text-white shadow-sm shadow-sky-700/18'
+                    ? 'bg-white/90 text-[#007A55] shadow-sm shadow-white/20'
+                    : 'bg-[#007A55] text-white shadow-sm shadow-emerald-700/18'
                   : isTransparentNav
                     ? 'text-white/72 drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] hover:bg-white/12 hover:text-white'
-                    : 'text-sky-800/70 hover:bg-sky-50 hover:text-[#0070A8]'
+                    : 'text-emerald-800/70 hover:bg-emerald-50 hover:text-[#007A55]'
                   }`}
                 key={item.id}
                 onClick={() => scrollTo(item.id)}
@@ -288,7 +289,7 @@ export function PublicLandingPage({
           </div>
 
           <button
-            className={`flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-500 md:hidden ${isTransparentNav ? 'bg-white/15 text-white ring-1 ring-white/25 backdrop-blur' : 'bg-[#0070A8] text-white ring-1 ring-sky-100'}`}
+            className={`flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-500 md:hidden ${isTransparentNav ? 'bg-white/15 text-white ring-1 ring-white/25 backdrop-blur' : 'bg-[#007A55] text-white ring-1 ring-emerald-100'}`}
             onClick={() => setIsMenuOpen((current) => !current)}
             type="button"
           >
@@ -300,7 +301,7 @@ export function PublicLandingPage({
           <div className="mx-4 mb-4 grid gap-2 rounded-2xl border border-slate-100 bg-white p-3 shadow-lg md:hidden">
             {navItems.map((item) => (
               <button
-                className={`rounded-xl px-4 py-3 text-left text-sm font-extrabold ${activeNavId === item.id ? 'bg-[#0070A8] text-white' : 'text-slate-600 hover:bg-sky-50'
+                className={`rounded-xl px-4 py-3 text-left text-sm font-extrabold ${activeNavId === item.id ? 'bg-[#007A55] text-white' : 'text-slate-600 hover:bg-emerald-50'
                   }`}
                 key={item.id}
                 onClick={() => scrollTo(item.id)}
@@ -316,12 +317,12 @@ export function PublicLandingPage({
       <main className="w-full max-w-full overflow-x-hidden">
         <section className="relative flex min-h-[88vh] flex-col items-center justify-center overflow-hidden bg-slate-950 px-4 pb-56 pt-28 text-center sm:px-6 sm:pt-32 lg:px-8" id="beranda">
           <img alt="Río de agua limpia en un bosque verde" className="public-hero-zoom absolute inset-0 h-full w-full object-cover" src={heroImage} />
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/18 via-sky-950/10 to-slate-950/52" />
+          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/18 via-emerald-950/10 to-slate-950/52" />
           <div className="absolute inset-0 bg-white/12" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_34%,rgba(255,255,255,0.16),rgba(14,165,233,0.08)_34%,rgba(10,156,168,0.035)_62%,transparent_78%)]" />
-          <div className="pointer-events-none absolute -left-40 -top-40 z-[1] h-[500px] w-[500px] rounded-full bg-[#0070A8]/15 blur-[100px]" />
-          <div className="pointer-events-none absolute -right-20 top-10 z-[1] h-[400px] w-[400px] rounded-full bg-teal-400/20 blur-[100px]" />
-          <div className="pointer-events-none absolute -bottom-32 left-1/4 z-[1] h-[300px] w-[300px] rounded-full bg-sky-300/20 blur-[100px]" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_34%,rgba(255,255,255,0.16),rgba(6,169,111,0.08)_34%,rgba(6,169,111,0.035)_62%,transparent_78%)]" />
+          <div className="pointer-events-none absolute -left-40 -top-40 z-[1] h-[500px] w-[500px] rounded-full bg-[#007A55]/15 blur-[100px]" />
+          <div className="pointer-events-none absolute -right-20 top-10 z-[1] h-[400px] w-[400px] rounded-full bg-emerald-400/20 blur-[100px]" />
+          <div className="pointer-events-none absolute -bottom-32 left-1/4 z-[1] h-[300px] w-[300px] rounded-full bg-emerald-300/20 blur-[100px]" />
 
           <div className="relative z-10 flex w-full max-w-6xl flex-col items-center gap-6">
             <h1 className="hero-copy hero-copy-1 max-w-5xl font-black leading-[1.05] tracking-tight text-white drop-shadow-[0_26px_56px_rgba(0,0,0,0.68)]">
@@ -331,7 +332,7 @@ export function PublicLandingPage({
               </span>
 
               {/* Nombre del acueducto en tamaño medio */}
-              <span className="hero-title-brand block text-2xl sm:text-4xl md:text-5xl bg-gradient-to-r from-white via-sky-100 to-sky-300 bg-clip-text text-transparent mt-1">
+              <span className="hero-title-brand block text-2xl sm:text-4xl md:text-5xl bg-gradient-to-r from-white via-emerald-100 to-emerald-300 bg-clip-text text-transparent mt-1">
                 {profile.name || 'Acueducto comunitario'}
               </span>
             </h1>
@@ -340,7 +341,7 @@ export function PublicLandingPage({
             </p>
             <div className="hero-copy hero-copy-3 mt-2 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
               {fieldOfficerWhatsappUrl && (
-                <a className="rounded-full bg-[#0070A8] px-7 py-3.5 text-sm font-black text-white shadow-lg shadow-sky-700/25 transition-all duration-300 hover:-translate-y-1.5 hover:bg-[#0A9CA8] hover:shadow-2xl hover:shadow-sky-700/25" href={fieldOfficerWhatsappUrl} rel="noreferrer" target="_blank">
+                <a className="rounded-full bg-[#007A55] px-7 py-3.5 text-sm font-black text-white shadow-lg shadow-emerald-700/25 transition-all duration-300 hover:-translate-y-1.5 hover:bg-[#06A96F] hover:shadow-2xl hover:shadow-emerald-700/25" href={fieldOfficerWhatsappUrl} rel="noreferrer" target="_blank">
                   Solicitar el servicio
                 </a>
               )}
@@ -364,16 +365,16 @@ export function PublicLandingPage({
                   style={{ animationDelay: `${1280 + index * 220}ms` }}
                 >
                   <div className="mb-2.5 flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sm text-[#0070A8] transition-transform duration-300 group-hover:scale-110 group-hover:bg-cyan-50 group-hover:text-[#0A9CA8]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-sm text-[#007A55] transition-transform duration-300 group-hover:scale-110 group-hover:bg-emerald-50 group-hover:text-[#06A96F]">
                       <Icon name={stat.icon} />
                     </span>
                     <p className="text-[10px] font-black uppercase tracking-[0.11em] text-slate-400">{stat.label}</p>
                   </div>
-                  <strong className={`block min-h-6 font-black leading-tight text-[#0070A8] ${stat.label === 'Porcentaje en mora' ? 'text-base sm:text-lg' : 'text-base sm:text-lg md:text-xl'}`}>{stat.value}</strong>
+                  <strong className={`block min-h-6 font-black leading-tight text-[#007A55] ${stat.label === 'Porcentaje en mora' ? 'text-base sm:text-lg' : 'text-base sm:text-lg md:text-xl'}`}>{stat.value}</strong>
                   <span className="mt-1.5 block text-[11px] font-semibold leading-relaxed text-slate-500 sm:text-xs">{stat.note}</span>
                   {stat.label === 'Porcentaje en mora' && (
                     <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                      <div className="animated-progress h-full rounded-full bg-gradient-to-r from-[#0070A8] to-[#0A9CA8]" style={{ '--target-width': `${overduePercentage}%` } as CSSProperties} />
+                      <div className="animated-progress h-full rounded-full bg-gradient-to-r from-[#007A55] to-[#06A96F]" style={{ '--target-width': `${overduePercentage}%` } as CSSProperties} />
                     </div>
                   )}
                 </article>
@@ -382,12 +383,12 @@ export function PublicLandingPage({
           </div>
         </section>
 
-        <div className="relative overflow-hidden border-t border-sky-100/80 bg-[radial-gradient(circle_at_8%_18%,rgba(10,156,168,0.12),transparent_28rem),radial-gradient(circle_at_92%_34%,rgba(0,112,168,0.13),transparent_32rem),radial-gradient(circle_at_16%_72%,rgba(45,212,191,0.10),transparent_30rem),linear-gradient(180deg,#ffffff_0%,rgba(240,253,250,0.58)_30%,rgba(240,249,255,0.72)_62%,rgba(255,255,255,0.92)_100%)] pt-6">
-          <div className="pointer-events-none relative z-10 mx-auto h-px w-4/5 max-w-4xl bg-gradient-to-r from-transparent via-sky-300/70 to-transparent" aria-hidden="true" />
-          <div className="pointer-events-none absolute left-[-10rem] top-20 h-[38rem] w-[38rem] animate-ambient-drift rounded-full bg-[#0070A8]/25 blur-[130px]" />
-          <div className="pointer-events-none absolute right-[-8rem] top-[28rem] h-[35rem] w-[35rem] animate-ambient-drift rounded-full bg-teal-400/30 blur-[130px] [animation-delay:1.8s]" />
-          <div className="pointer-events-none absolute left-[15%] top-[60rem] h-[30rem] w-[30rem] animate-ambient-drift rounded-full bg-sky-400/28 blur-[120px] [animation-delay:3.2s]" />
-          <div className="pointer-events-none absolute right-[8%] bottom-24 h-[34rem] w-[34rem] animate-ambient-drift rounded-full bg-[#0070A8]/18 blur-[140px] [animation-delay:4.4s]" />
+        <div className="relative overflow-hidden border-t border-emerald-100/80 bg-[radial-gradient(circle_at_8%_18%,rgba(6,169,111,0.12),transparent_28rem),radial-gradient(circle_at_92%_34%,rgba(0,122,85,0.13),transparent_32rem),radial-gradient(circle_at_16%_72%,rgba(45,212,191,0.10),transparent_30rem),linear-gradient(180deg,#ffffff_0%,rgba(240,253,250,0.58)_30%,rgba(240,250,245,0.72)_62%,rgba(255,255,255,0.92)_100%)] pt-6">
+          <div className="pointer-events-none relative z-10 mx-auto h-px w-4/5 max-w-4xl bg-gradient-to-r from-transparent via-emerald-300/70 to-transparent" aria-hidden="true" />
+          <div className="pointer-events-none absolute left-[-10rem] top-20 h-[38rem] w-[38rem] animate-ambient-drift rounded-full bg-[#007A55]/25 blur-[130px]" />
+          <div className="pointer-events-none absolute right-[-8rem] top-[28rem] h-[35rem] w-[35rem] animate-ambient-drift rounded-full bg-emerald-400/30 blur-[130px] [animation-delay:1.8s]" />
+          <div className="pointer-events-none absolute left-[15%] top-[60rem] h-[30rem] w-[30rem] animate-ambient-drift rounded-full bg-emerald-400/28 blur-[120px] [animation-delay:3.2s]" />
+          <div className="pointer-events-none absolute right-[8%] bottom-24 h-[34rem] w-[34rem] animate-ambient-drift rounded-full bg-[#007A55]/18 blur-[140px] [animation-delay:4.4s]" />
           <PublicMapGuideSection mapSettings={mapSettings} />
 
           <section className="public-section-flow public-section-income relative mx-auto w-full max-w-7xl overflow-hidden px-4 py-24 sm:px-6 lg:px-8" id="pemasukan">
@@ -413,14 +414,14 @@ export function PublicLandingPage({
                   <div className="glass-card public-reveal rounded-2xl p-5 transition-all duration-300 hover:scale-[1.015] hover:bg-white/60 hover:shadow-card-elevated" key={row.name} style={{ transitionDelay: `${index * 80}ms` }}>
                     <div className="mb-4 flex items-end justify-between gap-5">
                       <div>
-                        <h3 className="text-xl font-black text-[#0070A8]">{row.name}</h3>
+                        <h3 className="text-xl font-black text-[#007A55]">{row.name}</h3>
                         <p className="mt-1 text-sm font-semibold text-slate-500">{row.paid} de {row.total} suscriptores han pagado</p>
                       </div>
-                      <strong className="text-3xl font-black text-[#0070A8]">{row.progress}%</strong>
+                      <strong className="text-3xl font-black text-[#007A55]">{row.progress}%</strong>
                     </div>
                     <div className="h-5 overflow-hidden rounded-full bg-white shadow-inner">
                       <div
-                        className="animated-progress h-full rounded-full shadow-[0_0_26px_rgba(14,165,233,0.20)]"
+                        className="animated-progress h-full rounded-full shadow-[0_0_26px_rgba(6,169,111,0.20)]"
                         style={{ '--target-width': `${row.progress}%`, ...getProgressSpectrumStyle(row.progress) } as CSSProperties}
                       />
                     </div>
@@ -437,7 +438,7 @@ export function PublicLandingPage({
                   <h2 className="public-gradient-heading text-3xl font-black leading-tight tracking-tight md:text-4xl">Gastos de {expenseMonth} {expenseYear}</h2>
                   <p className="mt-4 text-base font-semibold leading-relaxed text-slate-500">Elija el periodo para ver el total de gastos de operación.</p>
                   <PeriodFilter month={expenseMonth} onMonthChange={setExpenseMonth} onYearChange={setExpenseYear} year={expenseYear} />
-                  <div className="mt-6 rounded-2xl bg-gradient-to-br from-[#0070A8] via-sky-700 to-[#0A9CA8] p-6 text-white shadow-lg shadow-sky-700/20 transition-all duration-300 hover:scale-[1.025] hover:shadow-2xl hover:shadow-sky-700/25">
+                  <div className="mt-6 rounded-2xl bg-gradient-to-br from-[#007A55] via-emerald-700 to-[#06A96F] p-6 text-white shadow-lg shadow-emerald-700/20 transition-all duration-300 hover:scale-[1.025] hover:shadow-2xl hover:shadow-emerald-700/25">
                     <p className="text-xs font-black uppercase tracking-[0.14em] text-white/70">Total de gastos</p>
                     <strong className="mt-2 block text-3xl font-black sm:text-4xl">{formatMoney(expenseTotal)}</strong>
                     <span className="mt-3 block text-sm font-semibold text-white/78">{filteredExpenses.length} movimientos en el periodo</span>
@@ -446,12 +447,12 @@ export function PublicLandingPage({
               </aside>
 
               <div className="glass-panel public-reveal public-expense-card overflow-hidden rounded-[2rem] shadow-card-elevated">
-                <div className="flex flex-col gap-2 border-b border-sky-50 px-6 py-6 sm:flex-row sm:items-end sm:justify-between">
+                <div className="flex flex-col gap-2 border-b border-emerald-50 px-6 py-6 sm:flex-row sm:items-end sm:justify-between">
                   <div>
                     <h3 className="text-xl font-black text-slate-800">Gastos</h3>
                     <p className="mt-1 text-sm font-semibold text-slate-500">Gastos de operación publicados.</p>
                   </div>
-                  <span className="w-max rounded-full bg-sky-50 px-4 py-2 text-xs font-black uppercase tracking-[0.12em] text-[#0070A8]">Desplace verticalmente</span>
+                  <span className="w-max rounded-full bg-emerald-50 px-4 py-2 text-xs font-black uppercase tracking-[0.12em] text-[#007A55]">Desplace verticalmente</span>
                 </div>
                 <div className="public-expense-table-wrap">
                   <table className="expense-clean-table w-full">
@@ -466,7 +467,7 @@ export function PublicLandingPage({
                     <tbody>
                       {filteredExpenses.length > 0 ? (
                         filteredExpenses.map((expense, index) => (
-                          <tr className="transition-all duration-200 hover:scale-[1.006] hover:bg-sky-50/70 hover:shadow-[0_12px_30px_rgba(0,112,168,0.10)]" key={`${expense[0]}-${expense[3]}-${index}`}>
+                          <tr className="transition-all duration-200 hover:scale-[1.006] hover:bg-emerald-50/70 hover:shadow-[0_12px_30px_rgba(0,122,85,0.10)]" key={`${expense[0]}-${expense[3]}-${index}`}>
                             <td className="font-bold text-slate-500">{expense[0]}</td>
                             <td>
                               <p className="font-black text-slate-800">{expense[3] ?? expense[1]}</p>
@@ -506,7 +507,7 @@ export function PublicLandingPage({
             </div>
             <div className="public-faq-list public-reveal mt-10">
               {faqs.length === 0 && (
-                <p className="rounded-3xl border border-sky-100 bg-white/80 px-6 py-8 text-sm font-semibold text-slate-500">
+                <p className="rounded-3xl border border-emerald-100 bg-white/80 px-6 py-8 text-sm font-semibold text-slate-500">
                   Aún no hay preguntas publicadas.
                 </p>
               )}
@@ -595,7 +596,7 @@ function formatPublicExpenseDate(value: string) {
   return formatDate(value)
 }
 
-const PROGRESS_SPECTRUM = 'linear-gradient(90deg, #ef4444 0%, #eab308 33%, #f97316 66%, #0070A8 100%)'
+const PROGRESS_SPECTRUM = 'linear-gradient(90deg, #ef4444 0%, #eab308 33%, #f97316 66%, #007A55 100%)'
 
 function getProgressSpectrumStyle(progress: number): CSSProperties {
   const clamped = Math.min(Math.max(progress, 1), 100)

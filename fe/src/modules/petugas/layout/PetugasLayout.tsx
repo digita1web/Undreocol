@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { BrandName, BrandSymbol } from '../../../components/BrandMark'
 import { Icon } from '../../../components/Icon'
 import { resolvePath } from '../../../app/router/routeConfig'
 import type { Page, SetPage } from '../../../types'
@@ -45,9 +46,9 @@ export function PetugasLayout({ children, page, profile, setPage }: PetugasLayou
     <div className={`app-shell petugas-shell ${isSidebarOpen ? 'sidebar-open' : ''}`}>
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark">U</div>
+          <BrandSymbol />
           <div>
-            <strong>Undrecol</strong>
+            <strong><BrandName /></strong>
             <span>Acueducto comunitario</span>
           </div>
         </div>

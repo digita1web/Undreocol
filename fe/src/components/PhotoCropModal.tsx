@@ -178,7 +178,7 @@ function draw(canvas: HTMLCanvasElement, image: HTMLImageElement | null, zoom: n
   context.beginPath()
   context.arc(boxSize / 2, boxSize / 2, boxSize / 2, 0, Math.PI * 2)
   context.clip()
-  context.fillStyle = '#e9f4fb'
+  context.fillStyle = '#e8f6ef'
   context.fillRect(0, 0, boxSize, boxSize)
   context.drawImage(image, x, y, drawWidth, drawHeight)
   context.restore()

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState, type ChangeEvent } from 'react'
-import genericLogo from '../../../assets/logo-undrecol.png'
+import genericLogo from '../../../assets/logo-undreocol.png'
 import { Icon } from '../../../components/Icon'
 import { PageHeader } from '../../../components/PageHeader'
 import {

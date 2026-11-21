@@ -11,7 +11,7 @@
  * removed after the server confirms it (see syncEngine.ts).
  */
 
-const DB_NAME = 'undrecol-offline'
+const DB_NAME = 'undreocol-offline'
 const DB_VERSION = 2
 
 export type QueueStatus = 'pending' | 'conflict' | 'rejected'

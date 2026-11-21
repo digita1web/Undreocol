@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fails if user-visible text in Undrecol still contains Indonesian words.
+"""Fails if user-visible text in UndreoCol still contains Indonesian words.
 
 Scans the frontend (fe/src, excluding mock/demo data) and backend user-facing
 code (be/app, be/resources/views, be/lang). It looks only at visible text:

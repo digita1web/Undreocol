@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 
 /**
- * Password rules for Undrecol accounts.
+ * Password rules for UndreoCol accounts.
  *
  * - No default passwords: the initial admin and every new reader get a
  *   random temporary password that must be changed on first login.

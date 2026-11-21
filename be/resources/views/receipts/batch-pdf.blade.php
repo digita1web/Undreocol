@@ -47,7 +47,7 @@
 
   .title-bar {
     border: 1.75pt solid #111111;
-    background: #27a9f1;
+    background: #dff5ea;
     text-align: center;
     font-size: 11.5pt;
     font-weight: bold;

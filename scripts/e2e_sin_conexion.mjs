@@ -103,7 +103,7 @@ ws.addEventListener('message', (ev) => {
 const send = (method, params = {}) => new Promise((r) => { const mid = ++id; pending.set(mid, r); ws.send(JSON.stringify({ id: mid, method, params })) })
 const ev = async (expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result?.result?.value
 const text = () => ev('document.body.innerText')
-const waitFor = async (expr, what, ms = 15000) => { for (let t = 0; t < ms; t += 250) { if (await ev(expr)) return; await sleep(250) } await shot('error_timeout'); fail(`Timeout esperando: ${what}`, { screen: (await text())?.slice(0, 600), consoleErrors, timeline, debug: process.env.E2E_DEBUG ? await ev(`new Promise((resolve) => { const r = indexedDB.open('undrecol-offline'); r.onsuccess = () => { const tx = r.result.transaction(['queue', 'cache', 'photos']); const out = {}; tx.objectStore('queue').getAll().onsuccess = (e) => { out.queue = e.target.result.map((i) => ({ c: i.customerName, v: i.currentMeter, prev: i.previousMeter, at: i.createdAt, ocr: i.ocrValue })) }; tx.objectStore('photos').getAll().onsuccess = (e) => { out.photos = e.target.result.map((p) => ({ u: p.clientUuid, at: p.createdAt, size: p.blob.size })) }; tx.oncomplete = () => resolve(out) } })`) : undefined }) }
+const waitFor = async (expr, what, ms = 15000) => { for (let t = 0; t < ms; t += 250) { if (await ev(expr)) return; await sleep(250) } await shot('error_timeout'); fail(`Timeout esperando: ${what}`, { screen: (await text())?.slice(0, 600), consoleErrors, timeline, debug: process.env.E2E_DEBUG ? await ev(`new Promise((resolve) => { const r = indexedDB.open('undreocol-offline'); r.onsuccess = () => { const tx = r.result.transaction(['queue', 'cache', 'photos']); const out = {}; tx.objectStore('queue').getAll().onsuccess = (e) => { out.queue = e.target.result.map((i) => ({ c: i.customerName, v: i.currentMeter, prev: i.previousMeter, at: i.createdAt, ocr: i.ocrValue })) }; tx.objectStore('photos').getAll().onsuccess = (e) => { out.photos = e.target.result.map((p) => ({ u: p.clientUuid, at: p.createdAt, size: p.blob.size })) }; tx.oncomplete = () => resolve(out) } })`) : undefined }) }
 const shot = async (name) => writeFileSync(`${outDir}/${name}.png`, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'))
 const SET = `const setVal = (el, v) => { const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v); el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })) };`
 const setOffline = (offline) => send('Network.emulateNetworkConditions', { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
@@ -158,7 +158,7 @@ await send('Page.navigate', { url: `${WEB}/lector/lectura` })
 await waitFor(`document.body.innerText.includes('Casa Uno')`, 'ruta descargada (suscriptores en la lectura)')
 await waitFor('!!navigator.serviceWorker.controller', 'página controlada por el service worker', 20000)
 // The OCR engine must be downloaded while there is signal (cached by the service worker).
-await waitFor(`caches.open('undrecol-ocr-v1').then((c) => c.keys()).then((k) => k.some((r) => r.url.includes('traineddata')) && k.some((r) => r.url.endsWith('.wasm')))`, 'motor OCR guardado en el celular', 90000)
+await waitFor(`caches.open('undreocol-ocr-v1').then((c) => c.keys()).then((k) => k.some((r) => r.url.includes('traineddata')) && k.some((r) => r.url.endsWith('.wasm')))`, 'motor OCR guardado en el celular', 90000)
 
 // ---------- 3. Sin red + recarga ----------
 await setOffline(true)
@@ -230,9 +230,9 @@ const adminNow = (await login('admin', adminLogin.must_change_password ? ADMIN_N
 const officerDetail = (await api(`/admin/officers/${created.id}`, { token: adminNow })).data
 const byCustomer = Object.fromEntries(customers.map((c) => [c.name, officerDetail.readings.filter((r) => r.customer_code === c.code && r.period === PERIOD)]))
 const conflicts = (await api('/admin/meter-reading-conflicts', { token: adminNow })).data
-const phoneQueue = await ev(`new Promise((resolve) => { const r = indexedDB.open('undrecol-offline'); r.onsuccess = () => { const q = r.result.transaction('queue').objectStore('queue').getAll(); q.onsuccess = () => resolve(q.result.map((i) => ({ name: i.customerName, status: i.status }))) } })`)
-const phonePhotos = () => ev(`new Promise((resolve) => { const r = indexedDB.open('undrecol-offline'); r.onsuccess = () => { const q = r.result.transaction('photos').objectStore('photos').count(); q.onsuccess = () => resolve(q.result) } })`)
-await waitFor(`new Promise((resolve) => { const r = indexedDB.open('undrecol-offline'); r.onsuccess = () => { const q = r.result.transaction('photos').objectStore('photos').count(); q.onsuccess = () => resolve(q.result === 0) } })`, 'fotos subidas al servidor', 30000)
+const phoneQueue = await ev(`new Promise((resolve) => { const r = indexedDB.open('undreocol-offline'); r.onsuccess = () => { const q = r.result.transaction('queue').objectStore('queue').getAll(); q.onsuccess = () => resolve(q.result.map((i) => ({ name: i.customerName, status: i.status }))) } })`)
+const phonePhotos = () => ev(`new Promise((resolve) => { const r = indexedDB.open('undreocol-offline'); r.onsuccess = () => { const q = r.result.transaction('photos').objectStore('photos').count(); q.onsuccess = () => resolve(q.result) } })`)
+await waitFor(`new Promise((resolve) => { const r = indexedDB.open('undreocol-offline'); r.onsuccess = () => { const q = r.result.transaction('photos').objectStore('photos').count(); q.onsuccess = () => resolve(q.result === 0) } })`, 'fotos subidas al servidor', 30000)
 const photoOk = async (path) => { const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${adminNow}` } }); return res.ok && (res.headers.get('content-type') ?? '').startsWith('image/') && (await res.arrayBuffer()).byteLength > 10000 }
 const createdReadings = Object.values(byCustomer).flat()
 const photos = {

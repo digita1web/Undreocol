@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { BrandName, BrandSymbol } from '../../../components/BrandMark'
 import { navGroups } from '../data/mockData'
 import { resolvePath } from '../../../app/router/routeConfig'
 import type { Page, SetPage } from '../../../types'
@@ -30,9 +31,9 @@ export function Sidebar({ page, setPage }: SidebarProps) {
   return (
     <aside className="sidebar">
       <div className="brand">
-        <div className="brand-mark">U</div>
+        <BrandSymbol />
         <div>
-          <strong>Undrecol</strong>
+          <strong><BrandName /></strong>
           <span>Acueducto comunitario</span>
         </div>
       </div>

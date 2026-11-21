@@ -4,7 +4,7 @@ import { listQueue, pendingPhotoCount, QUEUE_CHANGED_EVENT, syncNow, type SyncSu
 import { warmUpOcr } from '../ocr/meterOcr'
 
 /** Fired after a sync that confirmed readings, with the updated customers. */
-export const SYNCED_EVENT = 'undrecol:synced'
+export const SYNCED_EVENT = 'undreocol:synced'
 const AUTO_SYNC_MS = 60_000
 
 export type SyncStatus = {

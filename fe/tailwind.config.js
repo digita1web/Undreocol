@@ -5,9 +5,9 @@ export default {
     extend: {
       colors: {
         pamsimas: {
-          blue: '#0070A8',
-          teal: '#0A9CA8',
-          sky: '#0EA5E9',
+          blue: '#007A55',
+          teal: '#06A96F',
+          sky: '#06A96F',
         },
       },
       boxShadow: {

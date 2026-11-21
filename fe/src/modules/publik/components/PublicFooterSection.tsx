@@ -25,21 +25,21 @@ export function PublicFooterSection({
           {profile.address && <p className="mt-4 text-sm font-bold text-slate-300">{profile.address}</p>}
         </div>
         <div className="public-footer-col">
-          <h4 className="text-sm font-black uppercase tracking-[0.16em] text-cyan-200">Horario de atención</h4>
+          <h4 className="text-sm font-black uppercase tracking-[0.16em] text-emerald-200">Horario de atención</h4>
           <p className="mt-5 text-3xl font-black">{profile.officeHoursTime}</p>
           <p className="mt-2 text-sm font-semibold text-slate-400">{profile.officeHoursDays}</p>
         </div>
         <div className="public-footer-col">
-          <h4 className="text-sm font-black uppercase tracking-[0.16em] text-cyan-200">Contacto y enlaces</h4>
+          <h4 className="text-sm font-black uppercase tracking-[0.16em] text-emerald-200">Contacto y enlaces</h4>
           <p className="mt-5 text-xs font-black uppercase tracking-[0.14em] text-slate-500">{profile.contactLabel}</p>
           {footerWhatsappUrl && (
-            <a aria-label="Escríbanos por WhatsApp" className="mt-3 inline-flex w-max items-center gap-2 rounded-full bg-white/10 px-4 py-3 text-sm font-black text-white transition-all duration-300 hover:-translate-y-1 hover:bg-white/16 hover:text-cyan-100" href={footerWhatsappUrl} rel="noreferrer" target="_blank">
+            <a aria-label="Escríbanos por WhatsApp" className="mt-3 inline-flex w-max items-center gap-2 rounded-full bg-white/10 px-4 py-3 text-sm font-black text-white transition-all duration-300 hover:-translate-y-1 hover:bg-white/16 hover:text-emerald-100" href={footerWhatsappUrl} rel="noreferrer" target="_blank">
               <Icon name="whatsapp" />
             </a>
           )}
           <div className="mt-5 grid gap-2 text-sm font-semibold text-slate-400">
-            <button className="w-max text-left transition-colors hover:text-cyan-200" onClick={onMapClick} type="button">Red de agua</button>
-            <button className="w-max text-left transition-colors hover:text-cyan-200" onClick={onTransparencyClick} type="button">Transparencia</button>
+            <button className="w-max text-left transition-colors hover:text-emerald-200" onClick={onMapClick} type="button">Red de agua</button>
+            <button className="w-max text-left transition-colors hover:text-emerald-200" onClick={onTransparencyClick} type="button">Transparencia</button>
           </div>
         </div>
       </div>
