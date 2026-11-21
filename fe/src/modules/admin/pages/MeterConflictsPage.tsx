@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { PageHeader } from '../../../components/PageHeader'
 import { TableCard } from '../../../components/TableCard'
 import { formatDate, formatDateTime, formatPeriod } from '../../../utils/locale'
-import { listMeterConflicts, resolveMeterConflict, type MeterConflict } from '../services/conflictsApi'
+import { listMeterConflicts, openMeterPhoto, resolveMeterConflict, type MeterConflict } from '../services/conflictsApi'
 
 const STATUS_TEXT: Record<MeterConflict['status'], string> = { accepted: 'Se aplicó la del celular', discarded: 'Se conservó la registrada', open: 'Pendiente' }
 
@@ -40,6 +40,10 @@ export function MeterConflictsPage({ notify }: { notify: (message: string) => vo
     }
   }
 
+  function showPhoto(kind: 'conflict' | 'reading', id: number) {
+    void openMeterPhoto(kind, id).catch((error: unknown) => notify(error instanceof Error ? error.message : 'No se pudo abrir la foto.'))
+  }
+
   return (
     <>
       <PageHeader
@@ -63,8 +67,8 @@ export function MeterConflictsPage({ notify }: { notify: (message: string) => vo
             <tr key={conflict.id}>
               <td>{conflict.customerCode} — {conflict.customerName}</td>
               <td>{formatPeriod(conflict.period)}</td>
-              <td>{conflict.existing ? <><strong>{conflict.existing.currentMeter} m³</strong><br /><small className="muted">{formatDate(conflict.existing.recordedAt)}{conflict.existing.billPaid ? ' · factura pagada' : ''}</small></> : '-'}</td>
-              <td><strong>{conflict.phone.currentMeter} m³</strong><br /><small className="muted">{formatDateTime(conflict.phone.recordedAt)}</small></td>
+              <td>{conflict.existing ? <><strong>{conflict.existing.currentMeter} m³</strong><br /><small className="muted">{formatDate(conflict.existing.recordedAt)}{conflict.existing.billPaid ? ' · factura pagada' : ''}</small>{conflict.existingHasPhoto && conflict.existingReadingId && <><br /><button className="link" onClick={() => showPhoto('reading', conflict.existingReadingId!)} type="button">Ver foto</button></>}</> : '-'}</td>
+              <td><strong>{conflict.phone.currentMeter} m³</strong><br /><small className="muted">{formatDateTime(conflict.phone.recordedAt)}{conflict.ocrValue !== null ? ` · OCR sugirió ${conflict.ocrValue}` : ''}</small>{conflict.hasPhoto ? <><br /><button className="link" onClick={() => showPhoto('conflict', conflict.id)} type="button">Ver foto</button></> : <><br /><small className="muted">Foto pendiente</small></>}</td>
               <td>{conflict.officerName}</td>
               <td>{STATUS_TEXT[conflict.status]}{conflict.resolutionNote ? <><br /><small className="muted">{conflict.resolutionNote}</small></> : null}</td>
               <td className="action-cell-center">

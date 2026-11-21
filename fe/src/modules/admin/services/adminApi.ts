@@ -193,6 +193,8 @@ export type SystemSettings = {
   adminFee: string
   dueDate: string
   lateFee: string
+  /** Integer (black) drums of the meter model, used by the photo OCR (3-8). */
+  meterDrums: string
   /** Payment methods accepted at the office, with their enabled flag. */
   paymentMethods: PaymentMethodOption[]
   receiptLayout: ReceiptLayout
@@ -250,7 +252,9 @@ export type OfficerReading = {
   currentMeter: number
   customerCode: string
   customerName: string
+  hasPhoto: boolean
   id: number
+  ocrValue: number | null
   period: string
   previousMeter: number
   recordedAt: string | null
@@ -579,7 +583,9 @@ export async function getAdminOfficerDetail(officer: Officer, signal?: AbortSign
       current_meter: number
       customer_code: string | null
       customer_name: string | null
+      has_photo?: boolean
       id: number
+      ocr_value?: number | null
       period: string
       previous_meter: number
       recorded_at: string | null
@@ -602,7 +608,9 @@ export async function getAdminOfficerDetail(officer: Officer, signal?: AbortSign
       currentMeter: reading.current_meter,
       customerCode: reading.customer_code ?? '-',
       customerName: reading.customer_name ?? '-',
+      hasPhoto: Boolean(reading.has_photo),
       id: reading.id,
+      ocrValue: reading.ocr_value ?? null,
       period: reading.period,
       previousMeter: reading.previous_meter,
       recordedAt: reading.recorded_at,
@@ -803,6 +811,7 @@ export async function getSystemSettings(signal?: AbortSignal): Promise<SystemSet
     adminFee: String(Number(tariff.admin_fee ?? baseTariff.admin_fee ?? 5000)),
     dueDate: String(billing.due_day ?? 25),
     lateFee: String(settings.late_fee ?? 2000),
+    meterDrums: String(settings.meter_drums ?? 5),
     paymentMethods: mapPaymentMethods(response.data.payment_methods),
     receiptLayout: mapReceiptLayout(settings.receipt_layout as ReceiptLayoutPayload | undefined),
     receiptLogoIsCustom: Boolean(response.data.receipt_logo?.is_custom),
@@ -826,6 +835,7 @@ export async function saveSystemSettings(settings: SystemSettings): Promise<Syst
         base_tariff: { admin_fee: Number(settings.adminFee), water_rate_per_m3: Number(settings.waterRate) },
         billing_period: { due_day: Number(settings.dueDate), month: month > 0 ? month : 1, year: Number(settings.activeYear) },
         late_fee: Number(settings.lateFee),
+        meter_drums: Number(settings.meterDrums) || 5,
         payment_methods: Object.fromEntries(settings.paymentMethods.map((method) => [method.code, method.enabled])),
         receipt_layout: toReceiptLayoutPayload(settings.receiptLayout),
         receipt_signatory: { name: settings.signatoryName, title: settings.signatoryTitle },
@@ -1151,6 +1161,7 @@ function getDefaultSystemSettings(): SystemSettings {
     adminFee: '5000',
     dueDate: '25',
     lateFee: '2000',
+    meterDrums: '5',
     paymentMethods: [],
     receiptLayout: DEFAULT_RECEIPT_LAYOUT,
     receiptLogoIsCustom: false,

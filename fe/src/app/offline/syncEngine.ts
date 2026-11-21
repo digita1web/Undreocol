@@ -1,7 +1,7 @@
 import { apiRequest, NetworkError } from '../services/apiClient'
 import { getSession } from '../services/authService'
 import type { FieldCustomer, FieldMeterHistory } from '../../modules/petugas/data/petugasData'
-import { queueByOwner, queueDelete, queueGet, queuePut, type QueuedReading } from './offlineDb'
+import { photoDelete, photoPut, photosByOwner, queueByOwner, queueDelete, queueGet, queuePut, type QueuedReading } from './offlineDb'
 
 /**
  * Offline-first synchronisation of meter readings.
@@ -21,6 +21,8 @@ const BATCH_SIZE = 50
 
 export type SyncSummary = {
   conflicts: number
+  photosPending: number
+  photosUploaded: number
   customers: FieldCustomer[]
   offline: boolean
   rejected: number
@@ -51,11 +53,14 @@ function newUuid() {
   })
 }
 
-/** Saves a reading on the phone. Never touches the network. */
+/** Saves a reading (and its photo) on the phone. Never touches the network. */
 export async function enqueueReading(input: {
   currentMeter: number
   customer: FieldCustomer
+  ocrConfidence?: number | null
+  ocrValue?: number | null
   period: string
+  photo?: Blob | null
   previousMeter: number | null
 }): Promise<QueuedReading> {
   const owner = currentOwner()
@@ -71,6 +76,8 @@ export async function enqueueReading(input: {
     customerBackendId: input.customer.backendId,
     customerId: input.customer.id,
     customerName: input.customer.name,
+    ocrConfidence: input.ocrConfidence ?? null,
+    ocrValue: input.ocrValue ?? null,
     owner,
     periodMonth: month,
     periodYear: year,
@@ -79,6 +86,8 @@ export async function enqueueReading(input: {
     status: 'pending',
     updatedAt: now,
   }
+  // Photo first: a reading in the queue always has its photo stored.
+  if (input.photo) await photoPut({ attempts: 0, blob: input.photo, clientUuid: item.clientUuid, createdAt: now, owner })
   await queuePut(item)
   notifyQueueChanged()
   return item
@@ -100,6 +109,7 @@ export async function retryReading(clientUuid: string, currentMeter?: number) {
 /** Remove an item the reader no longer wants to send (rejected or already reported conflict). */
 export async function discardReading(clientUuid: string) {
   await queueDelete(clientUuid)
+  await photoDelete(clientUuid)
   notifyQueueChanged()
 }
 
@@ -119,7 +129,7 @@ export function syncNow(): Promise<SyncSummary> {
 }
 
 async function doSync(): Promise<SyncSummary> {
-  const summary: SyncSummary = { conflicts: 0, customers: [], offline: false, rejected: 0, remaining: 0, synced: 0 }
+  const summary: SyncSummary = { conflicts: 0, customers: [], offline: false, photosPending: 0, photosUploaded: 0, rejected: 0, remaining: 0, synced: 0 }
   const owner = currentOwner()
   if (!owner) return summary
 
@@ -136,6 +146,8 @@ async function doSync(): Promise<SyncSummary> {
             customer_id: item.customerBackendId,
             period_month: item.periodMonth,
             period_year: item.periodYear,
+            ocr_confidence: item.ocrConfidence ?? null,
+            ocr_value: item.ocrValue ?? null,
             previous_meter: item.previousMeter,
             recorded_at: item.recordedAt,
           })),
@@ -177,8 +189,45 @@ async function doSync(): Promise<SyncSummary> {
   }
 
   summary.remaining = (await queueByOwner(owner)).filter((item) => item.status === 'pending').length
+  if (!summary.offline) await uploadPhotos(owner, summary)
+  summary.photosPending = (await photosByOwner(owner)).length
   notifyQueueChanged()
   return summary
+}
+
+/**
+ * Uploads photos whose reading is already on the server (confirmed and gone
+ * from the queue, or kept as a conflict). Pending/rejected readings keep
+ * their photo until they are sent. 404 = reading not on the server yet: keep.
+ */
+async function uploadPhotos(owner: string, summary: SyncSummary) {
+  const queue = await queueByOwner(owner)
+  const waiting = new Set(queue.filter((item) => item.status === 'pending' || item.status === 'rejected').map((item) => item.clientUuid))
+  for (const photo of await photosByOwner(owner)) {
+    if (waiting.has(photo.clientUuid)) continue
+    const form = new FormData()
+    form.append('client_uuid', photo.clientUuid)
+    form.append('photo', photo.blob, `${photo.clientUuid}.jpg`)
+    try {
+      await apiRequest('/petugas/meter-readings/photo', { body: form, method: 'POST' })
+      await photoDelete(photo.clientUuid)
+      summary.photosUploaded++
+    } catch (error) {
+      if (error instanceof NetworkError) {
+        summary.offline = true
+        return
+      }
+      const message = error instanceof Error ? error.message : 'Error al subir la foto.'
+      // "not on the server yet" is normal right after a conflict/sync race: retry later.
+      await photoPut({ ...photo, attempts: photo.attempts + 1, error: /todavía no está en el servidor/.test(message) ? undefined : message })
+    }
+  }
+}
+
+/** Photos stored on the phone that the server does not have yet. */
+export async function pendingPhotoCount(): Promise<number> {
+  const owner = currentOwner()
+  return owner ? (await photosByOwner(owner)).length : 0
 }
 
 /**

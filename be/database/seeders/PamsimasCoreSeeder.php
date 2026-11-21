@@ -131,6 +131,8 @@ class PamsimasCoreSeeder extends Seeder
             'receipt_signatory' => ['name' => 'Nombre del representante', 'title' => 'Presidente de la junta'],
             ReceiptLayout::SETTING_KEY => ReceiptLayout::defaults(),
             PaymentMethods::SETTING_KEY => PaymentMethods::defaults(),
+            // Black (integer m³) drums of the installed meter model: Rain Meter LXSG-13D1 = 5.
+            'meter_drums' => 5,
         ];
 
         foreach ($settings as $key => $value) {

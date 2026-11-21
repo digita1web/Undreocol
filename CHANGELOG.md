@@ -7,6 +7,11 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **Foto obligatoria del medidor:** sin foto no se guarda la lectura. Se comprime en el celular, se guarda con la lectura (también sin señal) y sube sola después de sincronizar. Disco privado; el servidor nunca reemplaza una foto ya guardada. `59e056e`
+- **OCR sin conexión (Tesseract.js):** el lector encierra los rodillos negros con un recuadro que se mueve y se redimensiona. La app sugiere el número y resalta los rodillos dudosos; el lector confirma con "Usar X m³" o escribe el número. El motor se descarga una vez con señal y queda guardado en el celular.
+- *Ajustes → Medidor:* cantidad de rodillos negros del modelo (3–8; Rain Meter LXSG‑13D1 = 5).
+- **"Ver foto"** para el administrador en *Conflictos de lecturas* (foto del celular y de la lectura registrada) y en la ficha del lector, junto con lo que sugirió el OCR.
+- `MeterPhotoTest` (6 tests). La prueba `scripts/e2e_sin_conexion.mjs` ahora cubre foto obligatoria, OCR sin red y subida de fotos.
 - **Lectura sin conexión:** el lector descarga su ruta con señal y registra lecturas sin cobertura. Se guardan en el celular (IndexedDB, almacenamiento persistente) y se sincronizan solas al volver la conexión, por ejemplo con el Wi‑Fi de la oficina.
 - **Sincronización sin duplicados:** cada lectura lleva un UUID generado en el celular y reenviar nunca duplica. Una lectura inválida no bloquea las demás, y nada se borra del celular sin confirmación del servidor.
 - **Conflictos:** si ya existía una lectura del suscriptor ese mes, no se sobrescribe; el administrador decide en *Facturación → Conflictos de lecturas*.

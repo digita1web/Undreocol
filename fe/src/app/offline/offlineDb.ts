@@ -4,13 +4,15 @@
  * Stores:
  *  - cache: last downloaded route (customers, dashboard, profile) per user.
  *  - queue: readings taken on the phone that the server has not confirmed.
+ *  - photos: meter photo of each reading (same clientUuid), kept until the
+ *    server stores it (uploaded after the reading is confirmed).
  *
  * Data here survives logout and app restarts on purpose: a reading is only
  * removed after the server confirms it (see syncEngine.ts).
  */
 
 const DB_NAME = 'undrecol-offline'
-const DB_VERSION = 1
+const DB_VERSION = 2
 
 export type QueueStatus = 'pending' | 'conflict' | 'rejected'
 
@@ -25,6 +27,9 @@ export type QueuedReading = {
   /** Server reading that won, when status is "conflict". */
   existing?: { currentMeter: number; previousMeter: number; recordedAt?: string | null }
   message?: string
+  /** What the photo OCR suggested before the reader confirmed. */
+  ocrConfidence?: number | null
+  ocrValue?: number | null
   /** Username of the reader that owns this reading. */
   owner: string
   periodMonth: number
@@ -33,6 +38,16 @@ export type QueuedReading = {
   recordedAt: string
   status: QueueStatus
   updatedAt: string
+}
+
+export type QueuedPhoto = {
+  attempts: number
+  blob: Blob
+  clientUuid: string
+  createdAt: string
+  /** Last upload error that is not "reading not on the server yet". */
+  error?: string
+  owner: string
 }
 
 export type CachedEntry<T> = { key: string; savedAt: string; value: T }
@@ -54,6 +69,10 @@ function openDb(): Promise<IDBDatabase> {
           const queue = db.createObjectStore('queue', { keyPath: 'clientUuid' })
           queue.createIndex('owner', 'owner')
         }
+        if (!db.objectStoreNames.contains('photos')) {
+          const photos = db.createObjectStore('photos', { keyPath: 'clientUuid' })
+          photos.createIndex('owner', 'owner')
+        }
       }
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => { dbPromise = null; reject(request.error ?? new Error('No se pudo abrir el almacenamiento del celular.')) }
@@ -63,7 +82,7 @@ function openDb(): Promise<IDBDatabase> {
   return dbPromise
 }
 
-function run<T>(storeName: 'cache' | 'queue', mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+function run<T>(storeName: 'cache' | 'queue' | 'photos', mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
   return openDb().then((db) => new Promise<T | undefined>((resolve, reject) => {
     const tx = db.transaction(storeName, mode)
     const request = action(tx.objectStore(storeName))
@@ -97,6 +116,19 @@ export async function queueGet(clientUuid: string): Promise<QueuedReading | unde
 
 export async function queueByOwner(owner: string): Promise<QueuedReading[]> {
   const items = await run<QueuedReading[]>('queue', 'readonly', (store) => store.index('owner').getAll(owner) as IDBRequest<QueuedReading[]>)
+  return (items ?? []).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+}
+
+export async function photoPut(photo: QueuedPhoto) {
+  await run('photos', 'readwrite', (store) => store.put(photo))
+}
+
+export async function photoDelete(clientUuid: string) {
+  await run('photos', 'readwrite', (store) => store.delete(clientUuid))
+}
+
+export async function photosByOwner(owner: string): Promise<QueuedPhoto[]> {
+  const items = await run<QueuedPhoto[]>('photos', 'readonly', (store) => store.index('owner').getAll(owner) as IDBRequest<QueuedPhoto[]>)
   return (items ?? []).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 }
 

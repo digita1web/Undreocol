@@ -30,7 +30,9 @@ export function PetugasLayout({ children, page, profile, setPage }: PetugasLayou
       ? 'Sincronizando...'
       : sync.pending
         ? `${sync.pending} por enviar`
-        : needsAttention
+        : sync.photosPending
+          ? `${sync.photosPending} fotos por enviar`
+          : needsAttention
           ? `${needsAttention} por revisar`
           : 'Al día'
 

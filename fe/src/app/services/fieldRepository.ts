@@ -11,8 +11,11 @@ export type FieldRepository = {
   getDashboard(): Promise<FieldDashboardSummary>
   getProfile(): Promise<FieldProfile>
   listCustomers(): Promise<FieldCustomer[]>
-  saveMeter(customerId: string, previousMeter: number, currentMeter: number, billAmount: number, submittedAt: string, billingPeriod: string): Promise<FieldCustomer>
+  saveMeter(customerId: string, previousMeter: number, currentMeter: number, billAmount: number, submittedAt: string, billingPeriod: string, extras?: MeterReadingExtras): Promise<FieldCustomer>
 }
+
+/** Photo evidence and OCR suggestion attached to a reading. */
+export type MeterReadingExtras = { ocrConfidence?: number | null; ocrValue?: number | null; photo?: Blob | null }
 
 export type FieldDashboardSummary = {
   assignedCustomers: number
@@ -26,6 +29,8 @@ export type FieldDashboardSummary = {
   adminFee: number
   lateFee: number
   dueDay: number
+  /** Black (integer m³) drums of the meter model, for the photo OCR. */
+  meterDrums: number
 }
 
 
@@ -141,6 +146,7 @@ export const mockFieldRepository: FieldRepository = {
       adminFee: billingSettings.adminFee,
       lateFee: billingSettings.lateFee,
       dueDay: billingSettings.dueDay,
+      meterDrums: 5,
     }
   },
   async getProfile() {
@@ -210,7 +216,7 @@ export async function routeSavedAt(): Promise<string | null> {
 export const realFieldRepository: FieldRepository = {
   async getDashboard() {
     return await withRouteCache('dashboard', async () => {
-    const response = await apiRequest<{ data: { assigned_customers: number; monthly_bill_total: number; paid_customers: number; pending_deposit_amount: number; pending_verification_amount: number; period: string; recorded_meters: number; water_rate_per_m3: number; admin_fee: number; late_fee: number; due_day: number } }>('/petugas/dashboard')
+    const response = await apiRequest<{ data: { assigned_customers: number; monthly_bill_total: number; paid_customers: number; pending_deposit_amount: number; pending_verification_amount: number; period: string; recorded_meters: number; water_rate_per_m3: number; admin_fee: number; late_fee: number; due_day: number; meter_drums?: number } }>('/petugas/dashboard')
     const waterRate = Number(response.data.water_rate_per_m3)
     const adminFee = Number(response.data.admin_fee)
     const lateFee = Number(response.data.late_fee)
@@ -228,6 +234,7 @@ export const realFieldRepository: FieldRepository = {
       adminFee,
       lateFee,
       dueDay,
+      meterDrums: Number(response.data.meter_drums ?? 5) || 5,
     }
     })
   },
@@ -264,12 +271,12 @@ export const realFieldRepository: FieldRepository = {
    * Offline-first: the reading is stored on the phone first, then sent if
    * there is signal. Without signal it stays queued and is synchronised later.
    */
-  async saveMeter(customerId, previousMeter, currentMeter, _billAmount, _submittedAt, billingPeriod) {
+  async saveMeter(customerId, previousMeter, currentMeter, _billAmount, _submittedAt, billingPeriod, extras) {
     let customer = realCustomerCache.get(customerId)
     if (!customer) customer = (await this.listCustomers()).find((item) => item.id === customerId)
     if (!customer?.backendId) throw new Error('No se encontró el suscriptor en la ruta descargada.')
 
-    const queued = await enqueueReading({ currentMeter, customer, period: billingPeriod, previousMeter })
+    const queued = await enqueueReading({ currentMeter, customer, ocrConfidence: extras?.ocrConfidence, ocrValue: extras?.ocrValue, period: billingPeriod, photo: extras?.photo, previousMeter })
     const summary = await syncNow()
     const synced = summary.customers.find((item) => item.backendId === customer.backendId)
     if (synced) {

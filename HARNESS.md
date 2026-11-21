@@ -90,7 +90,14 @@ cd fe && npm run build && npx vite preview --host 127.0.0.1 --port 4173   # el p
 ADMIN_PASS=Prueba-2026 node scripts/e2e_sin_conexion.mjs /tmp/capturas
 ```
 
-El escenario: el lector entra con señal, se corta la red (DevTools), se recarga la app y registra 3 lecturas. Otro dispositivo lee al tercer suscriptor y luego vuelve la red. Se verifica que las lecturas queden creadas una sola vez, que haya 1 conflicto sin sobrescribir, que el administrador lo vea y que no haya errores de consola.
+El escenario: el lector entra con señal (la ruta y el motor OCR quedan guardados en el celular), se corta la red (DevTools), se recarga la app y registra 3 lecturas, **cada una con foto**. Otro dispositivo lee al tercer suscriptor y luego vuelve la red. Se verifica:
+- que las lecturas queden creadas una sola vez y que haya 1 conflicto sin sobrescribir, visible para el administrador;
+- que sin foto **no** se pueda guardar;
+- que el OCR, **sin red**, lea la foto de muestra ([scripts/fixtures/medidor_rain_lxsg13d1.jpg](scripts/fixtures/medidor_rain_lxsg13d1.jpg)) y sugiera 0 m³ con el rodillo dudoso marcado, y que la sugerencia aceptada quede en `ocr_value`;
+- que las fotos suban después de sincronizar y que el administrador pueda abrirlas (lecturas y conflicto);
+- que no haya errores de consola.
+
+El recuadro se mueve y se redimensiona con arrastres reales del ratón (CDP `Input.dispatchMouseEvent`), y la foto se carga con `DOM.setFileInputFiles`. Con `E2E_DEBUG=1`, si algo falla, el resultado incluye la cola y las fotos del celular. Antes de repetir la prueba: base limpia y `php artisan cache:clear` (trampa T15).
 
 El script **sale con código 1 si el login falla**. Por cada página devuelve la ruta final, las líneas sospechosas y los errores de consola.
 
@@ -149,6 +156,14 @@ Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el forma
 - La sincronización corre **con la app abierta**: al abrirla, al volver la conexión y cada minuto. No se usa Background Sync, que iPhone no soporta.
 - Una lectura no se puede corregir si su factura ya está pagada: primero se anula el pago.
 
+### R11. Foto del medidor y OCR
+- **La foto es obligatoria** para guardar una lectura. Se toma con la cámara nativa (`<input type="file" capture="environment">`, que funciona sin HTTPS) y se comprime en el celular: lado mayor 1600 px, JPEG 0,72 (~60–300 KB).
+- La foto se guarda en IndexedDB (almacén `photos`) **antes** que la lectura, con el mismo UUID. Sube en un paso aparte, después de que el servidor confirma la lectura (o la guarda como conflicto). Si el servidor responde 404, la foto se queda para el siguiente intento. El servidor **nunca reemplaza** una foto ya guardada.
+- Las fotos van al disco **privado** (`storage/app/private/meter-photos/AAAA/MM/<uuid>.jpg`). Solo el administrador las ve: "Ver foto" en *Conflictos de lecturas* y en la ficha del lector.
+- **OCR solo como ayuda:** Tesseract.js (Apache‑2.0) corre en el celular. Sus archivos (~8,5 MB en `/ocr/`, copiados por `fe/scripts/copy-ocr-assets.mjs`) se descargan la primera vez que hay señal y el service worker los guarda (`undrecol-ocr-v1`). **No** van en el precache, para no inflar la instalación.
+- Método ([fe/src/app/ocr/](fe/src/app/ocr/)): el lector encierra **solo los rodillos negros** (m³ enteros). El recuadro se divide en N celdas (Ajustes → *Medidor*, 3–8; Rain Meter LXSG‑13D1 = 5). Cada celda se limpia (Otsu, manchas del borde, apertura) y se lee como un solo dígito con 3 umbrales. Un rodillo ilegible se completa con la lectura anterior; si su confianza es menor de 60 queda **resaltado como dudoso**. Sin lectura anterior y con un rodillo ilegible, no se sugiere nada.
+- **El lector siempre confirma**: la sugerencia solo llena el campo con "Usar X m³". Se guardan `ocr_value` y `ocr_confidence` para medir la precisión real.
+
 ### R10. Licencia
 MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](LICENSE); Undrecol (Mateo Castro) se agrega encima.
 
@@ -175,7 +190,8 @@ MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](L
 | 2026-11-19 | Una instalación por acueducto (SQLite propio). No multi-tenant. |
 | 2026-11-19 | Tarifa: `consumo (m³) × valor del m³ + cargo fijo`. Cargo fijo = mantenimiento del alcantarillado ($ 5.000). Sin estratos ni subsidios. |
 | 2026-11-19 | Formato del recibo editable por acueducto, incluido el logo. |
-| 2026-11-19 | Medidores analógicos con lectura por foto/OCR (pendiente); digitales más adelante. |
+| 2026-11-19 | Medidores analógicos con lectura por foto/OCR; digitales más adelante. |
+| 2026-11-20 | Foto obligatoria; OCR en el celular solo como sugerencia (el lector confirma); cámara nativa en vez de `getUserMedia` (no exige HTTPS). |
 | 2026-11-19 | Rutas en español: `/sitio`, `/admin/...`, `/lector/...`. |
 | 2026-11-19 | Pagos solo en la oficina, por Nequi, Daviplata o transferencia bancaria; sin pagos en línea. Medios configurables por acueducto (efectivo opcional). |
 | 2026-11-19 | El lector solo lee medidores; el administrador registra los pagos (sin rol de cajero aparte). |
@@ -199,6 +215,10 @@ MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](L
 | T11 | `Artisan::output()` vacía el buffer al leerlo | Leerlo una vez y guardarlo en una variable |
 | T12 | El celular envía horas ISO en UTC: una lectura de las 9 p. m. en Colombia es "mañana" en UTC; guardarla sin convertir cambia el día | `MeterReadingService::normalizeRecordedAt()` convierte a `config('app.timezone')` |
 | T13 | Esperar "que desaparezca el texto X" puede pasar durante un estado intermedio ("Sincronizando...") | Esperar el estado final explícito ("Al día" / "1 por revisar") |
+| T14 | Un Chromium de una prueba anterior que sigue vivo conserva el puerto CDP: la prueba nueva se conecta a él y hereda **su** IndexedDB (cola vieja), lo que da fallos intermitentes | `e2e_sin_conexion.mjs` se niega a arrancar si el puerto 9335 está ocupado y mata el navegador también al fallar |
+| T15 | Repetir las pruebas seguidas da `429` en el login: el límite de intentos vive en la caché de archivos, que `migrate:fresh` no borra | `php artisan cache:clear` (con las mismas variables de la base) o esperar un minuto |
+| T16 | El service worker y `getUserMedia` exigen **HTTPS** (salvo `localhost`). Por `http://IP-de-la-oficina` la cola en IndexedDB funciona, pero recargar la app sin señal no abre nada | Servir con HTTPS en el despliegue (punto 5). Por eso la foto usa la cámara nativa y no `getUserMedia` |
+| T17 | El OCR da resultados distintos en Node (prototipo con sharp) y en Chrome (canvas): el rodillo a medio girar sale "ilegible" en uno y "0 dudoso" en el otro | Validar el OCR en navegador real (la prueba e2e) y aceptar los dos comportamientos si el dígito queda marcado como dudoso |
 | T8 | La validación de Laravel muestra claves crudas (`validation.required`) si `APP_LOCALE` no tiene archivo de idioma | `APP_LOCALE=es`, `APP_FALLBACK_LOCALE=en`; textos en `be/lang/es/validation.php` |
 
 ---
@@ -207,7 +227,7 @@ MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](L
 
 1. **Dependencias de compilación:** 4 avisos moderados de npm en `glob`/`minimatch` (vía `vite-plugin-pwa`/`workbox-build`, solo al compilar); corregirlos exige bajar `vite-plugin-pwa` de versión mayor.
 2. **Restos de QRIS / entregas:** el código `qris` y las pantallas de entregas (`/admin/verificar-entregas`, fuera del menú) quedan solo para bases con historial; `qris_proof_path` en `payments` y el flujo de entregas del seeder demo siguen existiendo.
-3. **Lectura de medidor:** foto obligatoria, OCR de medidor analógico (Tesseract.js) con confirmación manual y cola sin conexión (IndexedDB).
+3. **Precisión del OCR sin medir con fotos reales:** solo se validó con una foto de catálogo del Rain Meter. Falta un lote de fotos reales tomadas en campo (luz, reflejos, ángulo) y un celular de gama baja; `ocr_value` frente a la lectura confirmada da la tasa de acierto.
 4. **Datos demo** (`PamsimasSeeder`, `SEED_DEMO_DATA=true`) y repositorios *mock* del frontend siguen con nombres y zonas de Indonesia; los usan 11 archivos de test.
 5. Documentación en `docs/` todavía en indonesio; `docker-compose.yml` sin adaptar (no se usa Docker).
 6. Anclas del sitio público en indonesio (`/sitio#peta-air`, `#pemasukan`).

@@ -28,6 +28,7 @@ class SettingController extends Controller
                     ...Setting::all()->pluck('value', 'key')->all(),
                     ReceiptLayout::SETTING_KEY => $layout = ReceiptLayout::current(),
                 ],
+                'meter_drums' => (int) (Setting::query()->where('key', 'meter_drums')->value('value') ?? 5),
                 'payment_methods' => PaymentMethods::forApi(),
                 'receipt_logo' => [
                     'data_uri' => ReceiptLayout::logoDataUri($layout['logo_path']),
@@ -56,6 +57,7 @@ class SettingController extends Controller
             ...ReceiptLayout::rules(),
             'settings.payment_methods' => ['sometimes', 'array'],
             'settings.payment_methods.*' => ['boolean'],
+            'settings.meter_drums' => ['sometimes', 'integer', 'between:3,8'],
         ]);
 
         if (isset($validated['settings']['payment_methods'])) {

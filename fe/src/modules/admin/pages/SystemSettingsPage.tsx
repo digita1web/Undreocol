@@ -24,6 +24,7 @@ function getDefaultSystemSettings(): SystemSettings {
     adminFee: '5000',
     dueDate: '25',
     lateFee: '2000',
+    meterDrums: '5',
     paymentMethods: [],
     receiptLayout: DEFAULT_RECEIPT_LAYOUT,
     receiptLogoIsCustom: false,
@@ -143,6 +144,13 @@ export function SystemSettingsPage({ notify }: { notify: (message: string) => vo
           <label>{layout.fixedFeeLabel || 'Cargo fijo'} (COP)<input min={0} onChange={(e) => setSettings({ ...settings, adminFee: e.target.value })} type="number" value={settings.adminFee} /></label>
           <label>Recargo por mora (COP)<input min={0} onChange={(e) => setSettings({ ...settings, lateFee: e.target.value })} type="number" value={settings.lateFee} /></label>
           <button className="primary small" disabled={isSaving} onClick={() => void saveSettings('Tarifa')}>Guardar tarifa</button>
+        </article>
+        <article className="panel setting-card">
+          <span className="stat-icon"><Icon name="drop" /></span>
+          <h3>Medidor</h3>
+          <p className="setting-card-note">Cantidad de rodillos negros (m³ enteros) del modelo de medidor. La app del lector divide la foto en esa cantidad de números. El Rain Meter LXSG-13D1 tiene 5.</p>
+          <label>Rodillos enteros (negros) del medidor<input max={8} min={3} onChange={(e) => setSettings({ ...settings, meterDrums: e.target.value })} type="number" value={settings.meterDrums} /></label>
+          <button className="primary small" disabled={isSaving} onClick={() => void saveSettings('Medidor')}>Guardar medidor</button>
         </article>
         <article className="panel setting-card">
           <span className="stat-icon"><Icon name="wallet" /></span>

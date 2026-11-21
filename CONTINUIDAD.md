@@ -1,16 +1,16 @@
 # CONTINUIDAD — dónde vamos y por dónde seguir
 
-Estado vivo de Undrecol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
+Estado vivo de Undreocol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
-**Última actualización:** 2026-11-19 · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
+**Última actualización:** 2026-11-20 · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
 
 ---
 
 ## 1. Resumen en 30 segundos
 
 - **Undrecol** es el sistema para acueductos comunitarios de Colombia, creado por Mateo Castro sobre la base de PAMSIMAS (licencia MIT).
-- **Ya funciona:** interfaz en español, recibo editable con logo propio, instalación limpia en pesos (COP), lectura de medidores por el lector y **pago en la oficina** (Nequi, Daviplata, transferencia) registrado por el administrador.
-- **Lo siguiente:** cerrar el punto 2 (seguridad: contraseñas por defecto y dependencias). Luego el punto 3: lectura del medidor con foto y OCR, y funcionamiento sin señal.
+- **Ya funciona:** interfaz en español, recibo editable con logo propio, instalación limpia en pesos (COP), **pago en la oficina** (Nequi, Daviplata, transferencia) registrado por el administrador, seguridad sin contraseñas por defecto, y la app del lector **sin señal** con **foto obligatoria y OCR** que sugiere el número.
+- **Lo siguiente:** punto 5, instalación en el PC Windows de la oficina, con HTTPS en la red local y copias cifradas a USB y R2.
 - **Respaldo:** el código está en GitHub y el CI pasa en verde (ver §5.1).
 
 ---
@@ -23,8 +23,8 @@ Estado vivo de Undrecol. **Se actualiza al cerrar cada sesión de trabajo**, en 
 | 2a | Pagos en oficina (Nequi, Daviplata, transferencia; efectivo opcional) y lector solo de lecturas | ✅ Hecho |
 | 2b | Seguridad: sin contraseñas por defecto, contraseña propia del lector, cambio obligatorio al primer ingreso, dependencias sin avisos | ✅ Hecho |
 | 3 | App del lector **sin conexión**: descarga de ruta, cola en el celular, sincronización idempotente (sin duplicados) y revisión de conflictos | ✅ Hecho (probado con la red cortada en navegador real) |
-| 4 | Foto obligatoria + OCR offline (Tesseract.js) ajustado al medidor **Rain Meter LXSG‑13D1** (solo rodillos negros = m³; rodillo a medio girar → el menor); el lector confirma | ⏭️ **Siguiente** |
-| 5 | Instalación en el **PC Windows** de la oficina: guía + script, arranque automático, sincronización por **Wi‑Fi de la oficina**; copias automáticas **cifradas** a USB y a **Cloudflare R2** (gratis) + prueba de restauración | ⏳ Pendiente |
+| 4 | Foto obligatoria + OCR offline (Tesseract.js) ajustado al medidor **Rain Meter LXSG‑13D1** (solo rodillos negros = m³; rodillo dudoso resaltado); el lector confirma | ✅ Hecho (probado sin red en navegador real; falta medir precisión con fotos reales, §5.2) |
+| 5 | Instalación en el **PC Windows** de la oficina: guía + script, arranque automático, sincronización por **Wi‑Fi de la oficina** con **HTTPS en la red local** (necesario para abrir la app sin señal, HARNESS T16); copias automáticas **cifradas** a USB y a **Cloudflare R2** (gratis) + prueba de restauración | ⏭️ **Siguiente** |
 | 6 | *(Opcional, ~USD 10/año por dominio)* Cloudflare Tunnel para sincronizar desde cualquier lugar y publicar el sitio | ⏳ Cuando haya presupuesto |
 | 7 | Medidores digitales; eventualmente todo en Cloudflare (Workers + D1, que es SQLite) | ⏳ Futuro |
 
@@ -43,6 +43,9 @@ Estado vivo de Undrecol. **Se actualiza al cerrar cada sesión de trabajo**, en 
 | `be430dc` | HARNESS.md y CHANGELOG.md |
 | `b6fa08a` | Pagos en oficina (backend): API, medios configurables, anulación, migración |
 | `a1bca1b` | Pantalla "Registrar pagos", lector solo de lecturas, ficha del lector con lecturas |
+| `cd3faab` | Seguridad: sin contraseñas por defecto, contraseña propia del lector, dependencias sin avisos |
+| `91e0fc0`, `5e187c9` | App del lector sin conexión: cola en el celular, sincronización idempotente, conflictos |
+| `59e056e` + commit `feat(fotos)` del frontend (2026-11-20) | Foto obligatoria, OCR sin red, "Ver foto" del administrador, ajuste de rodillos |
 
 **Verificación al cierre de `a1bca1b`:** 60 tests de backend ✅ · compilación y lint ✅ · `check_i18n` = 0 ✅ · prueba de humo de 19 pantallas ✅ · prueba de punta a punta del pago en navegador ✅ ($41.000 a la caja Nequi).
 
@@ -85,7 +88,10 @@ Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
 - Restos heredados solo para historial: código `qris`, entregas del lector (`/admin/verificar-entregas`, fuera del menú), columna `qris_proof_path`.
 - `docs/` sigue en indonesio; `docker-compose.yml` sin adaptar (no se usa Docker).
 - Anclas del sitio público en indonesio (`/sitio#peta-air`).
-- El frontend no tiene ejecutor de tests unitarios.
+- El frontend no tiene ejecutor de tests unitarios (el OCR se prueba con la e2e en navegador).
+- **Precisión del OCR sin medir en campo:** solo se probó con una foto de catálogo del Rain Meter (rodillos en 00000). Hace falta un lote de **fotos reales** (10–20, con luz, reflejos y ángulos distintos) y un celular de gama baja. La comparación de `ocr_value` con la lectura confirmada da la tasa de acierto.
+- **HTTPS en la red local:** sin HTTPS, el service worker no funciona por `http://IP`. La cola sin señal sigue funcionando con la app abierta, pero recargarla sin señal no abre nada. Se resuelve en el punto 5 (certificado local en los celulares o Cloudflare Tunnel con dominio).
+- La primera vez con señal, cada celular descarga ~8,5 MB del motor OCR; conviene hacerlo con el Wi‑Fi de la oficina.
 
 ### 5.3 Entorno local
 - PHP 8.4 estático y Composer en `~/.local/bin` (`export PATH=~/.local/bin:$PATH`).
@@ -114,7 +120,7 @@ Se necesitan para el punto 3 y para el despliegue:
 ```bash
 cd ~/proyectos/acueducto && git checkout acueducto-colombia && git pull && git status
 export PATH=~/.local/bin:$PATH
-cd be && php artisan test                 # debe dar 75 pasando
+cd be && php artisan test                 # debe dar 81 pasando
 cd ../fe && npm run build && npm run lint
 cd .. && python3 scripts/check_i18n.py    # debe dar 0
 ```
@@ -128,10 +134,11 @@ Luego:
 
 ## 8. Próximo paso concreto
 
-**Punto 4: foto del medidor y OCR, sin conexión.** Se construye sobre la cola del punto 3:
-1. **Foto obligatoria** al guardar la lectura. Se comprime en el celular (~100–150 KB) y se guarda en IndexedDB junto a la lectura, con el mismo UUID.
-2. **Subida de fotos** al sincronizar, en un paso separado y reanudable, después de confirmar la lectura. Se guardan en el disco **privado** del servidor y solo las ve el administrador (como evidencia, también en los conflictos).
-3. **OCR en el celular, sin red** (Tesseract.js con sus datos guardados por el service worker): recuadro guía para encuadrar los **rodillos negros** del Rain Meter LXSG‑13D1, lectura solo de dígitos, regla del rodillo a medio girar (el menor). **El lector siempre confirma o corrige.**
-4. Medir el tiempo y la precisión del OCR en un celular de gama baja. Si no es útil, la foto queda como evidencia y la lectura sigue siendo manual.
+**Punto 5: instalación en el PC Windows de la oficina.**
+1. Guía y script de instalación (PHP 8.4 portable + SQLite + frontend compilado), arranque automático con Windows.
+2. **HTTPS en la red local** para que la app del lector abra sin señal (HARNESS T16): certificado de una CA local instalado en los celulares (mkcert), o Cloudflare Tunnel si hay dominio.
+3. Copias automáticas **cifradas** a USB y a Cloudflare R2 (gratis), con **prueba de restauración**.
 
-Limitaciones conocidas del punto 3 (documentadas en HARNESS R9): iniciar sesión necesita conexión; la sincronización corre con la app abierta.
+En paralelo (no bloquea): pedir al acueducto 10–20 fotos reales de medidores para medir el acierto del OCR (§5.2).
+
+Limitaciones conocidas (HARNESS R9 y R11): iniciar sesión necesita conexión; la sincronización corre con la app abierta; el OCR solo sugiere.

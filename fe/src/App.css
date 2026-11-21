@@ -5262,3 +5262,9 @@ button[disabled] {
     max-width: 100%;
   }
 }
+
+/* Meter photo + OCR (reader) */
+.meter-photo-capture { display: grid; gap: 10px; justify-items: start; margin: 4px 0 8px; }
+.meter-photo-capture .helper { margin: 0; }
+.meter-photo-capture [data-testid="meter-ocr-result"] { display: grid; gap: 6px; justify-items: start; width: 100%; }
+.meter-photo-capture [data-testid="meter-ocr-result"] p { margin: 0; }

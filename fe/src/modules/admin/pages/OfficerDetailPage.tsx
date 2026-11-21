@@ -8,6 +8,7 @@ import { buildPaginationSummary } from '../../../utils/pagination'
 import type { Officer, SetPage } from '../../../types'
 import { getAdminOfficerDetail, resetAdminOfficerPassword, type AdminOfficerDetail } from '../services/adminApi'
 import { TemporaryPasswordModal } from '../../../components/TemporaryPasswordModal'
+import { openMeterPhoto } from '../services/conflictsApi'
 import { formatDateTime, formatMoney, formatMonthYear } from '../../../utils/locale'
 
 export function OfficerDetailPage({ officer: selectedOfficer, setPage }: { officer?: Officer; setPage: SetPage }) {
@@ -93,9 +94,9 @@ export function OfficerDetailPage({ officer: selectedOfficer, setPage }: { offic
         </div>
       </section>
       <TableCard footer={buildPaginationSummary(pageNumber, pageSize, readings.length, 'lecturas')} pagination={{ onPageChange: setPageNumber, page: pageNumber, pageSize, total: readings.length }} title="Lecturas registradas">
-        <thead><tr><th>Fecha</th><th>Periodo</th><th>Código</th><th>Suscriptor</th><th>Lectura anterior</th><th>Lectura actual</th><th>Consumo</th></tr></thead>
+        <thead><tr><th>Fecha</th><th>Periodo</th><th>Código</th><th>Suscriptor</th><th>Lectura anterior</th><th>Lectura actual</th><th>Consumo</th><th>Foto</th></tr></thead>
         <tbody>
-          {paginatedHistory.length === 0 && <tr><td colSpan={7}>El lector todavía no ha registrado lecturas.</td></tr>}
+          {paginatedHistory.length === 0 && <tr><td colSpan={8}>El lector todavía no ha registrado lecturas.</td></tr>}
           {paginatedHistory.map((reading) => (
             <tr key={reading.id}>
               <td>{formatDate(reading.recordedAt)}</td>
@@ -105,6 +106,12 @@ export function OfficerDetailPage({ officer: selectedOfficer, setPage }: { offic
               <td>{reading.previousMeter} m³</td>
               <td>{reading.currentMeter} m³</td>
               <td><strong>{reading.usage} m³</strong></td>
+              <td>
+                {reading.hasPhoto
+                  ? <button className="link" onClick={() => void openMeterPhoto('reading', reading.id).catch((photoError: unknown) => setError(photoError instanceof Error ? photoError.message : 'No se pudo abrir la foto.'))} type="button">Ver foto</button>
+                  : <small className="muted">Sin foto</small>}
+                {reading.ocrValue !== null && reading.ocrValue !== reading.currentMeter && <><br /><small className="muted">OCR: {reading.ocrValue}</small></>}
+              </td>
             </tr>
           ))}
         </tbody>

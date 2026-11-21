@@ -61,8 +61,19 @@ export default defineConfig({
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/api\//],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-        globIgnores: [],
+        // OCR engine (~9 MB) is not precached: only readers download it, on
+        // first use with signal, through the CacheFirst rule below.
+        globIgnores: ['**/ocr/**'],
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/ocr/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'undrecol-ocr-v1',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 12, maxAgeSeconds: 365 * 24 * 60 * 60 },
+            },
+          },
           {
             urlPattern: ({ request, url }) => request.method === 'GET' && url.pathname.startsWith('/api/publik/'),
             handler: 'NetworkFirst',

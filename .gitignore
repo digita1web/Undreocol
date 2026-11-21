@@ -27,6 +27,8 @@ node_modules/
 
 # ── Build output ───────────────────────────────────────────────
 fe/dist/
+# Offline OCR engine, copied from node_modules at dev/build (scripts/copy-ocr-assets.mjs)
+fe/public/ocr/
 fe/build/
 fe/dev-dist/
 be/public/build/

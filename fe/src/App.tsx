@@ -649,8 +649,9 @@ function renderFieldPage({
           billing={dashboardSummary ? { adminFee: dashboardSummary.adminFee, waterRate: dashboardSummary.waterRate } : null}
           customers={customers}
           isLoading={!customersLoaded}
-          onSaveMeter={(customerId, previousMeter, currentMeter, billAmount, meterSubmittedAt, billingPeriod) =>
-            apiService.field.saveMeter(customerId, previousMeter, currentMeter, billAmount, meterSubmittedAt, billingPeriod).then((savedCustomer) => {
+          meterDrums={dashboardSummary?.meterDrums}
+          onSaveMeter={(customerId, previousMeter, currentMeter, billAmount, meterSubmittedAt, billingPeriod, extras) =>
+            apiService.field.saveMeter(customerId, previousMeter, currentMeter, billAmount, meterSubmittedAt, billingPeriod, extras).then((savedCustomer) => {
               updateCustomers((currentCustomers) => currentCustomers.map((customer) => customer.id === savedCustomer.id ? savedCustomer : customer))
               syncAdminCustomerFromField(savedCustomer)
             }).catch((error: unknown) => {

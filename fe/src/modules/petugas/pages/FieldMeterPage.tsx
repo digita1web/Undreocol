@@ -7,18 +7,22 @@ import type { FieldCustomer } from '../data/petugasData'
 import { getFieldBillingSettings } from '../data/petugasData'
 import { buildPeriodOptions, formatPeriodLabel, toPeriodValue } from '../../../utils/periods'
 import { APP_LOCALE, APP_TIME_ZONE, formatMoney } from '../../../utils/locale'
+import { MeterPhotoCapture } from '../components/MeterPhotoCapture'
+import type { MeterReadingExtras } from '../../../app/services/fieldRepository'
 
 type FieldMeterPageProps = {
   activePeriod?: string
   billing?: { adminFee: number; waterRate: number } | null
   customers: FieldCustomer[]
   isLoading?: boolean
-  onSaveMeter: (customerId: string, previousMeter: number, currentMeter: number, billAmount: number, submittedAt: string, billingPeriod: string) => Promise<void>
+  /** Black (integer m³) drums of the meter model, for the photo OCR. */
+  meterDrums?: number
+  onSaveMeter: (customerId: string, previousMeter: number, currentMeter: number, billAmount: number, submittedAt: string, billingPeriod: string, extras: MeterReadingExtras) => Promise<void>
   selectedCustomerId: string
   setPage: SetPage
 }
 
-export function FieldMeterPage({ activePeriod, billing, customers, isLoading = false, onSaveMeter, selectedCustomerId, setPage }: FieldMeterPageProps) {
+export function FieldMeterPage({ activePeriod, billing, customers, isLoading = false, meterDrums = 5, onSaveMeter, selectedCustomerId, setPage }: FieldMeterPageProps) {
   if (customers.length === 0) {
     return (
       <>
@@ -41,6 +45,7 @@ export function FieldMeterPage({ activePeriod, billing, customers, isLoading = f
 
   return (
     <FieldMeterForm
+      meterDrums={meterDrums}
       customers={customers}
       activePeriod={activePeriod}
       billing={billing}
@@ -51,7 +56,7 @@ export function FieldMeterPage({ activePeriod, billing, customers, isLoading = f
   )
 }
 
-function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selectedCustomerId, setPage }: FieldMeterPageProps) {
+function FieldMeterForm({ activePeriod, billing, customers, meterDrums = 5, onSaveMeter, selectedCustomerId, setPage }: FieldMeterPageProps) {
   const knownPeriods = customers.flatMap((customer) => customer.meterHistory?.map((reading) => reading.period) ?? [])
   const periodOptions = buildPeriodOptions({ anchorPeriod: activePeriod, includeKnown: knownPeriods })
   const defaultPeriod = activePeriod && /^\d{4}-\d{2}$/.test(activePeriod) ? activePeriod : toPeriodValue(new Date())
@@ -75,6 +80,10 @@ function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selecte
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [savedMessage, setSavedMessage] = useState('')
+  // Mandatory photo evidence and the OCR suggestion the reader accepted.
+  const [photo, setPhoto] = useState<Blob | null>(null)
+  const [ocr, setOcr] = useState<{ confidence: number; value: number } | null>(null)
+  const [photoKey, setPhotoKey] = useState(0)
   const submittedAt = new Intl.DateTimeFormat(APP_LOCALE, { dateStyle: 'full', timeStyle: 'short', timeZone: APP_TIME_ZONE }).format(new Date())
   const numericPreviousMeter = Number(previousMeter) || 0
   const numericMeter = currentMeter ? Number(currentMeter) : null
@@ -109,17 +118,24 @@ function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selecte
     setPreviousMeter(String(nextLatestReading?.currentMeter ?? 0))
     setCurrentMeter('')
     setMeterNote('')
+    setPhoto(null)
+    setOcr(null)
+    setPhotoKey((key) => key + 1)
   }
 
   async function saveMeter() {
     if (!previousMeter || numericMeter === null || numericMeter < numericPreviousMeter) {
       return
     }
+    if (!photo) {
+      setSaveError('Tome la foto del medidor antes de guardar.')
+      return
+    }
 
     setIsSaving(true)
     setSaveError('')
     try {
-      await onSaveMeter(customer.id, numericPreviousMeter, numericMeter, total, submittedAt, billingPeriod)
+      await onSaveMeter(customer.id, numericPreviousMeter, numericMeter, total, submittedAt, billingPeriod, { ocrConfidence: ocr?.confidence ?? null, ocrValue: ocr?.value ?? null, photo })
       // The reader only reads meters now (payments are made at the office):
       // move straight to the next subscriber still without a reading.
       const nextPending = customers.find((item) => item.id !== customer.id
@@ -193,6 +209,13 @@ function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selecte
             />
             <small>{isFirstReading ? 'Primera lectura: por defecto 0; cámbiela si el medidor arrancó en otro número.' : 'Se toma de la lectura del periodo anterior.'}</small>
           </label>
+          <MeterPhotoCapture
+            drums={meterDrums}
+            key={`${customer.id}-${photoKey}`}
+            onPhoto={(blob) => { setPhoto(blob); setOcr(null) }}
+            onUseSuggestion={(value, confidence) => { setCurrentMeter(String(value)); setOcr({ confidence, value }) }}
+            previousMeter={isFirstReading ? null : numericPreviousMeter}
+          />
           <label>
             Lectura actual (m³)
             <input
@@ -226,11 +249,12 @@ function FieldMeterForm({ activePeriod, billing, customers, onSaveMeter, selecte
           </div>
           <div className="button-group align-right">
             <button className="ghost small" onClick={() => setPage('field-dashboard')}>Cancelar</button>
-            <button className="primary small" disabled={isSaving || hasRecordedThisMonth || numericMeter === null || numericMeter < numericPreviousMeter} onClick={() => void saveMeter()}>
+            <button className="primary small" disabled={isSaving || hasRecordedThisMonth || !photo || numericMeter === null || numericMeter < numericPreviousMeter} onClick={() => void saveMeter()}>
               <Icon name="wallet" />
               {isSaving ? 'Guardando...' : 'Guardar y generar factura'}
             </button>
           </div>
+          {!photo && !hasRecordedThisMonth && <p className="helper">Falta la foto del medidor: es obligatoria para guardar.</p>}
           {saveError && <p className="error-panel">{saveError}</p>}
           {savedMessage && !saveError && <p className="muted" role="status">{savedMessage}</p>}
         </section>

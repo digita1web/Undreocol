@@ -39,6 +39,8 @@ class DashboardController extends Controller
                 'admin_fee' => (float) ($tariff->admin_fee ?? 0),
                 'late_fee' => (float) ($lateFee ?? 0),
                 'due_day' => (int) ($period['due_day'] ?? 25),
+                // Integer (black) drums of the meter model, for the photo OCR.
+                'meter_drums' => (int) (Setting::query()->where('key', 'meter_drums')->value('value') ?? 5),
             ],
         ]);
     }

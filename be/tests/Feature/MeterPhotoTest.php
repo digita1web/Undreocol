@@ -143,4 +143,21 @@ class MeterPhotoTest extends TestCase
         Sanctum::actingAs($this->admin);
         $this->getJson("/api/admin/meter-readings/{$reading->id}/photo")->assertNotFound()->assertJsonPath('message', 'Esta lectura no tiene foto.');
     }
+
+    public function test_admin_sets_meter_drums_and_the_reader_dashboard_receives_it(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $base = [
+            'base_tariff' => ['admin_fee' => 5000, 'water_rate_per_m3' => 3000],
+            'billing_period' => ['due_day' => 25, 'month' => 9, 'year' => 2026],
+            'late_fee' => 2000,
+            'receipt_signatory' => ['name' => 'Tesorería', 'title' => 'Acueducto'],
+        ];
+        $this->patchJson('/api/admin/settings', ['settings' => [...$base, 'meter_drums' => 9]])->assertUnprocessable();
+        $this->patchJson('/api/admin/settings', ['settings' => [...$base, 'meter_drums' => 6]])->assertOk();
+        $this->getJson('/api/admin/settings')->assertOk()->assertJsonPath('data.settings.meter_drums', 6);
+
+        Sanctum::actingAs($this->officer);
+        $this->getJson('/api/petugas/dashboard')->assertOk()->assertJsonPath('data.meter_drums', 6);
+    }
 }
