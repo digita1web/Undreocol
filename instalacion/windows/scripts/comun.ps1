@@ -1,0 +1,413 @@
+﻿# Funciones comunes de los scripts de UndreoCol para Windows.
+# Se usa con:  . (Join-Path $PSScriptRoot 'comun.ps1'); Iniciar-Entorno -Raiz $Raiz
+#
+# Compatible con Windows PowerShell 5.1 (el que trae Windows 10/11): no usar
+# sintaxis de PowerShell 7 (operador ternario, ??, &&, ||).
+# Este archivo se guarda en UTF-8 CON BOM para que 5.1 lea bien las tildes.
+
+$ErrorActionPreference = 'Stop'
+$script:EsWindows = ($env:OS -eq 'Windows_NT')
+
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+
+function Iniciar-Entorno {
+    param(
+        [string]$Raiz = 'C:\UndreoCol',
+        # Solo para pruebas en Linux: usa php/caddy/restic que ya estén en el PATH.
+        [switch]$HerramientasDelSistema
+    )
+    $script:Raiz = $Raiz
+    $script:HerramientasDelSistema = [bool]$HerramientasDelSistema
+    $script:App       = Join-Path $Raiz 'app'
+    $script:Be        = Join-Path $script:App 'be'
+    $script:Fe        = Join-Path $script:App 'fe'
+    $script:FeDist    = Join-Path $script:Fe 'dist'
+    $script:Herr      = Join-Path $Raiz 'herramientas'
+    $script:Datos     = Join-Path $Raiz 'datos'
+    $script:Storage   = Join-Path $script:Datos 'storage'
+    $script:Config    = Join-Path $script:Datos 'config'
+    $script:Logs      = Join-Path $script:Datos 'logs'
+    $script:CaddyDatos = Join-Path $script:Datos 'caddy'
+    $script:CopiaTmp  = Join-Path $script:Datos 'copia-temporal'
+    $script:DbRuta    = Join-Path $script:Datos 'database.sqlite'
+    $script:Paquete   = Split-Path -Parent $PSScriptRoot   # carpeta con scripts\, plantillas\, app\
+    $script:Versiones = Import-PowerShellDataFile (Join-Path $script:Paquete 'versiones.psd1')
+    foreach ($d in @($script:Datos, $script:Config, $script:Logs)) {
+        if (-not (Test-Path $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
+    }
+}
+
+function Nombre-Exe([string]$nombre) {
+    if ($script:EsWindows) { return "$nombre.exe" }
+    return $nombre
+}
+
+function Ruta-Herramienta {
+    # Devuelve la ruta del ejecutable: 'php', 'php-cgi', 'caddy' o 'restic'.
+    param([Parameter(Mandatory)][ValidateSet('php', 'php-cgi', 'caddy', 'restic')][string]$Nombre)
+    if (-not $script:HerramientasDelSistema) {
+        $sub = $Nombre
+        if ($Nombre -eq 'php-cgi') { $sub = 'php' }
+        $ruta = Join-Path (Join-Path $script:Herr $sub) (Nombre-Exe $Nombre)
+        if (Test-Path $ruta) { return $ruta }
+    }
+    $cmd = Get-Command (Nombre-Exe $Nombre) -CommandType Application -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    throw "No se encontró $Nombre. Vuelva a ejecutar INSTALAR.bat."
+}
+
+function Log {
+    param([string]$Mensaje, [string]$Archivo = 'instalacion.log')
+    $linea = '{0:yyyy-MM-dd HH:mm:ss}  {1}' -f (Get-Date), $Mensaje
+    Write-Host $Mensaje
+    try {
+        if (Test-Path $script:Logs) { Add-Content -Path (Join-Path $script:Logs $Archivo) -Value $linea -Encoding UTF8 }
+    } catch { }
+}
+
+function Titulo([string]$texto) {
+    Write-Host ''
+    Write-Host ('=' * 64) -ForegroundColor Green
+    Write-Host "  $texto" -ForegroundColor Green
+    Write-Host ('=' * 64) -ForegroundColor Green
+}
+
+function Ejecutar {
+    # Ejecuta un programa externo, registra su salida y falla si el código no es 0.
+    # (En PowerShell 5.1, redirigir stderr con $ErrorActionPreference='Stop' lanza
+    # una excepción por cada línea de error: por eso se baja a 'Continue' aquí.)
+    param(
+        [Parameter(Mandatory)][string]$Exe,
+        [string[]]$Argumentos = @(),
+        [string]$Archivo = 'instalacion.log',
+        [switch]$Silencioso,
+        [switch]$IgnorarError
+    )
+    $previo = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $salida = @(& $Exe @Argumentos 2>&1 | ForEach-Object { $_.ToString() })
+        $codigo = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previo
+    }
+    if (-not $Silencioso) { foreach ($l in $salida) { if ($l.Trim()) { Log "    $l" $Archivo } } }
+    if ($codigo -ne 0 -and -not $IgnorarError) {
+        throw "Falló: $(Split-Path -Leaf $Exe) $($Argumentos -join ' ') (código $codigo)"
+    }
+    $script:UltimoCodigo = $codigo
+    return $salida
+}
+
+function Artisan {
+    param([Parameter(Mandatory)][string[]]$Argumentos, [switch]$Silencioso, [switch]$IgnorarError, [string]$Archivo = 'instalacion.log')
+    $php = Ruta-Herramienta 'php'
+    Push-Location $script:Be
+    try {
+        $todo = @('artisan') + $Argumentos
+        return (Ejecutar -Exe $php -Argumentos $todo -Silencioso:$Silencioso -IgnorarError:$IgnorarError -Archivo $Archivo)
+    } finally { Pop-Location }
+}
+
+function Clave-Aleatoria {
+    # Sin caracteres confusos (0/O, 1/l/I) para que sea fácil de copiar a mano.
+    param([int]$Largo = 16)
+    $alfabeto = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+    $bytes = New-Object 'byte[]' ($Largo * 2)
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+    $salida = New-Object System.Text.StringBuilder
+    $i = 0
+    while ($salida.Length -lt $Largo) {
+        # Se descartan los bytes que sesgarían el reparto (rechazo).
+        if ($bytes[$i] -lt (256 - (256 % $alfabeto.Length))) { [void]$salida.Append($alfabeto[$bytes[$i] % $alfabeto.Length]) }
+        $i++
+        if ($i -ge $bytes.Length) { $rng2 = [System.Security.Cryptography.RandomNumberGenerator]::Create(); $rng2.GetBytes($bytes); $rng2.Dispose(); $i = 0 }
+    }
+    return $salida.ToString()
+}
+
+function Proteger-Archivo {
+    # Solo SYSTEM y Administradores pueden leer los archivos con claves.
+    param([Parameter(Mandatory)][string]$Ruta)
+    if ($script:EsWindows) {
+        $null = & icacls.exe $Ruta /inheritance:r /grant:r '*S-1-5-18:(F)' '*S-1-5-32-544:(F)' 2>&1
+    } else {
+        & chmod 600 $Ruta
+    }
+}
+
+function Escribir-Texto {
+    # UTF-8 sin BOM (el .env y los archivos de claves no deben llevar BOM).
+    param([string]$Ruta, [string]$Contenido)
+    [System.IO.File]::WriteAllText($Ruta, $Contenido, (New-Object System.Text.UTF8Encoding($false)))
+}
+
+function Leer-JsonConfig {
+    param([string]$Nombre)
+    $ruta = Join-Path $script:Config $Nombre
+    if (-not (Test-Path $ruta)) { return $null }
+    return (Get-Content -Raw -Path $ruta -Encoding UTF8 | ConvertFrom-Json)
+}
+
+function Guardar-JsonConfig {
+    param([string]$Nombre, $Objeto)
+    Escribir-Texto (Join-Path $script:Config $Nombre) ($Objeto | ConvertTo-Json -Depth 6)
+}
+
+function Ruta-CaRaiz {
+    # Certificado raíz que crea Caddy la primera vez que atiende HTTPS.
+    return (Join-Path $script:CaddyDatos 'caddy/pki/authorities/local/root.crt')
+}
+
+function Sufijo-Puerto([int]$Puerto) {
+    if ($Puerto -eq 443) { return '' }
+    return ":$Puerto"
+}
+
+function Reemplazar-Plantilla {
+    param([string]$Texto, [hashtable]$Valores)
+    foreach ($k in $Valores.Keys) { $Texto = $Texto.Replace('{{' + $k + '}}', [string]$Valores[$k]) }
+    if ($Texto -match '\{\{[A-Z_]+\}\}') { throw "Quedó un marcador sin reemplazar en la plantilla: $($Matches[0])" }
+    return $Texto
+}
+
+function Normalizar-RutaCaddy([string]$ruta) {
+    # Caddy acepta barras normales también en Windows; evita problemas con '\'.
+    return ($ruta -replace '\\', '/')
+}
+
+function Escribir-Caddyfile {
+    # Genera Caddyfile a partir de la plantilla.
+    #   Modo 'fastcgi' (Windows): 4 procesos php-cgi en 127.0.0.1:9000-9003.
+    #   Modo 'http' (solo pruebas en Linux): php -S en 127.0.0.1:8000.
+    param(
+        [Parameter(Mandatory)][string]$Ip,
+        [int]$PuertoHttps = 443,
+        [int]$PuertoHttp = 80,
+        [ValidateSet('fastcgi', 'http')][string]$ModoPhp = 'fastcgi',
+        [int]$ProcesosPhp = 4
+    )
+    $plantilla = Get-Content -Raw -Path (Join-Path $script:Paquete 'plantillas/Caddyfile.plantilla') -Encoding UTF8
+    if ($ModoPhp -eq 'fastcgi') {
+        $puertos = 0..($ProcesosPhp - 1) | ForEach-Object { "127.0.0.1:$(9000 + $_)" }
+        $bloque = "`t`tphp_fastcgi " + ($puertos -join ' ')
+    } else {
+        $bloque = "`t`treverse_proxy 127.0.0.1:8000"
+    }
+    $texto = Reemplazar-Plantilla $plantilla @{
+        IP                  = $Ip
+        PUERTO_HTTPS        = $PuertoHttps
+        PUERTO_HTTP         = $PuertoHttp
+        SUFIJO_PUERTO_HTTPS = (Sufijo-Puerto $PuertoHttps)
+        BE_PUBLIC           = (Normalizar-RutaCaddy (Join-Path $script:Be 'public'))
+        FE_DIST             = (Normalizar-RutaCaddy $script:FeDist)
+        LOGS                = (Normalizar-RutaCaddy $script:Logs)
+        CA_DIR              = (Normalizar-RutaCaddy $script:CaddyDatos)
+        BLOQUE_PHP          = $bloque
+    }
+    $destino = Join-Path $script:Config 'Caddyfile'
+    Escribir-Texto $destino $texto
+    return $destino
+}
+
+function Escribir-RutaDatos {
+    # Le dice a Laravel dónde está la carpeta storage (fuera del código).
+    # Lo lee be/bootstrap/app.php.
+    $ruta = (Join-Path $script:Be 'bootstrap/ruta-datos.php')
+    $storage = $script:Storage -replace "'", "\'"
+    Escribir-Texto $ruta "<?php return '$storage';`n"
+}
+
+function Crear-CarpetasStorage {
+    foreach ($s in @('app', 'framework/cache/data', 'framework/sessions', 'framework/views', 'logs')) {
+        $d = Join-Path $script:Storage $s
+        if (-not (Test-Path $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
+    }
+}
+
+function Poner-ValorEnv {
+    # Cambia (o agrega) una línea CLAVE=valor del .env.
+    param([string]$Archivo, [string]$Clave, [string]$Valor)
+    $lineas = @()
+    if (Test-Path $Archivo) { $lineas = @(Get-Content -Path $Archivo -Encoding UTF8) }
+    $hallada = $false
+    $nuevas = foreach ($l in $lineas) {
+        if ($l -match ('^' + [regex]::Escape($Clave) + '=')) { $hallada = $true; "$Clave=$Valor" } else { $l }
+    }
+    if (-not $hallada) { $nuevas = @($nuevas) + "$Clave=$Valor" }
+    Escribir-Texto $Archivo (($nuevas -join "`n") + "`n")
+}
+
+function Detectar-Ip {
+    # La IP de la red local por la que sale este PC (la del Wi‑Fi o cable de la oficina).
+    if (-not $script:EsWindows) {
+        $ip = (& hostname -I).Split(' ')[0]
+        return [pscustomobject]@{ Ip = $ip; Dhcp = $true; Interfaz = 0; Nombre = 'prueba' }
+    }
+    $ruta = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object RouteMetric | Select-Object -First 1
+    if (-not $ruta) { return $null }
+    $dir = Get-NetIPAddress -InterfaceIndex $ruta.InterfaceIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1
+    if (-not $dir) { return $null }
+    return [pscustomobject]@{
+        Ip       = $dir.IPAddress
+        Dhcp     = ($dir.PrefixOrigin -eq 'Dhcp')
+        Interfaz = $ruta.InterfaceIndex
+        Nombre   = (Get-NetAdapter -InterfaceIndex $ruta.InterfaceIndex -ErrorAction SilentlyContinue).Name
+    }
+}
+
+function Es-Administrador {
+    if (-not $script:EsWindows) { return $true }
+    $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+    return (New-Object Security.Principal.WindowsPrincipal $id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+function Servidor-Probar {
+    # Pide /api/health por HTTPS (con la CA de UndreoCol si es posible).
+    param([string]$Ip, [int]$PuertoHttps = 443)
+    if (-not $script:EsWindows) { return $false }
+    try {
+        # Windows PowerShell 5.1 no sabe aceptar una CA: se prueba por la propia
+        # confianza del sistema (la CA se instala en el PC) o se ignora SOLO para 127.0.0.1.
+        [System.Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }
+        $r = Invoke-WebRequest -UseBasicParsing -Uri "https://127.0.0.1$(Sufijo-Puerto $PuertoHttps)/api/health" -Headers @{ Host = $Ip } -TimeoutSec 10
+        return ($r.StatusCode -eq 200)
+    } catch { return $false } finally { [System.Net.ServicePointManager]::ServerCertificateValidationCallback = $null }
+}
+
+# ---------------------------------------------------------------------------
+# Servicio y tareas programadas (solo Windows)
+# ---------------------------------------------------------------------------
+$script:TareaServidor = 'UndreoCol - Servidor'
+$script:TareaCopia    = 'UndreoCol - Copia diaria'
+
+function Detener-Servidor {
+    if (-not $script:EsWindows) {
+        # Pruebas en Linux: servidor.ps1 deja sus PID en datos/servidor.pids.
+        $f = Join-Path $script:Datos 'servidor.pids'
+        if (Test-Path $f) { foreach ($id in (Get-Content $f)) { if ($id) { & kill $id 2>$null } } Remove-Item $f -Force }
+        Start-Sleep -Seconds 2
+        return
+    }
+    Stop-ScheduledTask -TaskName $script:TareaServidor -ErrorAction SilentlyContinue
+    # Los procesos hijos pueden quedar vivos al detener la tarea: se cierran por ruta.
+    Get-Process -Name 'php-cgi', 'caddy' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -and $_.Path.StartsWith($script:Raiz, [StringComparison]::OrdinalIgnoreCase) } |
+        Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
+}
+
+function Iniciar-Servidor {
+    param([string]$ModoPhp = 'fastcgi')
+    if ($script:EsWindows) { Start-ScheduledTask -TaskName $script:TareaServidor; return }
+    # Pruebas en Linux: se lanza el supervisor sin tarea programada.
+    $guion = Join-Path $script:Raiz 'scripts/servidor.ps1'
+    $args_ = @('-NoProfile', '-File', $guion, '-Raiz', $script:Raiz, '-ModoPhp', $ModoPhp)
+    if ($script:HerramientasDelSistema) { $args_ += '-HerramientasDelSistema' }
+    $p = Start-Process -FilePath 'pwsh' -ArgumentList $args_ -PassThru -RedirectStandardOutput (Join-Path $script:Logs 'supervisor.out') -RedirectStandardError (Join-Path $script:Logs 'supervisor.err')
+    Add-Content -Path (Join-Path $script:Datos 'servidor.pids') -Value $p.Id
+}
+
+function Registrar-TareaServidor {
+    if (-not $script:EsWindows) { return }
+    # El script del servidor se instala junto a la app (sobrevive aunque se borre la carpeta del paquete).
+    $guion = Join-Path $script:Raiz 'scripts\servidor.ps1'
+    $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$guion`" -Raiz `"$($script:Raiz)`""
+    $accion = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arg
+    $gatillo = New-ScheduledTaskTrigger -AtStartup
+    $ajustes = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
+        -RestartCount 99 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
+    $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+    Register-ScheduledTask -TaskName $script:TareaServidor -Action $accion -Trigger $gatillo -Settings $ajustes -Principal $principal `
+        -Description 'Servidor web HTTPS y PHP de UndreoCol. Arranca con Windows.' -Force | Out-Null
+}
+
+function Registrar-TareaCopia {
+    param([string]$Hora = '13:00')
+    if (-not $script:EsWindows) { return }
+    $guion = Join-Path $script:Raiz 'scripts\respaldar.ps1'
+    $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$guion`" -Raiz `"$($script:Raiz)`""
+    $accion = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arg
+    $gatillo = New-ScheduledTaskTrigger -Daily -At $Hora
+    # StartWhenAvailable: si el PC estaba apagado a esa hora, la copia corre al encenderlo.
+    $ajustes = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
+        -ExecutionTimeLimit (New-TimeSpan -Hours 3) -MultipleInstances IgnoreNew
+    $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+    Register-ScheduledTask -TaskName $script:TareaCopia -Action $accion -Trigger $gatillo -Settings $ajustes -Principal $principal `
+        -Description 'Copia de seguridad cifrada de UndreoCol (USB y Cloudflare R2).' -Force | Out-Null
+}
+
+function Copiar-Scripts {
+    # Los scripts se instalan en C:\UndreoCol\scripts para que las tareas y los .bat
+    # no dependan de la carpeta del paquete (que el usuario puede borrar).
+    $destino = Join-Path $script:Raiz 'scripts'
+    if (-not (Test-Path $destino)) { New-Item -ItemType Directory -Path $destino -Force | Out-Null }
+    Copy-Item -Path (Join-Path $script:Paquete 'scripts\*') -Destination $destino -Force
+    Copy-Item -Path (Join-Path $script:Paquete 'plantillas') -Destination $script:Raiz -Recurse -Force
+    Copy-Item -Path (Join-Path $script:Paquete 'versiones.psd1') -Destination $script:Raiz -Force
+    foreach ($b in (Get-ChildItem -Path $script:Paquete -Filter '*.bat' -File)) { Copy-Item $b.FullName $script:Raiz -Force }
+    # VERSION.txt NO se copia aquí: solo se escribe cuando la instalación/actualización termina bien.
+    foreach ($t in (Get-ChildItem -Path $script:Paquete -Filter '*.txt' -File | Where-Object { $_.Name -ne 'VERSION.txt' })) { Copy-Item $t.FullName $script:Raiz -Force }
+}
+
+function Optimizar-App {
+    # Cachea la configuración y las vistas (más rápido con PHP-CGI). Las rutas no se
+    # cachean: routes/web.php tiene una función anónima. DESPUÉS de migrar/sembrar:
+    # con la configuración en caché, env() ya no lee el .env (lo usa el seeder).
+    $null = Artisan -Argumentos @('optimize:clear') -Silencioso
+    $null = Artisan -Argumentos @('config:cache') -Silencioso
+    $null = Artisan -Argumentos @('view:cache') -Silencioso
+}
+
+function Actualizar-UrlEnEnv {
+    # Cambia la IP en las variables del .env que la mencionan.
+    param([string]$ArchivoEnv, [string]$Ip, [int]$PuertoHttps)
+    $url = "https://$Ip$(Sufijo-Puerto $PuertoHttps)"
+    Poner-ValorEnv $ArchivoEnv 'APP_URL' $url
+    Poner-ValorEnv $ArchivoEnv 'FRONTEND_URL' $url
+    Poner-ValorEnv $ArchivoEnv 'FRONTEND_URLS' $url
+    Poner-ValorEnv $ArchivoEnv 'SANCTUM_STATEFUL_DOMAINS' "$Ip$(Sufijo-Puerto $PuertoHttps)"
+}
+
+function Huella-CaRaiz {
+    $ca = Ruta-CaRaiz
+    if (-not (Test-Path $ca)) { return $null }
+    $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2 $ca
+    $hash = [System.Security.Cryptography.SHA256]::Create().ComputeHash($cert.RawData)
+    return (($hash | ForEach-Object { $_.ToString('X2') }) -join ':')
+}
+
+function Publicar-CaRaiz {
+    # Copia la CA raíz a un nombre fijo que sirve el puerto 80 (http://IP/ca.crt) y
+    # a la carpeta de la instalación (para llevarla en USB).
+    $ca = Ruta-CaRaiz
+    if (-not (Test-Path $ca)) { return $false }
+    Copy-Item $ca (Join-Path $script:CaddyDatos 'UndreoCol-CA.crt') -Force
+    Copy-Item $ca (Join-Path $script:Raiz 'UndreoCol-CA.crt') -Force
+    return $true
+}
+
+function Esperar-CaRaiz {
+    param([int]$Segundos = 90)
+    for ($i = 0; $i -lt $Segundos; $i++) {
+        if (Test-Path (Ruta-CaRaiz)) { return $true }
+        Start-Sleep -Seconds 1
+    }
+    return $false
+}
+
+function Comparar-Resumen {
+    # Compara el resumen guardado en la copia con lo que hay ahora. Devuelve $true si coinciden.
+    param([string]$ArchivoResumen)
+    if (-not (Test-Path $ArchivoResumen)) { Log '  (la copia no trae resumen para comparar)'; return $true }
+    $antes = @(Get-Content -Path $ArchivoResumen -Encoding UTF8 | Where-Object { $_.Trim() })
+    $ahora = @(Artisan -Argumentos @('undreocol:verificar') -Silencioso -IgnorarError | Where-Object { $_.Trim() })
+    $iguales = $true
+    foreach ($l in $antes) {
+        $marca = if ($ahora -contains $l) { 'igual    ' } else { 'DISTINTO ' ; $iguales = $false }
+        Log "  $marca $l"
+    }
+    return $iguales
+}

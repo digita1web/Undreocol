@@ -41,7 +41,7 @@ Las cuatro deben pasar. El CI ([.github/workflows/ci.yml](.github/workflows/ci.y
 
 | # | Comando | Qué garantiza |
 |---|---|---|
-| 1 | `cd be && php artisan test` | Backend: 75 tests (SQLite en memoria) |
+| 1 | `cd be && php artisan test` | Backend: 85 tests (SQLite en memoria) |
 | 2 | `cd fe && npm run build && npm run lint` | Tipos TypeScript + bundle; el lint no debe sumar avisos nuevos |
 | 3 | `python3 scripts/check_i18n.py` | Ningún texto visible en indonesio (sale con 1 si encuentra) |
 | 4 | Prueba de humo en navegador (sección 3) | La app real carga, inicia sesión y no muestra errores ni indonesio |
@@ -220,6 +220,18 @@ MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](L
 | T15 | Repetir las pruebas seguidas da `429` en el login: el límite de intentos vive en la caché de archivos, que `migrate:fresh` no borra | `php artisan cache:clear` (con las mismas variables de la base) o esperar un minuto |
 | T16 | El service worker y `getUserMedia` exigen **HTTPS** (salvo `localhost`). Por `http://IP-de-la-oficina` la cola en IndexedDB funciona, pero recargar la app sin señal no abre nada | Servir con HTTPS en el despliegue (punto 5). Por eso la foto usa la cámara nativa y no `getUserMedia` |
 | T17 | El OCR da resultados distintos en Node (prototipo con sharp) y en Chrome (canvas): el rodillo a medio girar sale "ilegible" en uno y "0 dudoso" en el otro | Validar el OCR en navegador real (la prueba e2e) y aceptar los dos comportamientos si el dígito queda marcado como dudoso |
+| T18 | La disco `local` de Laravel apunta a `storage/app` (no a `storage/app/private`): fotos de medidores, soportes de pago, logos y recibos viven en `storage/app/…` | Las copias respaldan **todo** `storage/app` (HARNESS §8) |
+| T19 | `RefreshDatabase` envuelve cada test en una transacción y SQLite no permite `VACUUM` dentro de una | `RespaldoCommandsTest` usa `DatabaseMigrations` |
+| T20 | `$_ENV['LARAVEL_STORAGE_PATH']` se lee al construir la app, **antes** de cargar el `.env`: poner la ruta en el `.env` no funciona | `bootstrap/ruta-datos.php` (lo escribe el instalador, ignorado por git) y `bootstrap/app.php` llama `useStoragePath` |
+| T21 | `routes/web.php` tiene una función anónima: `route:cache` falla. Y con `config:cache`, `env()` devuelve `null` (el seeder lo usa) | Solo `config:cache` + `view:cache`, siempre **después** de migrar y sembrar (`Optimizar-App`) |
+| T22 | En PowerShell una función llamada `Restic` se come al ejecutable `restic` (`Get-Command` devuelve la función y `.Source` queda vacío) | Funciones con verbo: `Invocar-Restic`; `Get-Command -CommandType Application` |
+| T23 | Windows PowerShell 5.1 lee los `.ps1` sin BOM como ANSI: las tildes se rompen. Y con `$ErrorActionPreference='Stop'`, `2>&1` sobre un programa nativo lanza excepción por cada línea de error | Todos los `.ps1` en UTF-8 **con BOM**; `Ejecutar` baja a `Continue` alrededor del programa. Sin sintaxis de PowerShell 7 (`?:`, `??`, `&&`) |
+| T24 | restic reintenta ~15 min si el servidor no responde (sin internet): la copia o la actualización parecen colgadas | `Probar-Conexion` (TCP, 8 s) antes de usar R2; el destino se marca no disponible |
+| T25 | En este equipo hay un proxy de salida (`http_proxy`): `curl`/Chromium hacia la IP de la LAN dan 502/`ERR_TIMED_OUT`; y con `--proxy-server=direct://` Chromium se cuelga en Google Fonts | `curl --noproxy '*'` (`pruebas/comun.sh`), y en las e2e el proxy solo para internet con `--proxy-bypass-list=<IP de la LAN>` |
+| T26 | `chrome --ignore-certificate-errors-spki-list` compara contra los certificados que **envía el servidor** (hoja + intermedia), no contra la raíz | Las e2e pasan `CA_CERT=root.crt,intermediate.crt` |
+| T27 | `pkill -f chrome-headless-shell` (o cualquier patrón) dentro del mismo comando mata a la propia shell, que contiene ese texto | Listar PID con `ps` y filtrar, o usar PID guardados (`servidor.pids`) |
+| T28 | Servidores de pruebas anteriores vivos siguen ocupando los puertos 8443/8080/8000 y la prueba nueva habla con la base vieja | `detener_prueba <raiz>` antes de reinstalar |
+| T29 | `windows.php.net` mueve las versiones viejas de PHP de `/releases` a `/releases/archives` | `versiones.psd1` trae las dos URL y la huella SHA-256 |
 | T8 | La validación de Laravel muestra claves crudas (`validation.required`) si `APP_LOCALE` no tiene archivo de idioma | `APP_LOCALE=es`, `APP_FALLBACK_LOCALE=en`; textos en `be/lang/es/validation.php` |
 
 ---
@@ -233,3 +245,61 @@ MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](L
 5. Documentación en `docs/` todavía en indonesio; `docker-compose.yml` sin adaptar (no se usa Docker).
 6. Anclas del sitio público en indonesio (`/sitio#peta-air`, `#pemasukan`).
 7. El frontend no tiene ejecutor de tests unitarios; `toWhatsappNumber` se probó con un script aparte.
+
+---
+
+## 8. Instalación en Windows (punto 5) — sección técnica
+
+Guía para el usuario: [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md). Código: [instalacion/](instalacion/).
+
+### 8.1 Arquitectura de la instalación
+
+```
+C:\UndreoCol\
+  app\           código (be\ con vendor sin dev, fe\dist) — se reemplaza al actualizar; be\.env se conserva
+  datos\         NUNCA se toca: database.sqlite · storage\ (app\, framework\, logs\) · caddy\ (CA y certificados)
+                 · config\ (Caddyfile, instalacion.json, copias.json, restic.clave, r2.env) · logs\ · anterior\
+  herramientas\  php\ (zip oficial NTS vs17 x64) · caddy\ · restic\   (versión y SHA-256 en versiones.psd1)
+  scripts\ plantillas\ *.bat   copia de lo del paquete (las tareas no dependen de la carpeta descargada)
+```
+
+- **Paquete:** `instalacion/construir_paquete.sh` → `UndreoCol-<versión>-windows.zip` (~30 MB): frontend compilado con `VITE_API_BASE_URL=/api`, backend con `composer install --no-dev`, sin tests ni `.env`. PHP/Caddy/restic **no** van dentro: el instalador los descarga y **se detiene si la huella SHA-256 no coincide** (`versiones.psd1`; los tres hashes se verificaron contra las descargas reales). Se pueden dejar los zip en `descargas\` para instalar sin internet.
+- **Datos fuera del código:** `be/bootstrap/ruta-datos.php` (T20) + `DB_DATABASE` absoluta en el `.env`. `.env` de producción: `APP_ENV=production`, `APP_DEBUG=false`, `APP_TIMEZONE=America/Bogota`, `APP_LOCALE=es`, `LOG_CHANNEL=daily`, contraseña inicial aleatoria de 14 caracteres que se **borra** del `.env` tras sembrar (R8).
+- **Servidor:** una sola opción, **Caddy 2** (Apache‑2.0): HTTPS con **CA interna propia** (`tls internal` sobre la IP), HTTP/2, sirve `fe/dist` (con vuelta a `index.html`; `sw.js`/`index.html` sin caché, `/assets` inmutables) y pasa `/api/*` a **4 procesos `php-cgi`** (FastCGI, `127.0.0.1:9000-9003`; en Windows cada php-cgi atiende una petición a la vez). Puerto 80 solo sirve `/ca.crt` (la CA raíz para los celulares) y redirige el resto. Descartado: mkcert (MIT) porque igual exige un servidor TLS aparte y su CA raíz queda en el PC de quien lo usó; Caddy ya incluye la CA.
+- **Arranque:** tarea programada `UndreoCol - Servidor` (al iniciar el sistema, SYSTEM, sin límite de tiempo, reinicio automático) que ejecuta `servidor.ps1`, un supervisor que relanza php‑cgi y Caddy si caen. Tarea `UndreoCol - Copia diaria` (13:00, `StartWhenAvailable`). Firewall: regla TCP 80/443 solo **perfil Privado**; el instalador ofrece marcar la red como Privada. Suspensión desactivada (`powercfg`). Visual C++ Redistributable (firma Microsoft verificada).
+- **Alerta de copias:** `ALERTA-COPIAS-UNDREOCOL.txt` en el Escritorio público si algún destino no tiene copia buena en 36 h (la revisa la copia y el supervisor cada 30 min).
+
+### 8.2 Copias cifradas (restic 0.20, BSD‑2)
+
+- Un repositorio **por destino** con la **misma clave** (24 caracteres aleatorios en `datos\config\restic.clave`, ACL solo SYSTEM y Administradores): `<USB>:\UndreoCol-copias` (la USB se busca por **etiqueta `UNDREOCOL`**) y `s3:https://<cuenta>.r2.cloudflarestorage.com/<bucket>` (llaves en `r2.env`, también con ACL). Nada de esto va en el repositorio de código; el papel es la copia de la clave (Anexo B del documento).
+- Contenido: `copia-temporal\` (base consistente con `php artisan undreocol:respaldo` = **`VACUUM INTO` + `integrity_check`**, nunca el archivo abierto; `.env`; `datos\caddy` — la CA, para que un PC nuevo **no** obligue a reinstalar el certificado en los celulares —; `instalacion.json`; `copias.json`; `resumen.txt` de `undreocol:verificar`) y `storage/app` (fotos, soportes, logos, recibos). La carpeta temporal (sin cifrar) se borra siempre al terminar.
+- Retención: `forget --keep-last 1 --keep-daily 7 --keep-weekly 4 --prune` y `restic check` en cada corrida. Códigos de `respaldar.ps1`: 0 todo bien · 1 un destino falló y otro guardó · 2 ninguno guardó.
+- **Restauración** (`restaurar.ps1`, o `INSTALAR.bat` → 2): abre el repositorio, restaura a una carpeta temporal (`--verify`), coloca base, fotos, CA, `.env` (reescribe `DB_DATABASE` y la IP) y vuelve a correr migraciones; compara las cifras con `resumen.txt` (sale con 1 si difieren). Si hay datos, exige `-Forzar` y los guarda en `datos\anterior-…`.
+- **Actualización** (`actualizar.ps1`): copia cifrada `antes-de-actualizar` (si ninguna se guarda, **no actualiza**) → copia local en `datos\anterior\` → cambia solo `app\` → `migrate --force` → comprueba que las cifras no cambiaron; si algo falla vuelve a `app.anterior-…` y restaura la base de la copia local.
+
+### 8.3 Comandos de verificación artisan
+
+`php artisan undreocol:respaldo <archivo.sqlite>` y `php artisan undreocol:verificar` (cuenta usuarios, suscriptores, lecturas, facturas, pagos, fotos registradas y fotos que faltan en disco; sale con 1 si faltan). `RespaldoCommandsTest` (4 tests).
+
+### 8.4 Pruebas en Linux (los **mismos** scripts de PowerShell con PowerShell 7)
+
+Herramientas en `~/.local/bin`: `pwsh` 7.7 (MIT), `caddy` 2.11.9, `restic` 0.20.0 y `rclone` 1.76 (**solo** como servidor S3 falso para probar el cliente S3 de restic; no se instala en ningún cliente). `php`, `node` y Chromium como en §1.
+
+```bash
+instalacion/pruebas/probar_todo.sh /tmp/undreocol-pruebas      # ~10 min: construye el paquete y corre las 3 pruebas
+```
+
+| Prueba | Qué demuestra |
+|---|---|
+| `prueba_https_sin_conexion.sh` | `instalar.ps1` real; HTTPS con la CA propia sobre una **IP que no es localhost**; HTTP/2; `/ca.crt` = raíz; Chromium confía solo en esa CA, contexto seguro, y `e2e_sin_conexion.mjs` completa (**recarga sin red abre la app**, 3 lecturas con foto, conflicto, OCR sin red, fotos suben) |
+| `prueba_restauracion.sh` | `configurar-copias.ps1` + 2 copias a USB y "R2"; **nada legible** en los repositorios y clave equivocada = no abre; "PC nuevo" con `instalar.ps1 -Restaurar` desde "R2": cifras idénticas, **fotos idénticas byte a byte**, **misma CA** (los celulares no reinstalan), mismo `APP_KEY`, el administrador entra con su contraseña, abre la foto restaurada |
+| `prueba_actualizacion.sh` | Actualización con migración nueva sin tocar datos ni fotos; **se niega** si ninguna copia se guarda; avisa y sigue si una guardó; migración rota ⇒ **vuelta atrás automática** (base y código) |
+
+`smoke_ui.mjs` y `e2e_sin_conexion.mjs` aceptan HTTPS (`SMOKE_CA_CERT` / `CA_CERT=root.crt,intermediate.crt`, T26; proxy, T25). Se corrió `smoke_ui` contra el PC "restaurado": suscriptores y lectores con los mismos datos, sin errores de consola.
+
+### 8.5 Qué NO se ha probado (lista de verificación manual: Anexo A del documento)
+
+- **Nada se ha ejecutado en Windows real.** Los `.ps1` solo se probaron en PowerShell 7 sobre Linux (el 5.1 de Windows es otro intérprete) y su sintaxis se validó con el analizador de PowerShell. Sin probar: descarga/extracción de los zip de Windows y `php.ini` generado, instalador de Visual C++, **`php-cgi` por FastCGI** (en Linux se usó `php -S` detrás de `reverse_proxy`; el `Caddyfile` de FastCGI solo se validó con `caddy validate`), tareas programadas y arranque sin sesión, regla de firewall y perfil de red, `certutil`, `icacls`, `robocopy`, búsqueda de la USB por etiqueta, `powercfg`, rutas `C:\` con espacios.
+- **Cloudflare R2 real:** solo se probó el cliente S3 de restic contra `rclone serve s3` (por eso la API es compatible, pero la cuenta, el token y los permisos reales faltan).
+- **Android real:** instalar la CA y abrir sin señal solo se probó en Chromium de escritorio con la CA validada por huella; en celulares reales (Android 11+, marcas distintas) falta.
+- `php-cgi` en Windows atiende una petición por proceso: con 4 procesos alcanza para la oficina; no se midió la carga.

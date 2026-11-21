@@ -7,6 +7,14 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **Instalación en Windows (punto 5)** — carpeta [`instalacion/`](instalacion/) y guía [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md): paquete `.zip` (`construir_paquete.sh`), `INSTALAR.bat` con PHP 8.4, Caddy y restic descargados de sitios oficiales y verificados con SHA-256, base SQLite y fotos en `C:\UndreoCol\datos` (fuera del código), `.env` de producción con contraseña inicial aleatoria, arranque automático al encender el PC y firewall solo para red privada.
+- **HTTPS en la red local** con autoridad certificadora propia (Caddy `tls internal`): el certificado raíz se baja en cada celular desde `http://IP/ca.crt`. Con él, la app del lector **abre sin señal tras recargar** (resuelve HARNESS T16); probado en Chromium sobre una IP de la red.
+- **Copias de seguridad cifradas** (restic) a memoria USB y a Cloudflare R2, diarias, con 7 diarias + 4 semanales; base copiada con `VACUUM INTO` (nunca el archivo abierto) más `storage/app`, `.env` y la CA. Alerta en el Escritorio si fallan. Clave de cifrado fuera del repositorio (hoja en papel).
+- **Restauración** en un PC nuevo (`INSTALAR.bat` → 2, `RESTAURAR.bat`) y **actualización** sin perder datos con copia previa y vuelta atrás automática (`ACTUALIZAR.bat`); `CAMBIAR-IP.bat`, `ESTADO.bat`, `COPIA-AHORA.bat`.
+- Comandos `php artisan undreocol:respaldo` y `undreocol:verificar`; `RespaldoCommandsTest` (4 tests, total 85).
+- Pruebas en Linux con los mismos scripts: `instalacion/pruebas/probar_todo.sh` (instalación + HTTPS + sin conexión, copia + restauración con fotos idénticas, actualización con migración y con migración rota). `e2e_sin_conexion.mjs` y `smoke_ui.mjs` aceptan HTTPS.
+- `bootstrap/app.php` lee `bootstrap/ruta-datos.php` (solo existe en instalaciones de Windows) para mover `storage` fuera del código.
+
 - **Foto obligatoria del medidor:** sin foto no se guarda la lectura. Se comprime en el celular, se guarda con la lectura (también sin señal) y sube sola después de sincronizar. Disco privado; el servidor nunca reemplaza una foto ya guardada. `59e056e`
 - **OCR sin conexión (Tesseract.js):** el lector encierra los rodillos negros con un recuadro que se mueve y se redimensiona. La app sugiere el número y resalta los rodillos dudosos; el lector confirma con "Usar X m³" o escribe el número. El motor se descarga una vez con señal y queda guardado en el celular.
 - *Ajustes → Medidor:* cantidad de rodillos negros del modelo (3–8; Rain Meter LXSG‑13D1 = 5).

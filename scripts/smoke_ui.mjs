@@ -9,14 +9,20 @@
 //   CHROME_BIN=/ruta/a/chrome SMOKE_USER=admin SMOKE_PASS=... \
 //     node scripts/smoke_ui.mjs /tmp/capturas /admin/inicio /admin/ajustes /sitio
 import { spawn } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
+import { writeFileSync, readFileSync } from 'node:fs'
+import { createHash, X509Certificate } from 'node:crypto'
 
 const [, , outDir, ...paths] = process.argv
 const BIN = process.env.CHROME_BIN ?? `${process.env.HOME}/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`
 const BASE = process.env.SMOKE_BASE ?? 'http://127.0.0.1:5173'
 import { rmSync } from 'node:fs'
 rmSync(`${outDir}/profile`, { recursive: true, force: true }) // perfil limpio: sin sesión previa
-const proc = spawn(BIN, ['--remote-debugging-port=9333', '--no-sandbox', '--window-size=1366,900', `--user-data-dir=${outDir}/profile`, 'about:blank'], { stdio: 'ignore' })
+// HTTPS con la CA propia de UndreoCol (SMOKE_CA_CERT=root.crt,intermediate.crt) y red local sin proxy.
+const caSpki = (process.env.SMOKE_CA_CERT ?? '').split(',').filter(Boolean)
+  .map((f) => createHash('sha256').update(new X509Certificate(readFileSync(f.trim())).publicKey.export({ type: 'spki', format: 'der' })).digest('base64')).join(',')
+const upstreamProxy = process.env.https_proxy ?? process.env.HTTPS_PROXY ?? ''
+const proxyArgs = upstreamProxy ? [`--proxy-server=${upstreamProxy}`, `--proxy-bypass-list=${new URL(BASE).hostname};localhost;127.0.0.1`] : ['--no-proxy-server']
+const proc = spawn(BIN, ['--remote-debugging-port=9333', '--no-sandbox', '--window-size=1366,900', ...proxyArgs, ...(caSpki ? [`--ignore-certificate-errors-spki-list=${caSpki}`] : []), `--user-data-dir=${outDir}/profile`, 'about:blank'], { stdio: 'ignore' })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 let ws

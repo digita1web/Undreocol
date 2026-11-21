@@ -21,6 +21,15 @@ $app = new Application(
 );
 
 /*
+| Instalación en Windows: los datos (fotos, registros, base SQLite) viven en
+| una carpeta aparte del código para que actualizar no los toque. El instalador
+| escribe este archivo (ver instalacion/windows). En desarrollo no existe.
+*/
+if (is_file($rutaDatos = __DIR__.'/ruta-datos.php')) {
+    $app->useStoragePath((string) require $rutaDatos);
+}
+
+/*
 |--------------------------------------------------------------------------
 | Bind Important Interfaces
 |--------------------------------------------------------------------------

@@ -17,3 +17,4 @@ be/composer.lock linguist-generated=true -diff
 
 # Keep the repo lean in source archives
 /docs/ linguist-documentation
+instalacion/windows/** -text

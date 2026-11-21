@@ -1,0 +1,12 @@
+UndreoCol - paquete de instalacion para Windows
+================================================
+
+PRIMERA VEZ:   doble clic en INSTALAR.bat  (elija 1)
+ACTUALIZAR:    descomprima el paquete NUEVO y doble clic en ACTUALIZAR.bat
+COPIA YA:      doble clic en COPIA-AHORA.bat
+REVISAR:       doble clic en ESTADO.bat
+
+La guia completa, paso a paso, esta en docs\INSTALACION-WINDOWS.md
+(o pidala impresa a quien le entrego este paquete).
+
+No borre la carpeta C:\UndreoCol\datos: ahi estan la base de datos y las fotos.

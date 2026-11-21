@@ -1,0 +1,67 @@
+# UndreoCol — servidor web HTTPS de la red local (generado por el instalador).
+# NO editar a mano: se regenera con CAMBIAR-IP.bat y al actualizar.
+{
+	# Sin API de administración: nada escucha en el puerto 2019.
+	admin off
+	# Autoridad certificadora PROPIA (interna) de este PC. Su certificado raíz
+	# es el que se instala en los celulares.
+	local_certs
+	skip_install_trust
+	# Puertos (443 y 80 en Windows). La redirección de HTTP a HTTPS se define abajo a mano.
+	http_port {{PUERTO_HTTP}}
+	https_port {{PUERTO_HTTPS}}
+	auto_https disable_redirects
+}
+
+https://{{IP}}:{{PUERTO_HTTPS}} {
+	tls internal
+
+	encode zstd gzip
+
+	# La API y todo lo de Laravel.
+	@api path /api/*
+	handle @api {
+		root * {{BE_PUBLIC}}
+{{BLOQUE_PHP}}
+	}
+
+	# El frontend compilado (PWA). Cualquier ruta desconocida vuelve a index.html
+	# para que el navegador de React resuelva /admin/..., /lector/..., /sitio.
+	handle {
+		root * {{FE_DIST}}
+		@sinCache path /sw.js /index.html /registerSW.js /manifest.webmanifest /workbox-*.js
+		header @sinCache Cache-Control "no-cache"
+		@inmutable path /assets/*
+		header @inmutable Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		-Server
+	}
+
+	log {
+		output file {{LOGS}}/acceso.log {
+			roll_size 5mb
+			roll_keep 5
+		}
+	}
+}
+
+# Puerto 80: solo sirve el certificado raíz para instalarlo en los celulares
+# (http://{{IP}}/ca.crt) y manda todo lo demás a HTTPS.
+http://{{IP}}:{{PUERTO_HTTP}} {
+	handle /ca.crt {
+		root * {{CA_DIR}}
+		rewrite * /UndreoCol-CA.crt
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition `attachment; filename="UndreoCol-CA.crt"`
+		file_server
+	}
+	handle {
+		redir https://{{IP}}{{SUFIJO_PUERTO_HTTPS}}{uri} permanent
+	}
+}

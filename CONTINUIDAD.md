@@ -2,7 +2,7 @@
 
 Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
-**Última actualización:** 2026-11-20 · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
+**Última actualización:** 2026-11-20 (sesión del punto 5) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
 
 ---
 
@@ -10,7 +10,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 
 - **UndreoCol** es el sistema para acueductos comunitarios de Colombia, creado por Mateo Castro sobre la base de PAMSIMAS (licencia MIT).
 - **Ya funciona:** interfaz en español, recibo editable con logo propio, instalación limpia en pesos (COP), **pago en la oficina** (Nequi, Daviplata, transferencia) registrado por el administrador, seguridad sin contraseñas por defecto, y la app del lector **sin señal** con **foto obligatoria y OCR** que sugiere el número.
-- **Lo siguiente:** punto 5, instalación en el PC Windows de la oficina, con HTTPS en la red local y copias cifradas a USB y R2.
+- **Lo siguiente:** probar el punto 5 en el **PC Windows real** (lista de verificación manual: Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md)); el código está hecho y probado en Linux, no en Windows.
 - **Respaldo:** el código está en GitHub y el CI pasa en verde (ver §5.1).
 
 ---
@@ -24,7 +24,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | 2b | Seguridad: sin contraseñas por defecto, contraseña propia del lector, cambio obligatorio al primer ingreso, dependencias sin avisos | ✅ Hecho |
 | 3 | App del lector **sin conexión**: descarga de ruta, cola en el celular, sincronización idempotente (sin duplicados) y revisión de conflictos | ✅ Hecho (probado con la red cortada en navegador real) |
 | 4 | Foto obligatoria + OCR offline (Tesseract.js) ajustado al medidor **Rain Meter LXSG‑13D1** (solo rodillos negros = m³; rodillo dudoso resaltado); el lector confirma | ✅ Hecho (probado sin red en navegador real; falta medir precisión con fotos reales, §5.2) |
-| 5 | Instalación en el **PC Windows** de la oficina: guía + script, arranque automático, sincronización por **Wi‑Fi de la oficina** con **HTTPS en la red local** (necesario para abrir la app sin señal, HARNESS T16); copias automáticas **cifradas** a USB y a **Cloudflare R2** (gratis) + prueba de restauración | ⏭️ **Siguiente** |
+| 5 | Instalación en el **PC Windows** de la oficina: paquete + `INSTALAR.bat`, arranque automático, **HTTPS local** con CA propia (Caddy), copias **cifradas** a USB y Cloudflare R2, restauración y actualización | 🟡 **Hecho y probado en Linux**; falta la verificación manual en Windows real, con Android real y con R2 real (HARNESS §8.5) |
 | 6 | *(Opcional, ~USD 10/año por dominio)* Cloudflare Tunnel para sincronizar desde cualquier lugar y publicar el sitio | ⏳ Cuando haya presupuesto |
 | 7 | Medidores digitales; eventualmente todo en Cloudflare (Workers + D1, que es SQLite) | ⏳ Futuro |
 
@@ -46,6 +46,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | `cd3faab` | Seguridad: sin contraseñas por defecto, contraseña propia del lector, dependencias sin avisos |
 | `91e0fc0`, `5e187c9` | App del lector sin conexión: cola en el celular, sincronización idempotente, conflictos |
 | `59e056e` + commit `feat(fotos)` del frontend (2026-11-20) | Foto obligatoria, OCR sin red, "Ver foto" del administrador, ajuste de rodillos |
+| `feat(instalación)` (2026-11-20, ver `git log`) | Punto 5: instalador Windows, HTTPS local, copias cifradas, restauración, actualización, pruebas en Linux |
 
 **Verificación al cierre de `a1bca1b`:** 60 tests de backend ✅ · compilación y lint ✅ · `check_i18n` = 0 ✅ · prueba de humo de 19 pantallas ✅ · prueba de punta a punta del pago en navegador ✅ ($41.000 a la caja Nequi).
 
@@ -90,8 +91,16 @@ Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
 - Anclas del sitio público en indonesio (`/sitio#peta-air`).
 - El frontend no tiene ejecutor de tests unitarios (el OCR se prueba con la e2e en navegador).
 - **Precisión del OCR sin medir en campo:** solo se probó con una foto de catálogo del Rain Meter (rodillos en 00000). Hace falta un lote de **fotos reales** (10–20, con luz, reflejos y ángulos distintos) y un celular de gama baja. La comparación de `ocr_value` con la lectura confirmada da la tasa de acierto.
-- **HTTPS en la red local:** sin HTTPS, el service worker no funciona por `http://IP`. La cola sin señal sigue funcionando con la app abierta, pero recargarla sin señal no abre nada. Se resuelve en el punto 5 (certificado local en los celulares o Cloudflare Tunnel con dominio).
+- ~~HTTPS en la red local~~ ✅ resuelto en el punto 5 con CA propia de Caddy (probado en Chromium; falta en Android real).
 - La primera vez con señal, cada celular descarga ~8,5 MB del motor OCR; conviene hacerlo con el Wi‑Fi de la oficina.
+
+### 5.4 Pendientes del punto 5 (lo que solo puede hacer el usuario)
+- **Ejecutar el Anexo A en un PC Windows real** y en 2 celulares Android de gama baja; nada de Windows se ha ejecutado aún (HARNESS §8.5): `php-cgi` por FastCGI, tareas programadas, firewall, USB por etiqueta, `certutil`.
+- **Cuenta real de Cloudflare R2** (bucket `undreocol-copias`, token Object Read & Write) y primera copia real; comprobar el repositorio en el bucket.
+- **Quién guarda la hoja de claves** (Anexo B del documento): decidirlo y hacerlo antes de usar el sistema con datos reales.
+- **Valores por defecto usados sin preguntar:** Windows 10/11 de 64 bits con 4 GB y 5 GB libres; sin cuenta de Cloudflare todavía; reserva de IP en el router (con IP fija de Windows como alternativa); encargado del acueducto guarda las claves; copia diaria a la 1:00 p. m.; 7 diarias y 4 semanales; USB con etiqueta `UNDREOCOL`.
+- Publicar el `.zip` en GitHub Releases (hoy se arma a mano con `instalacion/construir_paquete.sh`); no hay workflow de CI para eso.
+- Prueba de restauración **anual** y al cambiar de PC (guía §5.5).
 
 ### 5.3 Entorno local
 - PHP 8.4 estático y Composer en `~/.local/bin` (`export PATH=~/.local/bin:$PATH`).
@@ -120,7 +129,7 @@ Se necesitan para el punto 3 y para el despliegue:
 ```bash
 cd ~/proyectos/acueducto && git checkout acueducto-colombia && git pull && git status
 export PATH=~/.local/bin:$PATH
-cd be && php artisan test                 # debe dar 81 pasando
+cd be && php artisan test                 # debe dar 85 pasando
 cd ../fe && npm run build && npm run lint
 cd .. && python3 scripts/check_i18n.py    # debe dar 0
 ```
@@ -134,11 +143,10 @@ Luego:
 
 ## 8. Próximo paso concreto
 
-**Punto 5: instalación en el PC Windows de la oficina.**
-1. Guía y script de instalación (PHP 8.4 portable + SQLite + frontend compilado), arranque automático con Windows.
-2. **HTTPS en la red local** para que la app del lector abra sin señal (HARNESS T16): certificado de una CA local instalado en los celulares (mkcert), o Cloudflare Tunnel si hay dominio.
-3. Copias automáticas **cifradas** a USB y a Cloudflare R2 (gratis), con **prueba de restauración**.
+**Verificar el punto 5 en el PC Windows real** (Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md)), corregir lo que falle (los registros están en `C:\UndreoCol\datos\logs`) y, con eso, dar el punto 5 por ✅. Para repetir las pruebas en Linux: `instalacion/pruebas/probar_todo.sh` (HARNESS §8.4).
 
-En paralelo (no bloquea): pedir al acueducto 10–20 fotos reales de medidores para medir el acierto del OCR (§5.2).
+Después: punto 6 (opcional, Cloudflare Tunnel) o lo que el acueducto pida primero (valor real del m³, NIT, logo; §6).
+
+En paralelo (no bloquea): fotos reales de medidores (10–20) para medir el acierto del OCR (§5.2). **No se entregaron en esta sesión, así que el porcentaje sigue sin medirse.**
 
 Limitaciones conocidas (HARNESS R9 y R11): iniciar sesión necesita conexión; la sincronización corre con la app abierta; el OCR solo sugiere.

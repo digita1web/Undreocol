@@ -1,0 +1,288 @@
+# Instalación de UndreoCol en el PC de la oficina (Windows)
+
+Guía para el encargado del acueducto. No necesita saber de computadores: siga los pasos en orden. Tiempo: unos 40 minutos la primera vez.
+
+**Qué queda funcionando al final**
+
+- El sistema corre en **un PC de la oficina** (el "servidor") y arranca solo cuando se enciende.
+- Los lectores usan sus celulares Android. En el barrio leen **sin señal**; al llegar al Wi‑Fi de la oficina, las lecturas se envían solas.
+- Cada día se hace una **copia de seguridad cifrada** a una memoria USB y a internet (Cloudflare R2, gratis).
+- Si el PC se daña, todo se recupera en otro PC con la copia y la **hoja de claves** (papel).
+
+---
+
+## 1. Antes de empezar (lista de cosas)
+
+| Necesito | Detalle |
+|---|---|
+| PC de la oficina | Windows 10 u 11 de 64 bits, 4 GB de memoria o más, 5 GB libres. Debe quedar **encendido en la jornada**. |
+| Wi‑Fi de la oficina | El PC y los celulares de los lectores deben conectarse al **mismo Wi‑Fi** (el PC mejor por cable). |
+| Internet en el PC | Solo para instalar y para la copia a internet. |
+| Memoria USB | Cualquiera de 8 GB o más, solo para las copias. |
+| Cuenta de Cloudflare | Gratis (se crea en el paso 5). Un correo del acueducto. |
+| Acceso al router | Para reservar la dirección del PC (paso 2). Si no tiene la clave del router, pídala al proveedor de internet. |
+| Una hoja de papel y esfero | Para anotar claves (paso 5). |
+
+> **Nunca** instale esto en un PC que se use para cosas personales o que apaguen todos los días. Lo ideal es un PC solo para el acueducto.
+
+---
+
+## 2. Dirección fija del PC (muy importante)
+
+Los celulares encuentran el sistema por una dirección, por ejemplo `https://192.168.1.50`. Si el router le cambia el número al PC, **los celulares dejan de encontrarlo**. Hay que evitarlo:
+
+**Opción A (recomendada): reservar la dirección en el router**
+
+1. En el PC, abra el menú Inicio, escriba `cmd` y Enter. Escriba `ipconfig /all` y Enter. Anote: *Dirección IPv4* (ej. 192.168.1.50) y *Dirección física* (ej. A4-BB-6D-12-34-56).
+2. En un navegador entre al router (casi siempre `http://192.168.1.1`; la clave suele estar en una etiqueta debajo del router).
+3. Busque una sección llamada *DHCP*, *Reserva de direcciones*, *Address reservation* o *Static lease*. Agregue una reserva con la dirección física y la IPv4 del PC.
+4. Guarde y reinicie el PC.
+
+**Opción B: fijarla en Windows.** Configuración → Red e Internet → (su Wi‑Fi o Ethernet) → Propiedades → *Asignación de IP* → Editar → Manual → IPv4 activado: ponga la misma IP, máscara `255.255.255.0`, puerta de enlace la del router, DNS `8.8.8.8`. Elija un número alto (ej. `.50`) para que no choque con otros equipos.
+
+Si algún día cambia la dirección: ejecute **CAMBIAR-IP.bat** (paso 9). Los celulares **no** tienen que reinstalar el certificado, solo abrir la dirección nueva.
+
+---
+
+## 3. Instalar
+
+1. Descargue el paquete `UndreoCol-…-windows.zip` (se lo entrega quien le dio el sistema, o está en la página de versiones del proyecto: <https://github.com/digita1web/Undreocol/releases>).
+2. Haga clic derecho en el archivo → *Extraer todo…* → extraiga en el **Escritorio**.
+3. Abra la carpeta extraída y haga **doble clic en `INSTALAR.bat`**. Windows pedirá permiso de administrador: diga **Sí**.
+   - Si aparece "Windows protegió su PC", clic en *Más información* → *Ejecutar de todas formas*.
+4. Escriba **1** (instalar por primera vez).
+5. Espere. Descarga programas oficiales (PHP, Caddy, restic), los verifica con una huella de seguridad y los instala. Puede tardar 5–10 minutos. Verá "Paso 1 de 7 … Paso 7 de 7".
+6. Si el instalador pregunta si marca la red como **Privada**, responda **S**. (El firewall solo deja entrar a la red privada de la oficina.)
+7. Al final verá **LISTO**, con:
+   - la **dirección** (ej. `https://192.168.1.50`),
+   - el usuario `admin` y una **contraseña temporal**: **escríbala en papel ahora**, no se vuelve a mostrar,
+   - la **huella del certificado** (un código largo con dos puntos). Anótela también: sirve para comprobar el certificado en los celulares.
+8. Siga con la configuración de copias (paso 5) cuando el instalador lo ofrezca.
+
+**Qué se creó en el PC**
+
+| Carpeta | Contenido | ¿Se puede borrar? |
+|---|---|---|
+| `C:\UndreoCol\app` | El programa | Se reemplaza al actualizar |
+| `C:\UndreoCol\datos` | **La base de datos, las fotos de los medidores, los soportes de pago, los logos, el certificado propio** | **NUNCA** |
+| `C:\UndreoCol\herramientas` | PHP, Caddy, restic | No |
+
+Puede borrar la carpeta que extrajo en el Escritorio (guarde el `.zip` por si hay que reinstalar).
+
+---
+
+## 4. Primer ingreso
+
+1. En el PC, abra Chrome o Edge y entre a la dirección (ej. `https://192.168.1.50`). No debe salir ninguna advertencia de seguridad.
+2. Ingrese a *Administración* con `admin` y la contraseña temporal. El sistema le pedirá **crear su propia contraseña**. Anótela en la hoja de claves.
+3. En *Ajustes* configure: nombre del acueducto, NIT, ciudad, firmante, valor del m³, día de vencimiento y recargo por mora.
+
+---
+
+## 5. Copias de seguridad (no se salte este paso)
+
+Sin copias, si el PC se daña o lo roban **se pierde todo**. Se necesitan dos destinos: la USB y Cloudflare R2.
+
+### 5.1 Preparar la memoria USB
+
+1. Conéctela. En el Explorador de archivos, clic derecho sobre la USB → *Cambiar nombre* → escriba exactamente **UNDREOCOL**.
+2. Déjela conectada. (Si algún día la quita, la copia a internet sigue funcionando, pero la de USB se salta ese día.)
+
+### 5.2 Crear la cuenta y el "bucket" de Cloudflare R2 (gratis)
+
+El plan gratuito da 10 GB, de sobra para un acueducto pequeño. Cloudflare puede pedir una tarjeta para activar R2; mientras no pase de 10 GB no cobra.
+
+1. Entre a <https://dash.cloudflare.com/sign-up> y cree la cuenta con el correo del acueducto. Confirme el correo.
+2. En el menú izquierdo: **R2 Object Storage** → *Activar / Get started* (acepte el plan gratuito).
+3. **Create bucket** → nombre: `undreocol-copias` → Create bucket.
+4. En la página principal de R2 busque **Account ID** (32 letras y números) y anótelo.
+5. Clic en **Manage R2 API Tokens** (o *API* → *Manage API tokens*) → **Create API token**:
+   - Permisos: **Object Read & Write**,
+   - Bucket: solo `undreocol-copias`,
+   - Create.
+6. Cloudflare muestra **Access Key ID** y **Secret Access Key**. **El secreto se muestra una sola vez**: anótelo de inmediato en la hoja de claves.
+
+### 5.3 Configurar en el PC
+
+1. Doble clic en **CONFIGURAR-COPIAS.bat** (permiso de administrador: Sí).
+2. Responda: nombre de la USB (Enter si es `UNDREOCOL`), Account ID, nombre del bucket (Enter si es `undreocol-copias`), Access Key ID y Secret Access Key (el secreto no se ve al escribirlo).
+3. El programa prueba los dos destinos (debe decir *Funciona* en ambos).
+4. Muestra una **clave de cifrado de 24 caracteres**: **escríbala en papel en ese momento**. Con ella se abren las copias; sin ella **nadie** puede recuperarlas, ni siquiera el desarrollador.
+5. Queda programada una copia **todos los días a la 1:00 p. m.** (si el PC está apagado a esa hora, se hace al encenderlo).
+
+### 5.4 La hoja de claves (en papel, en la oficina)
+
+Imprima o copie la hoja del **Anexo B**. Guárdela **en la oficina, bajo llave** (o una copia con una persona de confianza de la junta). **No** la guarde en este PC, ni en WhatsApp, ni en el correo.
+
+> Las claves de las copias **no están** en el código, ni en GitHub, ni en la memoria USB. Solo están en el PC (en un archivo que solo lee el administrador de Windows) y en su hoja de papel.
+
+Para ver otra vez la clave: **MOSTRAR-CLAVES.bat**.
+
+### 5.5 Cómo saber que las copias funcionan
+
+- Doble clic en **COPIA-AHORA.bat** para hacer una copia en el momento. Debe terminar con "Copia terminada sin problemas".
+- **ESTADO.bat** muestra cuándo fue la última copia a USB y a internet.
+- Si las copias fallan o se atrasan más de 36 horas, aparece en el **Escritorio** un archivo **ALERTA-COPIAS-UNDREOCOL.txt**. Si lo ve, conecte la USB, revise internet y ejecute COPIA-AHORA.bat.
+- Se guardan las últimas **7 copias diarias y 4 semanales**; las más viejas se borran solas.
+- **Una vez al año (o al cambiar de PC) pruebe restaurar** (paso 10) en otro PC. Una copia que nunca se probó no es una garantía.
+
+---
+
+## 6. Los celulares de los lectores (Android)
+
+Cada celular debe hacer esto **una sola vez**, **conectado al Wi‑Fi de la oficina** y con una carga de batería razonable. El celular debe tener bloqueo de pantalla (PIN, patrón o huella): Android lo exige para instalar certificados.
+
+### 6.1 Instalar el certificado de seguridad
+
+El certificado le dice al celular que el PC de la oficina es de confianza; sin él, la app **no puede abrirse sin señal**.
+
+1. Abra **Chrome** y escriba (con **http**, sin la s): `http://192.168.1.50/ca.crt` (use la IP de su PC). Se descarga el archivo `UndreoCol-CA.crt`.
+2. Abra **Ajustes** del celular. Busque "certificado" en el buscador de Ajustes, o vaya a:
+   *Seguridad y privacidad* → *Más seguridad y privacidad* (o *Seguridad avanzada*) → *Cifrado y credenciales* → **Instalar un certificado** → **Certificado de CA**.
+   (Los nombres cambian un poco según la marca: Samsung, Xiaomi, Motorola…)
+3. Android avisa "Su red puede ser monitoreada". **Es normal**: toque **Instalar de todos modos**.
+4. Elija el archivo `UndreoCol-CA.crt` de *Descargas* y confirme con su PIN/huella.
+5. (Recomendado) Compruebe la huella: en *Cifrado y credenciales* → *Credenciales de usuario* → toque `Caddy Local Authority`, y compare la **huella SHA-256** con la que anotó al instalar. Deben ser iguales. Si no, **no la use** y avise.
+
+### 6.2 Abrir la app e instalarla
+
+1. En Chrome entre a `https://192.168.1.50`. **No debe aparecer ninguna advertencia**; si aparece "La conexión no es privada", el certificado no quedó bien instalado: repita 6.1.
+2. Menú de Chrome (⋮) → **Agregar a la pantalla principal** / *Instalar aplicación*.
+3. Abra la app desde el ícono, ingrese con el usuario y la contraseña temporal que le dio el administrador y cree su contraseña.
+4. **Con el Wi‑Fi de la oficina**, deje que descargue la ruta y el lector de fotos (OCR, unos 8,5 MB). Cuando en la pantalla de *Lectura* aparecen los suscriptores, está lista.
+
+### 6.3 Comprobar que abre sin señal (hágalo con cada celular)
+
+1. Con la app ya abierta una vez (6.2), active el **modo avión** (y apague el Wi‑Fi).
+2. Cierre la app por completo (deslícela fuera de las recientes) y **vuelva a abrirla** desde el ícono.
+3. Debe abrir, mostrar la ruta y decir **"Sin conexión"**. Registre una lectura de prueba con foto: queda "por enviar".
+4. Desactive el modo avión y conéctese al Wi‑Fi de la oficina: en un minuto debe decir **"Al día"**.
+5. Si en el paso 3 sale "No hay conexión a internet" (el dinosaurio de Chrome), el certificado no está bien instalado o abrió la dirección con `http`: repita 6.1 y 6.2.
+
+> Entrar (iniciar sesión) **sí necesita conexión al Wi‑Fi de la oficina**; hágalo antes de salir a la ruta. iPhone: no cubierto en esta guía.
+
+---
+
+## 7. Uso diario
+
+- El PC debe estar **encendido en la jornada**. Si hay un corte de luz, al volver la energía el sistema arranca solo (no hace falta iniciar sesión en Windows).
+- Windows puede reiniciarse solo por actualizaciones: no pasa nada, el sistema vuelve a arrancar.
+- **ESTADO.bat** (doble clic) revisa que todo esté bien.
+- No instale otro servidor web (IIS, XAMPP, etc.) en este PC: usan los mismos puertos (80 y 443).
+
+---
+
+## 8. Actualizar a una versión nueva (sin perder datos)
+
+1. Descargue el `.zip` nuevo y extráigalo en el Escritorio (carpeta nueva).
+2. Doble clic en **ACTUALIZAR.bat** de la carpeta **nueva**.
+3. El programa, solo: hace una **copia cifrada previa**, hace otra copia local de la base, cambia el programa (sin tocar `datos`), aplica los cambios a la base y comprueba que los datos son los mismos.
+4. Si algo falla, **vuelve a la versión anterior solo** y se lo dice. Si la copia previa no se puede hacer, **no actualiza**.
+5. La versión anterior queda en `C:\UndreoCol\app.anterior-…` por si hace falta.
+
+Nunca se borran las fotos ni la base al actualizar.
+
+---
+
+## 9. Si cambia la dirección del PC
+
+Ejecute **CAMBIAR-IP.bat**; propone la IP actual del PC. Después, en cada celular, abra la dirección nueva (el certificado sigue sirviendo).
+
+---
+
+## 10. Restaurar en un PC nuevo (o después de un daño)
+
+Necesita: el PC nuevo con internet, la **hoja de claves** y la USB de copias (o los datos de Cloudflare R2).
+
+1. Repita los pasos 1–2 de esta guía en el PC nuevo (ponga **la misma IP** del PC anterior si puede: así los celulares no notan el cambio).
+2. Extraiga el paquete y ejecute **INSTALAR.bat** → escriba **2** (restaurar).
+3. Elija de dónde: **1** USB (conéctela) o **2** Cloudflare R2 (escriba el Account ID, bucket, Access Key ID y Secret de la hoja).
+4. Escriba la **clave de cifrado** de la hoja.
+5. El programa recupera la base, las fotos, la configuración y el **mismo certificado** (por eso los celulares **no** necesitan reinstalarlo), y compara cifras: debe decir **"Los datos restaurados coinciden con los de la copia"**.
+6. Ejecute **CONFIGURAR-COPIAS.bat** para dejar de nuevo las copias diarias.
+7. Entre al sistema, revise suscriptores y abra la foto de una lectura.
+
+Para volver a una copia vieja en el mismo PC: **RESTAURAR.bat**. Los datos actuales no se borran, se guardan en `datos\anterior-…`.
+
+---
+
+## 11. Problemas frecuentes
+
+| Qué pasa | Qué hacer |
+|---|---|
+| Los celulares no abren la dirección | En el PC: **ESTADO.bat**. Si dice que la IP cambió: **CAMBIAR-IP.bat**. Si el servidor no corre: reinicie el PC. |
+| Chrome dice "La conexión no es privada" | Certificado sin instalar en ese celular (6.1), o se abrió `http://` en vez de `https://`. |
+| "Sin conexión" y la app no abre | Es lo que debe pasar con el certificado instalado: **abre** y dice "Sin conexión". Si no abre, 6.1/6.2. |
+| Archivo ALERTA-COPIAS en el Escritorio | Conecte la USB, revise internet, **COPIA-AHORA.bat**. |
+| El instalador dice "el puerto 80/443 ya lo usa otro programa" | Hay otro servidor web en el PC; ciérrelo o use otro PC. |
+| Olvidé la contraseña del administrador | Avise a quien instaló el sistema (no se puede ver; se restablece). |
+| Se perdió la hoja de claves | Haga **MOSTRAR-CLAVES.bat** en el PC (mientras funcione) y haga una hoja nueva **hoy**. Sin PC y sin hoja, las copias cifradas no se pueden abrir. |
+
+Registros para quien da soporte: `C:\UndreoCol\datos\logs` (`instalacion.log`, `copias.log`, `servidor.log`, `caddy.err.log`).
+
+---
+
+## Anexo A — Lista de verificación manual (para quien instala, en el PC real)
+
+Los scripts de Windows se revisaron y se probaron en Linux con los mismos pasos (ver HARNESS.md), pero **nunca se han ejecutado en un Windows real**. Marque cada punto y anote lo que falle (con el archivo de `datos\logs`).
+
+**Instalación**
+- [ ] `INSTALAR.bat` → 1: pide administrador, termina en **LISTO**, sin errores rojos.
+- [ ] `C:\UndreoCol\herramientas\php\php.exe -v` muestra PHP 8.4.28 y `php -m` incluye curl, gd, mbstring, openssl, pdo_sqlite, sqlite3.
+- [ ] Hay 4 procesos `php-cgi.exe` y 1 `caddy.exe` (Administrador de tareas → Detalles).
+- [ ] Programador de tareas: existe **UndreoCol - Servidor** (al iniciar el sistema, usuario SYSTEM, "Ejecutándose") y, tras configurar copias, **UndreoCol - Copia diaria**.
+- [ ] **Reiniciar el PC sin iniciar sesión en Windows**: pasados 2 minutos, desde otro equipo `https://IP/api/health` responde `"status":"ok"`.
+- [ ] Firewall: la regla "UndreoCol HTTPS (red privada)" existe y está solo en perfil **Privado**. Con la red en Pública, otro equipo **no** entra.
+- [ ] El navegador del propio PC abre `https://IP` sin advertencia (el instalador agrega la CA al PC).
+- [ ] Pantallas de login, inicio, suscriptores; crear un suscriptor; imprimir un recibo (PDF con logo; usa gd).
+- [ ] `http://IP/ca.crt` se descarga; `https://IP/api/health` por **HTTP/2** (Chrome → F12 → Red → Protocolo `h2`).
+
+**Celulares (Android gama baja, mínimo 2 modelos distintos)**
+- [ ] Certificado instalado según 6.1; Chrome abre `https://IP` sin advertencia.
+- [ ] 6.3 completo: **modo avión → cerrar la app → reabrir → abre y dice "Sin conexión"**; lectura con foto en cola; al volver el Wi‑Fi pasa a "Al día" y el administrador ve la foto.
+- [ ] El OCR descargó (8,5 MB) y sugiere un número con una foto real de un medidor.
+- [ ] Tomar una foto con la cámara desde la app instalada funciona (cámara nativa).
+
+**Copias y restauración**
+- [ ] `CONFIGURAR-COPIAS.bat`: *Funciona* en USB y R2; se ve el repositorio creado en el bucket de R2 (archivos `config`, `data/`, `keys/`).
+- [ ] `COPIA-AHORA.bat` termina sin problemas; `ESTADO.bat` muestra las dos copias de hace pocos minutos. Con la USB desconectada: la copia de R2 sigue, la de USB se salta y avisa.
+- [ ] Desconectar internet y ejecutar `COPIA-AHORA.bat`: termina en pocos segundos (no queda colgado) y deja el archivo de alerta si pasan más de 36 h.
+- [ ] La carpeta `datos\copia-temporal` **no** existe después de la copia.
+- [ ] En otro PC (o una máquina virtual con Windows): **restaurar** (sección 10); cifras iguales; el administrador entra con su contraseña; se abre una foto vieja; el celular entra **sin reinstalar el certificado**.
+- [ ] **Actualizar** (sección 8) con un paquete de la misma versión: termina "ACTUALIZACIÓN TERMINADA" y los datos siguen.
+
+---
+
+## Anexo B — Hoja de claves (imprimir, completar a mano y guardar bajo llave)
+
+```
+UNDREOCOL — HOJA DE CLAVES                    Acueducto: ____________________
+Fecha: ____ / ____ / ______                   Completó: ______________________
+
+1. CLAVE DE CIFRADO DE LAS COPIAS (24 caracteres)
+   __ __ __ __ __ __ __ __ __ __ __ __ __ __ __ __ __ __ __ __ __ __ __ __
+   (sin ella las copias NO se pueden abrir, ni por el desarrollador)
+
+2. CLOUDFLARE R2
+   Correo de la cuenta: ________________________________________________
+   Clave de esa cuenta: ________________________________________________
+   Account ID:          ________________________________________________
+   Bucket:              undreocol-copias
+   Access Key ID:       ________________________________________________
+   Secret Access Key:   ________________________________________________
+
+3. SISTEMA
+   Dirección:           https://____ . ____ . ____ . ____
+   Usuario administrador: admin     Contraseña: ____________________________
+   Huella del certificado (SHA-256, primeros 16 pares):
+   ____ : ____ : ____ : ____ : ____ : ____ : ____ : ____ : ...
+
+4. ROUTER
+   Dirección del router: ____________   Usuario: ________   Clave: ________
+
+5. WINDOWS del PC del servidor
+   Usuario: ____________________   Clave: ____________________
+
+Guardada en: ________________________   Copia con (nombre): ______________
+Revisar y actualizar cada vez que cambie una clave.
+```

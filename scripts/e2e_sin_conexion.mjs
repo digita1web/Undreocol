@@ -21,10 +21,18 @@
 // sugerencia, y el lector escribe el número a mano. Las
 // fotos suben después de sincronizar y el administrador las puede abrir.
 //
+// HTTPS en la red local (punto 5, HARNESS T16): con PREVIEW_BASE/API_BASE en https://IP:puerto
+// y CA_CERT=<root.crt,intermediate.crt de Caddy>, la prueba confía SOLO en esa CA (como el celular tras instalar
+// el certificado) y exige que la página sea un contexto seguro en una IP que NO es localhost:
+// ahí es donde el service worker solo existe si el HTTPS es de verdad.
+//   NODE_EXTRA_CA_CERTS=<root.crt>  (para las llamadas fetch de Node a la API)
+//
 // Uso: ADMIN_PASS=... node scripts/e2e_sin_conexion.mjs /tmp/capturas
 import { spawn } from 'node:child_process'
 import { rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { createHash, X509Certificate } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 
 const outDir = process.argv[2] ?? '/tmp/e2e-offline'
 const API = process.env.API_BASE ?? 'http://127.0.0.1:8000/api'
@@ -36,6 +44,20 @@ const BIN = process.env.CHROME_BIN ?? `${process.env.HOME}/.cache/ms-playwright/
 const PHOTO = process.env.METER_PHOTO ?? fileURLToPath(new URL('./fixtures/medidor_rain_lxsg13d1.jpg', import.meta.url))
 // Black drums of the sample photo (640×640): left 225, top 338, 93×25 px.
 const DRUMS_BOX = { x: 225 / 640, y: 338 / 640, width: 93 / 640, height: 25 / 640 }
+const CA_CERT = process.env.CA_CERT ?? ''
+// Chrome no lee el almacén de certificados de Linux en modo headless: se le indica la CA
+// por su huella SPKI (acepta solo cadenas que pasen por esa CA, igual que un certificado instalado).
+// Se pasan la raíz y la intermedia (CA_CERT=root.crt,intermediate.crt): el servidor envía la
+// intermedia y Chrome busca la huella entre los certificados de la cadena que recibe.
+const caSpki = CA_CERT
+  ? CA_CERT.split(',').map((f) => createHash('sha256').update(new X509Certificate(readFileSync(f.trim())).publicKey.export({ type: 'spki', format: 'der' })).digest('base64')).join(',')
+  : ''
+// La red local nunca va por el proxy de salida; internet (p. ej. Google Fonts) sí, si el equipo lo usa.
+const upstreamProxy = process.env.https_proxy ?? process.env.HTTPS_PROXY ?? ''
+const proxyArgs = upstreamProxy
+  ? [`--proxy-server=${upstreamProxy}`, `--proxy-bypass-list=${new URL(WEB).hostname};localhost;127.0.0.1`]
+  : ['--no-proxy-server']
+let secureInfo = null
 const timeline = []
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 let proc = null
@@ -81,7 +103,7 @@ await api('/petugas/meter-readings', { token: (await login('lector_off', READER_
 // A browser left over from another run would bring ITS phone storage (old queue): refuse.
 if (await fetch('http://127.0.0.1:9335/json/version').then(() => true, () => false)) fail('El puerto 9335 ya está en uso (¿Chromium de una prueba anterior?). Ciérrelo y repita.')
 rmSync(`${outDir}/profile`, { recursive: true, force: true })
-proc = spawn(BIN, ['--remote-debugging-port=9335', '--no-sandbox', '--window-size=1280,1000', `--user-data-dir=${outDir}/profile`, 'about:blank'], { stdio: 'ignore' })
+proc = spawn(BIN, ['--remote-debugging-port=9335', '--no-sandbox', '--window-size=1280,1000', ...proxyArgs, ...(caSpki ? [`--ignore-certificate-errors-spki-list=${caSpki}`] : []), `--user-data-dir=${outDir}/profile`, 'about:blank'], { stdio: 'ignore' })
 let ws
 for (let i = 0; i < 40 && !ws; i++) {
   try { const page = (await (await fetch('http://127.0.0.1:9335/json')).json()).find((t) => t.type === 'page'); if (page) ws = new WebSocket(page.webSocketDebuggerUrl) } catch { await sleep(250) }
@@ -157,6 +179,12 @@ await waitFor('navigator.serviceWorker && navigator.serviceWorker.ready.then(() 
 await send('Page.navigate', { url: `${WEB}/lector/lectura` })
 await waitFor(`document.body.innerText.includes('Casa Uno')`, 'ruta descargada (suscriptores en la lectura)')
 await waitFor('!!navigator.serviceWorker.controller', 'página controlada por el service worker', 20000)
+if (WEB.startsWith('https://')) {
+  const seguro = await ev(`({ secure: window.isSecureContext, protocol: location.protocol, host: location.hostname })`)
+  if (!seguro.secure || seguro.protocol !== 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(seguro.host)) fail('La prueba HTTPS debe correr en una IP de la red (no localhost) y en contexto seguro', { seguro })
+  secureInfo = seguro
+  timeline.push(`contexto seguro HTTPS en ${seguro.host}`)
+}
 // The OCR engine must be downloaded while there is signal (cached by the service worker).
 await waitFor(`caches.open('undreocol-ocr-v1').then((c) => c.keys()).then((k) => k.some((r) => r.url.includes('traineddata')) && k.some((r) => r.url.endsWith('.wasm')))`, 'motor OCR guardado en el celular', 90000)
 
@@ -251,6 +279,7 @@ const result = {
     && phoneQueue.length === 1 && phoneQueue[0].status === 'conflict'
     && photos.phoneLeft === 0 && photos.readingsWithPhoto === 2 && photos.readingPhotosOpen && photos.conflictPhotoOpen && photos.casaUnoOcr === 0
     && consoleErrors.length === 0,
+  https: secureInfo,
   ocr: ocrTexts,
   photos,
   readings: Object.fromEntries(Object.entries(byCustomer).map(([k, v]) => [k, v.map((r) => r.current_meter)])),
