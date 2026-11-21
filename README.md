@@ -1,3 +1,7 @@
+> [!CAUTION]
+> **SOFTWARE PROPIETARIO — USO PROHIBIDO SIN AUTORIZACIÓN.** © 2026 Mateo Castro. Todos los derechos reservados.
+> Este código es público **solo para consulta**. **No** es libre ni de código abierto. Está prohibido usarlo, copiarlo, instalarlo, distribuirlo, modificarlo o crear obras derivadas sin autorización escrita de Mateo Castro. El uso no autorizado puede tener consecuencias civiles y penales (derecho de autor, Colombia). Lea el [AVISO LEGAL](AVISO-LEGAL.md) y la [licencia](LICENSE).
+
 <p align="center">
   <img src="undreocol_brand_kit/logo/logo.svg" alt="Logo de UndreoCol" width="120">
 </p>

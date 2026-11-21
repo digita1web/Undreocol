@@ -7,6 +7,7 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **AVISO-LEGAL.md** y un recuadro al inicio del README: el código es público solo para consulta y su uso sin autorización está prohibido (derecho de autor, Colombia).
 - **Licencia por suscripción:** clave firmada (Ed25519) por el proveedor, validada sin internet. Avisa 15 días antes, da 10 días de gracia y después deja el sistema en **solo consulta**; los datos nunca se borran. Incluye la tarjeta *Ajustes → Licencia*, un aviso visible en todas las pantallas del administrador, `php artisan undreocol:licencia`, `-ClaveLicencia` en el instalador, la herramienta del proveedor `scripts/licencias/licencia.php` y `LicenseTest` (7 tests).
 - **Instalación en Windows (punto 5)** — carpeta [`instalacion/`](instalacion/) y guía [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md): paquete `.zip` (`construir_paquete.sh`), `INSTALAR.bat` con PHP 8.4, Caddy y restic descargados de sitios oficiales y verificados con SHA-256, base SQLite y fotos en `C:\UndreoCol\datos` (fuera del código), `.env` de producción con contraseña inicial aleatoria, arranque automático al encender el PC y firewall solo para red privada.
 - **HTTPS en la red local** con autoridad certificadora propia (Caddy `tls internal`): el certificado raíz se baja en cada celular desde `http://IP/ca.crt`. Con él, la app del lector **abre sin señal tras recargar** (resuelve HARNESS T16); probado en Chromium sobre una IP de la red.

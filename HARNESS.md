@@ -167,7 +167,7 @@ Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el forma
 ### R10. Licencia
 **Propietario** (decisión del usuario, 2026-11-21): © Mateo Castro, uso solo con suscripción y clave de licencia ([LICENSE](LICENSE)). La base PAMSIMAS es MIT: su aviso se conserva en [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), que va en el paquete como `AVISOS-DE-TERCEROS.md`.
 - **Dependencias nuevas:** antes de agregarlas, revisar su licencia (`composer licenses --no-dev`, `npx license-checker`). Permitidas: MIT, BSD, ISC, Apache-2.0. LGPL solo como biblioteca sin modificar y reemplazable (hoy dompdf: la licencia propia lo exceptúa en su punto 5). **Nunca GPL/AGPL** (nette/* tiene doble licencia y se usa bajo BSD-3).
-- El código de lo que ya se publicó en GitHub bajo MIT no se puede "despublicar" para quien ya lo descargó. Por eso el repositorio de código debe ser **privado**.
+- **El repositorio de código sigue PÚBLICO** (decisión del usuario, 2026-11-21: así conserva GitHub Pages, las descargas y las revisiones automáticas gratis), pero con un aviso legal contundente: [AVISO-LEGAL.md](AVISO-LEGAL.md) y un recuadro al inicio del README. Límites que conoce el usuario: los términos de GitHub permiten ver y hacer *fork* dentro de GitHub, y los commits anteriores a `f3fc63a` conservan la licencia MIT (no se puede revertir para quien los tenga).
 
 ### R12. Licencia por suscripción
 - Clave `UNDREOCOL1.<datos>.<firma>`, firmada con **Ed25519** por el proveedor. El sistema la valida **sin internet** con la llave pública de [be/config/licencia.php](be/config/licencia.php) (`sodium` o `paragonie/sodium_compat`).

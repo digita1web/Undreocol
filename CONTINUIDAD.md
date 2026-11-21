@@ -27,7 +27,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | 5 | Instalación en el **PC Windows** de la oficina: paquete + `INSTALAR.bat`, arranque automático, **HTTPS local** con CA propia (Caddy), copias **cifradas** a USB y Cloudflare R2, restauración y actualización | 🟡 **Hecho y probado en Linux**; falta la verificación manual en Windows real, con Android real y con R2 real (HARNESS §8.5) |
 | 8a | **Comercial:** licencia propietaria y clave de suscripción (aviso, gracia, solo consulta) | ✅ Hecho (2026-11-21) |
 | 8b | **Instalador `.exe`** como un programa común (asistente, clave de licencia, accesos directos) | ⏭️ **Siguiente** |
-| 8c | **Página de descarga** (landing) en un repo público aparte con GitHub Pages; contacto por WhatsApp, correo y formulario | ⏳ Pendiente |
+| 8c | **Página de descarga** (landing) con GitHub Pages; contacto por WhatsApp, correo y formulario. El repositorio de código sigue **público** con [AVISO-LEGAL.md](AVISO-LEGAL.md) (decisión del usuario) | ⏳ Pendiente |
 | 6 | *(Opcional, ~USD 10/año por dominio)* Cloudflare Tunnel para sincronizar desde cualquier lugar y publicar el sitio | ⏳ Cuando haya presupuesto |
 | 7 | Medidores digitales; eventualmente todo en Cloudflare (Workers + D1, que es SQLite) | ⏳ Futuro |
 
