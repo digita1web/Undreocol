@@ -20,7 +20,7 @@ if ($script:EsWindows) {
     if ($t -and $t.State -eq 'Running') { Linea 'OK' 'El servidor está corriendo.' } else { Linea 'MAL' 'El servidor NO está corriendo (tarea "UndreoCol - Servidor"). Pruebe reiniciar el PC.' }
     if (Servidor-Probar -Ip $inst.ip -PuertoHttps ([int]$inst.puerto_https)) { Linea 'OK' 'Responde por HTTPS.' } else { Linea 'MAL' 'No responde por HTTPS.' }
     $det = Detectar-Ip
-    if ($det -and $det.Ip -ne $inst.ip) { Linea 'MAL' "La IP de este PC es $($det.Ip) pero el sistema está configurado para $($inst.ip). Ejecute CAMBIAR-IP.bat." }
+    if ($det -and $det.Ip -ne $inst.ip) { Linea 'MAL' "La IP de este PC es $($det.Ip) pero el sistema usa $($inst.ip). Lo mejor: reserve $($inst.ip) en el router y reinicie (guía, sección 9). CAMBIAR-IP.bat solo si eso no es posible." }
     else { Linea 'OK' 'La IP del PC coincide con la configurada.' }
     $unidad = (Split-Path -Qualifier $Raiz).TrimEnd(':')
     $libre = [math]::Round((Get-PSDrive $unidad).Free / 1GB, 1)

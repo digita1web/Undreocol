@@ -93,7 +93,7 @@ return new class extends Migration {
 };
 PHP
 if actualizar "$TRAB/pkg4" > "$TRAB/actualizar3.out" 2>&1; then bad "no detectó la migración rota"; else ok "la actualización falló (esperado)"; fi
-grep -E "Se restauró|volver a la versión" "$TRAB/actualizar3.out" | head -2
+grep -E "Se volvió a la versión|Se vuelve a la versión" "$TRAB/actualizar3.out" | head -2
 [ "$(tabla tabla_a_medias)" = 0 ] && ok "la tabla a medias NO quedó en la base (se restauró la base)" || bad "quedó la tabla a medias"
 [ "$(tabla prueba_actualizacion)" = 1 ] && ok "la base conserva lo de la actualización anterior"
 verificar | grep -v '^migraciones' | diff - "$TRAB/u-despues.txt" && ok "datos idénticos tras la vuelta atrás"

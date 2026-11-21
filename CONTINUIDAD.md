@@ -2,7 +2,7 @@
 
 Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
-**Última actualización:** 2026-11-20 (sesión del punto 5) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
+**Última actualización:** 2026-11-21 (auditoría del instalador) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
 
 ---
 
@@ -95,6 +95,14 @@ Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
 - La primera vez con señal, cada celular descarga ~8,5 MB del motor OCR; conviene hacerlo con el Wi‑Fi de la oficina.
 
 ### 5.4 Pendientes del punto 5 (lo que solo puede hacer el usuario)
+- **Auditoría del instalador (2026-11-21):** 4 fallas corregidas antes de probar en Windows.
+  - La comprobación HTTPS final fallaba siempre en PowerShell 5.1 (T30).
+  - Actualizar podía pisar la base con una copia a medias (T32).
+  - Errores 502 al reciclar php-cgi: ahora con reintento de Caddy y SQLite en WAL (T31).
+  - Cambiar la IP deja atascadas las lecturas sin enviar de los celulares (T33): ahora se advierte y se pide confirmar.
+
+  Las 3 pruebas de Linux pasan con estas correcciones. El Anexo A suma 2 verificaciones nuevas para Windows.
+- **Sugerencia pendiente de decidir:** una segunda copia diaria a la hora de cierre de la oficina (hoy solo a la 1:00 p. m.).
 - **Ejecutar el Anexo A en un PC Windows real** y en 2 celulares Android de gama baja; nada de Windows se ha ejecutado aún (HARNESS §8.5): `php-cgi` por FastCGI, tareas programadas, firewall, USB por etiqueta, `certutil`.
 - **Cuenta real de Cloudflare R2** (bucket `undreocol-copias`, token Object Read & Write) y primera copia real; comprobar el repositorio en el bucket.
 - **Quién guarda la hoja de claves** (Anexo B del documento): decidirlo y hacerlo antes de usar el sistema con datos reales.

@@ -204,7 +204,9 @@ cgi.force_redirect = 0
     if ($script:EsWindows) {
         if ($det -and $det.Dhcp) {
             Write-Host '  IMPORTANTE: la IP es automática (DHCP). Si cambia, los celulares dejan de encontrar el sistema.' -ForegroundColor Yellow
-            Write-Host '  Reserve esta IP para este PC en el router (guía, sección "IP fija"), o fíjela en Windows.' -ForegroundColor Yellow
+            Write-Host '  Reserve esta IP para este PC en el router (guía, sección 2), o fíjela en Windows.' -ForegroundColor Yellow
+            Write-Host '  Además, si la dirección cambia, las lecturas que un celular tenga SIN ENVIAR quedan atadas a la' -ForegroundColor Yellow
+            Write-Host '  dirección vieja y no se envían hasta que el PC vuelva a tenerla.' -ForegroundColor Yellow
         }
         foreach ($puerto in @($PuertoHttp, $PuertoHttps)) {
             $uso = Get-NetTCPConnection -LocalPort $puerto -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -288,12 +290,11 @@ cgi.force_redirect = 0
 
     # ---------------- 7. Comprobación ----------------
     Titulo 'Paso 7 de 7 · Comprobación'
-    if ($script:EsWindows) {
-        $bien = $false
-        for ($i = 0; $i -lt 20 -and -not $bien; $i++) { $bien = Servidor-Probar -Ip $Ip -PuertoHttps $PuertoHttps; if (-not $bien) { Start-Sleep -Seconds 3 } }
-        if (-not $bien) { throw 'El servidor no responde. Revise datos\logs.' }
-        Log '  El servidor responde por HTTPS.'
-    }
+    # (También en las pruebas de Linux: así se prueba Servidor-Probar.)
+    $bien = $false
+    for ($i = 0; $i -lt 20 -and -not $bien; $i++) { $bien = Servidor-Probar -Ip $Ip -PuertoHttps $PuertoHttps; if (-not $bien) { Start-Sleep -Seconds 3 } }
+    if (-not $bien) { throw "El servidor no responde en https://$Ip$(Sufijo-Puerto $PuertoHttps). Revise datos\logs." }
+    Log '  El servidor responde por HTTPS en la dirección de los celulares.'
 
     Set-Content -Path $marcaCompleta -Value (Get-Date).ToString('s')
     if (Test-Path (Join-Path $script:Paquete 'VERSION.txt')) { Copy-Item (Join-Path $script:Paquete 'VERSION.txt') (Join-Path $Raiz 'VERSION.txt') -Force }

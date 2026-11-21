@@ -22,7 +22,9 @@ if (-not (Test-Path $caddyfile)) { throw "Falta $caddyfile. Ejecute INSTALAR.bat
 $env:XDG_DATA_HOME = $script:CaddyDatos
 $env:XDG_CONFIG_HOME = Join-Path $script:Datos 'caddy-config'
 $env:PHPRC = Split-Path -Parent $php
-$env:PHP_FCGI_MAX_REQUESTS = '500'
+# php-cgi se cierra solo tras N peticiones (por defecto 500, unas pocas sincronizaciones
+# con fotos): con 5000 se reinicia mucho menos, y Caddy reintenta con otro mientras tanto.
+$env:PHP_FCGI_MAX_REQUESTS = '5000'
 
 $procesos = @{}
 function Lanzar {
@@ -56,12 +58,12 @@ try {
     Lanzar-Todo
     $ultimaAlerta = Get-Date '2000-01-01'
     while ($true) {
-        Start-Sleep -Seconds 5
+        Start-Sleep -Seconds 1
         foreach ($nombre in @($procesos.Keys)) {
             $p = $procesos[$nombre].Proceso
             if ($p.HasExited) {
                 Log "$nombre se detuvo (código $($p.ExitCode)). Reiniciando..." 'servidor.log'
-                Start-Sleep -Seconds 2
+                Start-Sleep -Milliseconds 300
                 Lanzar -Nombre $nombre -Exe $procesos[$nombre].Exe -Argumentos $procesos[$nombre].Argumentos -Dir $procesos[$nombre].Dir
             }
         }

@@ -92,7 +92,11 @@ if ((Test-Path $script:DbRuta) -or (Test-Path (Join-Path $script:Storage 'app/me
     if (-not $Forzar) { throw "Ya hay datos en $($script:Datos). Si de verdad quiere reemplazarlos, repita con -Forzar (los actuales se guardarán aparte)." }
     $aparte = Join-Path $script:Datos ('anterior-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
     New-Item -ItemType Directory -Path $aparte -Force | Out-Null
-    if (Test-Path $script:DbRuta) { Move-Item $script:DbRuta $aparte }
+    if (Test-Path $script:DbRuta) {
+        Move-Item $script:DbRuta $aparte
+        # Archivos de SQLite (modo WAL) de esa base: van con ella, no con la restaurada.
+        foreach ($s in @('-wal', '-shm', '-journal')) { if (Test-Path ($script:DbRuta + $s)) { Move-Item ($script:DbRuta + $s) $aparte } }
+    }
     if (Test-Path (Join-Path $script:Storage 'app')) { Move-Item (Join-Path $script:Storage 'app') $aparte }
     if (Test-Path (Join-Path $script:CaddyDatos 'caddy')) { Move-Item (Join-Path $script:CaddyDatos 'caddy') $aparte }
     Log "Los datos que había se guardaron en $aparte" 'restauracion.log'
@@ -112,6 +116,7 @@ try {
     $fotos = Get-ChildItem -Path $tmp -Recurse -Directory -Filter 'app' | Where-Object { $_.Parent.Name -eq 'storage' } | Select-Object -First 1
 
     Crear-CarpetasStorage
+    Quitar-ArchivosBase
     Move-Item (Join-Path $copia.FullName 'database.sqlite') $script:DbRuta -Force
     if ($fotos) {
         $dest = Join-Path $script:Storage 'app'
@@ -141,6 +146,7 @@ try {
 # ---- 5. Ajustar rutas e IP a ESTE PC ----
 $envApp = Join-Path $script:Be '.env'
 Poner-ValorEnv $envApp 'DB_DATABASE' $script:DbRuta
+Asegurar-AjustesBase -ArchivoEnv $envApp
 Escribir-RutaDatos
 $inst = Leer-JsonConfig 'instalacion.json'
 $ipNueva = $Ip
@@ -148,7 +154,17 @@ if (-not $ipNueva) { $det = Detectar-Ip; if ($det) { $ipNueva = $det.Ip } }
 if (-not $ipNueva -and $inst) { $ipNueva = $inst.ip }
 if (-not $ipNueva) { throw 'No se pudo determinar la IP de este PC. Use -Ip.' }
 if ($inst -and $inst.ip -and $ipNueva -ne $inst.ip) {
-    Log "Este PC tiene otra IP ($ipNueva) que el PC anterior ($($inst.ip)). Se ajusta; la CA sigue siendo la misma, así que los celulares no necesitan reinstalarla, pero sí abrir la nueva dirección." 'restauracion.log'
+    # Lo ideal es que el PC nuevo tenga la MISMA dirección: las lecturas que los
+    # celulares tengan sin enviar están atadas a la dirección vieja (trampa T33).
+    Write-Host ''
+    Write-Host "  ATENCIÓN: este PC tiene la dirección $ipNueva y el anterior tenía $($inst.ip)." -ForegroundColor Yellow
+    Write-Host '  Las lecturas que los celulares tengan SIN ENVIAR solo se envían a la dirección vieja.' -ForegroundColor Yellow
+    Write-Host "  Recomendado: cancele (N), reserve $($inst.ip) para este PC en el router, reinicie y repita." -ForegroundColor Yellow
+    if ($preguntar) {
+        $r = Read-Host "  ¿Seguir con la dirección nueva $ipNueva de todos modos? (s/N)"
+        if ($r.Trim().ToLower() -notin @('s', 'si', 'sí')) { throw "Restauración cancelada para conservar la dirección $($inst.ip). Los datos restaurados quedaron en su lugar; repita cuando el PC tenga esa dirección." }
+    }
+    Log "Este PC usa otra IP ($ipNueva) que el PC anterior ($($inst.ip)). La CA es la misma: los celulares no reinstalan el certificado, pero deben abrir la dirección nueva." 'restauracion.log'
 }
 Actualizar-UrlEnEnv -ArchivoEnv $envApp -Ip $ipNueva -PuertoHttps $PuertoHttps
 $null = Escribir-Caddyfile -Ip $ipNueva -PuertoHttps $PuertoHttps -PuertoHttp $PuertoHttp -ModoPhp $ModoPhp

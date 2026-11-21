@@ -90,6 +90,7 @@ try {
     if ($script:EsWindows) { $null = & robocopy.exe $codigoNuevo $script:App /E /NFL /NDL /NJH /NJS /NP; if ($LASTEXITCODE -ge 8) { throw "No se pudo copiar el programa nuevo (robocopy $LASTEXITCODE)." } }
     else { Copy-Item -Path (Join-Path $codigoNuevo '*') -Destination $script:App -Recurse -Force }
     Copy-Item (Join-Path $appAnterior 'be/.env') (Join-Path $script:Be '.env') -Force
+    Asegurar-AjustesBase -ArchivoEnv (Join-Path $script:Be '.env')
     New-Item -ItemType Directory -Path (Join-Path $script:Be 'bootstrap/cache') -Force | Out-Null
     Escribir-RutaDatos
     Copiar-Scripts
@@ -134,13 +135,18 @@ try {
             if (Test-Path $script:App) { Remove-Item $script:App -Recurse -Force }
             Move-Item $appAnterior $script:App
         }
-        if ($snapshot -and (Test-Path $snapshot)) { Copy-Item $snapshot $script:DbRuta -Force }
+        # La base se devuelve SOLO si ya se cambió el código (pudo correr una migración).
+        # Antes de eso la base no se tocó, y la copia local podría estar a medias (T32).
+        if ($cambioHecho -and $snapshot -and (Test-Path $snapshot)) {
+            Quitar-ArchivosBase
+            Copy-Item $snapshot $script:DbRuta -Force
+        }
         Escribir-RutaDatos
         Optimizar-App
         $inst2 = Leer-JsonConfig 'instalacion.json'
         $null = Escribir-Caddyfile -Ip $inst2.ip -PuertoHttps ([int]$inst2.puerto_https) -PuertoHttp ([int]$inst2.puerto_http) -ModoPhp $(if ($inst2.modo_php) { $inst2.modo_php } else { $ModoPhp })
         Iniciar-Servidor -ModoPhp $(if ($inst2.modo_php) { $inst2.modo_php } else { $ModoPhp })
-        Write-Host 'Se restauró la versión anterior y la base como estaba. Sus datos están a salvo.' -ForegroundColor Yellow
+        Write-Host 'Se volvió a la versión anterior. Sus datos están a salvo.' -ForegroundColor Yellow
     } catch {
         Write-Host "No se pudo volver atrás automáticamente: $($_.Exception.Message)" -ForegroundColor Red
         Write-Host "Su copia de la base está en $snapshot y el código anterior en $appAnterior. Avise a quien instaló el sistema." -ForegroundColor Red

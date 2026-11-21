@@ -191,7 +191,9 @@ function Escribir-Caddyfile {
     $plantilla = Get-Content -Raw -Path (Join-Path $script:Paquete 'plantillas/Caddyfile.plantilla') -Encoding UTF8
     if ($ModoPhp -eq 'fastcgi') {
         $puertos = 0..($ProcesosPhp - 1) | ForEach-Object { "127.0.0.1:$(9000 + $_)" }
-        $bloque = "`t`tphp_fastcgi " + ($puertos -join ' ')
+        # Si un php-cgi se está reiniciando, Caddy reintenta con otro durante 10 s
+        # (en vez de responder 502 a un celular que está sincronizando).
+        $bloque = "`t`tphp_fastcgi " + ($puertos -join ' ') + " {`n`t`t`tlb_try_duration 10s`n`t`t`tlb_try_interval 250ms`n`t`t`tfail_duration 10s`n`t`t}"
     } else {
         $bloque = "`t`treverse_proxy 127.0.0.1:8000"
     }
@@ -265,16 +267,52 @@ function Es-Administrador {
 }
 
 function Servidor-Probar {
-    # Pide /api/health por HTTPS (con la CA de UndreoCol si es posible).
+    # Pide https://IP/api/health a la MISMA dirección que usan los celulares.
+    #  - No se usa 127.0.0.1 con cabecera Host: en Windows PowerShell 5.1 "Host" es
+    #    una cabecera restringida (Invoke-WebRequest lanza excepción) y, sin SNI,
+    #    Caddy no encuentra certificado para 127.0.0.1 (trampa T30).
+    #  - Sin proxy: el proxy del sistema no conoce la red de la oficina.
+    #  - Es solo una prueba de vida: no se valida el certificado aquí.
     param([string]$Ip, [int]$PuertoHttps = 443)
-    if (-not $script:EsWindows) { return $false }
+    $url = "https://$Ip$(Sufijo-Puerto $PuertoHttps)/api/health"
+    if ($PSVersionTable.PSVersion.Major -ge 6) {
+        try {
+            $r = Invoke-WebRequest -UseBasicParsing -Uri $url -TimeoutSec 10 -SkipCertificateCheck -NoProxy
+            return ($r.StatusCode -eq 200)
+        } catch { return $false }
+    }
+    $previo = [System.Net.ServicePointManager]::ServerCertificateValidationCallback
     try {
-        # Windows PowerShell 5.1 no sabe aceptar una CA: se prueba por la propia
-        # confianza del sistema (la CA se instala en el PC) o se ignora SOLO para 127.0.0.1.
+        [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
         [System.Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }
-        $r = Invoke-WebRequest -UseBasicParsing -Uri "https://127.0.0.1$(Sufijo-Puerto $PuertoHttps)/api/health" -Headers @{ Host = $Ip } -TimeoutSec 10
-        return ($r.StatusCode -eq 200)
-    } catch { return $false } finally { [System.Net.ServicePointManager]::ServerCertificateValidationCallback = $null }
+        $req = [System.Net.HttpWebRequest]::Create($url)
+        $req.Proxy = $null
+        $req.Timeout = 10000
+        $resp = $req.GetResponse()
+        try { return ([int]$resp.StatusCode -eq 200) } finally { $resp.Close() }
+    } catch { return $false } finally { [System.Net.ServicePointManager]::ServerCertificateValidationCallback = $previo }
+}
+
+function Quitar-ArchivosBase {
+    # Borra los archivos auxiliares de SQLite (modo WAL) de una base. Se llama SOLO
+    # con el servidor detenido, antes de reemplazar database.sqlite: un -wal viejo
+    # junto a una base nueva la daña (trampa T31).
+    param([string]$Ruta = $script:DbRuta)
+    foreach ($s in @('-wal', '-shm', '-journal')) {
+        if (Test-Path ($Ruta + $s)) { Remove-Item ($Ruta + $s) -Force }
+    }
+}
+
+function Asegurar-AjustesBase {
+    # SQLite en modo WAL con espera ante bloqueos: varios procesos PHP escriben a la
+    # vez (celulares sincronizando y subiendo fotos). Se agrega a .env viejos
+    # (restaurados o anteriores a este ajuste).
+    param([string]$ArchivoEnv)
+    $texto = ''
+    if (Test-Path $ArchivoEnv) { $texto = Get-Content -Raw -Path $ArchivoEnv -Encoding UTF8 }
+    foreach ($par in @(@('DB_JOURNAL_MODE', 'wal'), @('DB_BUSY_TIMEOUT', '15000'), @('DB_SYNCHRONOUS', 'normal'))) {
+        if ($texto -notmatch ('(?m)^' + $par[0] + '=')) { Poner-ValorEnv $ArchivoEnv $par[0] $par[1] }
+    }
 }
 
 # ---------------------------------------------------------------------------
@@ -286,9 +324,15 @@ $script:TareaCopia    = 'UndreoCol - Copia diaria'
 function Detener-Servidor {
     if (-not $script:EsWindows) {
         # Pruebas en Linux: servidor.ps1 deja sus PID en datos/servidor.pids.
+        # El supervisor relanza lo que muera: se repite hasta que no aparezcan PID
+        # nuevos (si se mata a los hijos antes que al supervisor, este los relanza).
         $f = Join-Path $script:Datos 'servidor.pids'
-        if (Test-Path $f) { foreach ($id in (Get-Content $f)) { if ($id) { & kill $id 2>$null } } Remove-Item $f -Force }
-        Start-Sleep -Seconds 2
+        for ($vuelta = 0; $vuelta -lt 6 -and (Test-Path $f); $vuelta++) {
+            $ids = @(Get-Content $f | Where-Object { $_ })
+            Remove-Item $f -Force
+            foreach ($id in $ids) { & kill $id 2>$null }
+            Start-Sleep -Seconds 2
+        }
         return
     }
     Stop-ScheduledTask -TaskName $script:TareaServidor -ErrorAction SilentlyContinue

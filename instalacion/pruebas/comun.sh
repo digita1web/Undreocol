@@ -26,16 +26,32 @@ ip_local() { hostname -I | awk '{print $1}'; }
 HTTPS_PUERTO=8443
 HTTP_PUERTO=8080
 
+# Un servidor de una prueba anterior que siga vivo comparte el puerto (Caddy usa
+# SO_REUSEPORT): la mitad de las conexiones llegarían a él, con OTRA CA (T28).
+puertos_libres() {
+  local ocupados
+  ocupados="$(ss -ltnp 2>/dev/null | grep -E ":($HTTPS_PUERTO|$HTTP_PUERTO|8000)\s" || true)"
+  [ -z "$ocupados" ] && return 0
+  echo "Los puertos de prueba están ocupados por otro proceso (¿una prueba anterior?):"; echo "$ocupados"
+  echo "Deténgalo y repita."; return 1
+}
+
 instalar_prueba() { # $1=paquete  $2=raiz  [extra...]
+  puertos_libres || exit 3
   local paq="$1" raiz="$2"; shift 2
   pwsh -NoProfile -File "$paq/scripts/instalar.ps1" -Raiz "$raiz" -HerramientasDelSistema -NoPreguntar -SinCopias \
     -Ip "$(ip_local)" -PuertoHttps $HTTPS_PUERTO -PuertoHttp $HTTP_PUERTO -ModoPhp http "$@"
 }
 
 detener_prueba() { # $1=raiz
-  [ -f "$1/datos/servidor.pids" ] || return 0
-  while read -r pid; do [ -n "$pid" ] && kill "$pid" 2>/dev/null || true; done < "$1/datos/servidor.pids"
-  rm -f "$1/datos/servidor.pids"; sleep 2
+  # El supervisor relanza a los hijos que mueren: se repite mientras aparezcan PID nuevos.
+  local f="$1/datos/servidor.pids" pids
+  for _ in 1 2 3 4 5 6; do
+    [ -f "$f" ] || return 0
+    pids="$(cat "$f")"; rm -f "$f"
+    for pid in $pids; do kill "$pid" 2>/dev/null || true; done
+    sleep 2
+  done
 }
 
 ca_dir() { echo "$1/datos/caddy/caddy/pki/authorities/local"; }

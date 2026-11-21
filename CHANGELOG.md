@@ -44,6 +44,13 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 - 43 tests nuevos de backend (de 32 a 75).
 
 ### Cambiado
+- **Instalador de Windows (auditoría):**
+  - La comprobación final del instalador fallaba siempre en Windows PowerShell 5.1 (cabecera `Host` restringida). Ahora pide `https://IP/api/health` a la dirección real de los celulares, sin proxy.
+  - SQLite en modo WAL con espera de 15 s ante bloqueos, porque 4 procesos PHP escriben a la vez.
+  - php‑cgi se recicla cada 5000 peticiones (antes 500), y Caddy reintenta con otro proceso en vez de responder 502.
+  - Actualizar ya no puede sobrescribir la base con una copia a medias.
+  - Restaurar y volver atrás quitan los archivos `-wal`/`-shm` viejos.
+  - `CAMBIAR-IP`, `ESTADO` y la restauración advierten que cambiar la dirección deja atascadas las lecturas sin enviar de los celulares.
 - **Nombre correcto: UndreoCol** (antes se escribía "Undrecol" por error). Se aplica el kit de marca [`undreocol_brand_kit/`](undreocol_brand_kit/): símbolo U con flecha en el menú, el inicio de sesión y el sitio público; íconos de la app instalable y favicon; logo genérico del recibo; paleta verde (#06A96F / #00D39A). En textos y botones se usa un verde más oscuro (#007A55) para conservar el contraste AA. La franja del título del recibo pasa a un verde muy claro, legible en blanco y negro. Los identificadores internos cambian a `undreocol` (almacenamiento del celular, cachés, eventos).
 - Sesión del lector: 12 horas sin actividad (antes 60 minutos, que no alcanzaban para una jornada sin señal).
 - Al guardar una lectura con consumo 0 (igual a la anterior), ahora se permite.

@@ -40,7 +40,9 @@ Los celulares encuentran el sistema por una dirección, por ejemplo `https://192
 
 **Opción B: fijarla en Windows.** Configuración → Red e Internet → (su Wi‑Fi o Ethernet) → Propiedades → *Asignación de IP* → Editar → Manual → IPv4 activado: ponga la misma IP, máscara `255.255.255.0`, puerta de enlace la del router, DNS `8.8.8.8`. Elija un número alto (ej. `.50`) para que no choque con otros equipos.
 
-Si algún día cambia la dirección: ejecute **CAMBIAR-IP.bat** (paso 9). Los celulares **no** tienen que reinstalar el certificado, solo abrir la dirección nueva.
+**Por qué importa tanto:** para el celular, cada dirección es un sitio distinto. Si la dirección del PC cambia, las lecturas que un celular tenga **sin enviar** quedan guardadas bajo la dirección vieja y **no se envían** a la nueva hasta que el PC vuelva a tener la de antes. No se pierden, pero quedan atascadas.
+
+Si algún día cambia la dirección, vea la sección 9.
 
 ---
 
@@ -186,7 +188,10 @@ Nunca se borran las fotos ni la base al actualizar.
 
 ## 9. Si cambia la dirección del PC
 
-Ejecute **CAMBIAR-IP.bat**; propone la IP actual del PC. Después, en cada celular, abra la dirección nueva (el certificado sigue sirviendo).
+**ESTADO.bat** le avisa si la dirección del PC ya no es la configurada.
+
+1. **Lo recomendado:** devolverle al PC su dirección de antes. Reserve esa dirección en el router (sección 2, opción A) o fíjela en Windows (opción B) y reinicie el PC. Así no hay que cambiar nada en UndreoCol ni en los celulares, y las lecturas pendientes se envían solas.
+2. **Solo si eso no es posible** (por ejemplo, cambiaron el router y la red ahora es otra): primero, cada lector abre la app con conexión y espera a ver **"Al día"** en *Sincronización*. Después ejecute **CAMBIAR-IP.bat**, que le pedirá confirmarlo. Por último, en cada celular abra la dirección nueva y vuelva a *Agregar a la pantalla de inicio*. El certificado sigue sirviendo.
 
 ---
 
@@ -194,7 +199,7 @@ Ejecute **CAMBIAR-IP.bat**; propone la IP actual del PC. Después, en cada celul
 
 Necesita: el PC nuevo con internet, la **hoja de claves** y la USB de copias (o los datos de Cloudflare R2).
 
-1. Repita los pasos 1–2 de esta guía en el PC nuevo (ponga **la misma IP** del PC anterior si puede: así los celulares no notan el cambio).
+1. Repita los pasos 1–2 de esta guía en el PC nuevo y póngale **la misma dirección** del PC anterior: así los celulares no notan el cambio y las lecturas que tengan pendientes se envían solas (sección 9). Si la dirección es otra, la restauración le avisa y le pide confirmar.
 2. Extraiga el paquete y ejecute **INSTALAR.bat** → escriba **2** (restaurar).
 3. Elija de dónde: **1** USB (conéctela) o **2** Cloudflare R2 (escriba el Account ID, bucket, Access Key ID y Secret de la hoja).
 4. Escriba la **clave de cifrado** de la hoja.
@@ -236,6 +241,8 @@ Los scripts de Windows se revisaron y se probaron en Linux con los mismos pasos 
 - [ ] El navegador del propio PC abre `https://IP` sin advertencia (el instalador agrega la CA al PC).
 - [ ] Pantallas de login, inicio, suscriptores; crear un suscriptor; imprimir un recibo (PDF con logo; usa gd).
 - [ ] `http://IP/ca.crt` se descarga; `https://IP/api/health` por **HTTP/2** (Chrome → F12 → Red → Protocolo `h2`).
+- [ ] Mientras un celular sincroniza varias lecturas con foto, cierre un `php-cgi.exe` en el Administrador de tareas: la sincronización termina sin error (Caddy reintenta con otro proceso) y en 1–2 s vuelve a haber 4 procesos.
+- [ ] `datos\logs\instalacion.log` termina con "El servidor responde por HTTPS en la dirección de los celulares" (la prueba en Windows usa otra rama del código que la de Linux).
 
 **Celulares (Android gama baja, mínimo 2 modelos distintos)**
 - [ ] Certificado instalado según 6.1; Chrome abre `https://IP` sin advertencia.
