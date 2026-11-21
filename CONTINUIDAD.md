@@ -8,7 +8,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 
 ## 1. Resumen en 30 segundos
 
-- **UndreoCol** es el sistema para acueductos comunitarios de Colombia, creado por Mateo Castro sobre la base de PAMSIMAS (licencia MIT).
+- **UndreoCol** es el sistema para acueductos comunitarios de Colombia, **software propietario de Mateo Castro**, de uso por suscripción con clave de licencia, construido sobre la base de PAMSIMAS (MIT; su aviso se conserva en THIRD-PARTY-NOTICES.md).
 - **Ya funciona:** interfaz en español, recibo editable con logo propio, instalación limpia en pesos (COP), **pago en la oficina** (Nequi, Daviplata, transferencia) registrado por el administrador, seguridad sin contraseñas por defecto, y la app del lector **sin señal** con **foto obligatoria y OCR** que sugiere el número.
 - **Lo siguiente:** probar el punto 5 en el **PC Windows real** (lista de verificación manual: Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md)); el código está hecho y probado en Linux, no en Windows.
 - **Respaldo:** el código está en GitHub y el CI pasa en verde (ver §5.1).
@@ -25,6 +25,9 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | 3 | App del lector **sin conexión**: descarga de ruta, cola en el celular, sincronización idempotente (sin duplicados) y revisión de conflictos | ✅ Hecho (probado con la red cortada en navegador real) |
 | 4 | Foto obligatoria + OCR offline (Tesseract.js) ajustado al medidor **Rain Meter LXSG‑13D1** (solo rodillos negros = m³; rodillo dudoso resaltado); el lector confirma | ✅ Hecho (probado sin red en navegador real; falta medir precisión con fotos reales, §5.2) |
 | 5 | Instalación en el **PC Windows** de la oficina: paquete + `INSTALAR.bat`, arranque automático, **HTTPS local** con CA propia (Caddy), copias **cifradas** a USB y Cloudflare R2, restauración y actualización | 🟡 **Hecho y probado en Linux**; falta la verificación manual en Windows real, con Android real y con R2 real (HARNESS §8.5) |
+| 8a | **Comercial:** licencia propietaria y clave de suscripción (aviso, gracia, solo consulta) | ✅ Hecho (2026-11-21) |
+| 8b | **Instalador `.exe`** como un programa común (asistente, clave de licencia, accesos directos) | ⏭️ **Siguiente** |
+| 8c | **Página de descarga** (landing) en un repo público aparte con GitHub Pages; contacto por WhatsApp, correo y formulario | ⏳ Pendiente |
 | 6 | *(Opcional, ~USD 10/año por dominio)* Cloudflare Tunnel para sincronizar desde cualquier lugar y publicar el sitio | ⏳ Cuando haya presupuesto |
 | 7 | Medidores digitales; eventualmente todo en Cloudflare (Workers + D1, que es SQLite) | ⏳ Futuro |
 
@@ -63,7 +66,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | Quién hace qué | El administrador registra pagos; el lector solo lee medidores. Sin rol de cajero aparte. |
 | Cobro | No se cobra sin recibo impreso (o reimpreso tras corregir una lectura). |
 | Medidores | Analógicos con lectura por foto/OCR (punto 3); digitales más adelante. |
-| Licencia | MIT; se conserva el aviso de luminariadev. |
+| Licencia | **Propietaria** de Mateo Castro, por suscripción (2026-11-21; antes MIT). Clave firmada Ed25519 validada sin internet; vencida = solo consulta, datos nunca bloqueados. Aviso MIT de PAMSIMAS en THIRD-PARTY-NOTICES.md. |
 | Infraestructura (2026-11-19) | Servidor principal = PC **Windows** de la oficina (tiene internet y Wi‑Fi). Sin costo: los lectores sincronizan por el Wi‑Fi de la oficina. Respaldo "híbrido" = copias cifradas automáticas a USB + Cloudflare R2; **no** dos servidores vivos sincronizados (riesgo de conflictos). |
 | Sin señal en campo | En partes del barrio no hay señal: la lectura debe funcionar 100 % sin conexión y sincronizar después sin duplicar ni sobrescribir. |
 | Medidor | Rain Meter LXSG‑13D1 (rodillos analógicos); digitales en el futuro. |

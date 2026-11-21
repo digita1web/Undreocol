@@ -46,6 +46,7 @@ test -f "$PAQ/app/be/vendor/autoload.php"
 echo "== 4/4 Instalador, documentación y versión"
 rsync -a "$RAIZ/instalacion/windows/" "$PAQ/"
 cp "$RAIZ/LICENSE" "$PAQ/LICENSE.txt"
+cp "$RAIZ/THIRD-PARTY-NOTICES.md" "$PAQ/AVISOS-DE-TERCEROS.md"
 cp "$RAIZ/docs/INSTALACION-WINDOWS.md" "$PAQ/docs/" 2>/dev/null || echo "   (aún no existe docs/INSTALACION-WINDOWS.md)"
 printf '%s\n' "$VERSION" > "$PAQ/VERSION.txt"
 

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { Page, SetPage } from '../../../types'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
+import { LicenseBanner } from '../components/LicenseBanner'
 
 type AdminLayoutProps = {
   children: ReactNode
@@ -29,7 +30,10 @@ export function AdminLayout({ children, page, setPage }: AdminLayoutProps) {
       />
       <main className="main-panel">
         <Topbar onMenuClick={() => setIsSidebarOpen(true)} setPage={navigate} />
-        <div className="content-area">{children}</div>
+        <div className="content-area">
+          <LicenseBanner setPage={navigate} />
+          {children}
+        </div>
       </main>
     </div>
   )

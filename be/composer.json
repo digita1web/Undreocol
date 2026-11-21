@@ -3,7 +3,7 @@
     "type": "project",
     "description": "The skeleton application for the Laravel framework.",
     "keywords": ["laravel", "framework"],
-    "license": "MIT",
+    "license": "proprietary",
     "require": {
         "php": "^8.4",
         "barryvdh/laravel-dompdf": "^3.1",
@@ -12,6 +12,7 @@
         "laravel/reverb": "^1.11",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^2.10",
+        "paragonie/sodium_compat": "^2.1",
         "pusher/pusher-php-server": "^7.3",
         "symfony/css-selector": "^7.0"
     },

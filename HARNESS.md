@@ -61,7 +61,7 @@ cd be
 DB_CONNECTION=sqlite DB_DATABASE=$DB INITIAL_ADMIN_PASSWORD=Prueba-2026 php artisan migrate --seed --force
 
 # 2. Backend: desde be/public y con php -S (NO "artisan serve", ver trampa T1)
-cd public && DB_CONNECTION=sqlite DB_DATABASE=$DB BROADCAST_CONNECTION=log \
+cd public && DB_CONNECTION=sqlite DB_DATABASE=$DB BROADCAST_CONNECTION=log LICENCIA_EXIGIR=false \
   php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
 
 # 3. Frontend (otra terminal)
@@ -165,7 +165,18 @@ Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el forma
 - **El lector siempre confirma**: la sugerencia solo llena el campo con "Usar X m³". Se guardan `ocr_value` y `ocr_confidence` para medir la precisión real.
 
 ### R10. Licencia
-MIT. Se conserva el aviso de copyright de luminariadev (PAMSIMAS) en [LICENSE](LICENSE); UndreoCol (Mateo Castro) se agrega encima.
+**Propietario** (decisión del usuario, 2026-11-21): © Mateo Castro, uso solo con suscripción y clave de licencia ([LICENSE](LICENSE)). La base PAMSIMAS es MIT: su aviso se conserva en [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), que va en el paquete como `AVISOS-DE-TERCEROS.md`.
+- **Dependencias nuevas:** antes de agregarlas, revisar su licencia (`composer licenses --no-dev`, `npx license-checker`). Permitidas: MIT, BSD, ISC, Apache-2.0. LGPL solo como biblioteca sin modificar y reemplazable (hoy dompdf: la licencia propia lo exceptúa en su punto 5). **Nunca GPL/AGPL** (nette/* tiene doble licencia y se usa bajo BSD-3).
+- El código de lo que ya se publicó en GitHub bajo MIT no se puede "despublicar" para quien ya lo descargó. Por eso el repositorio de código debe ser **privado**.
+
+### R12. Licencia por suscripción
+- Clave `UNDREOCOL1.<datos>.<firma>`, firmada con **Ed25519** por el proveedor. El sistema la valida **sin internet** con la llave pública de [be/config/licencia.php](be/config/licencia.php) (`sodium` o `paragonie/sodium_compat`).
+- La llave **privada** vive SOLO en el PC del proveedor (`~/.undreocol/licencia-privada.key`, permisos 600). Nunca va en git ni en el instalador. Si se pierde, no se pueden emitir licencias para esa llave pública. Herramienta: `php scripts/licencias/licencia.php crear-llaves | emitir --acueducto "..." --meses 12 | ver <clave>` (no va en el paquete).
+- Estados ([LicenseService](be/app/Services/LicenseService.php)): `vigente`, `por_vencer` (≤ 15 días), `gracia` (vencida ≤ 10 días, todo funciona), `vencida`, `sin_licencia`, `invalida`. Los tres últimos = **solo consulta**: [EnsureLicenseActive](be/app/Http/Middleware/EnsureLicenseActive.php) responde **402 `LICENSE_INACTIVE`** a las escrituras, salvo instalar la licencia, la cuenta propia, imprimir, informes y fotos de lecturas ya registradas. **Los datos nunca se borran ni se bloquean.** Las lecturas que el celular no logre enviar quedan en su cola y entran solas, sin duplicarse, al renovar.
+- Contra el reloj atrasado: se guarda `ultima_fecha_vista` y se usa si el reloj marca una fecha anterior.
+- La clave se guarda en `settings.licencia` (va en las copias de seguridad). Se instala en *Ajustes → Licencia*, con `php artisan undreocol:licencia <clave>` o en el instalador (`-ClaveLicencia`).
+- `LICENCIA_EXIGIR=false` **solo** en pruebas (phpunit.xml, servidores de HARNESS §3, instancias de prueba del instalador). `LicenseTest` (7 tests) prueba la licencia con un par de llaves propio de la prueba.
+- Límite honesto: el código PHP va legible en el PC del acueducto, así que alguien con conocimientos podría quitar el control. La protección real es el contrato más la licencia; el control técnico evita el uso casual sin pagar.
 
 ### Terminología
 

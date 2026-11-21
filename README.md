@@ -5,12 +5,12 @@
 <h1 align="center">UndreoCol</h1>
 
 <p align="center">
-  Sistema libre para <strong>acueductos comunitarios de Colombia</strong>: suscriptores, lectura de medidores, recibos, pagos en la oficina, caja y reportes.
+  Sistema para <strong>acueductos comunitarios de Colombia</strong>: suscriptores, lectura de medidores, recibos, pagos en la oficina, caja y reportes.
 </p>
 
 UndreoCol está pensado para el acueducto de un barrio o una vereda. Se instala **una vez por acueducto**, en un PC Windows de la oficina, con su propia base de datos SQLite y sin Docker. La interfaz está en español, los valores en pesos colombianos (COP) y la hora es la de Colombia (`America/Bogota`). No es un servicio en la nube: los datos quedan en el PC del acueducto y en sus copias de seguridad.
 
-Creado por **Mateo Castro**, a partir de [PAMSIMAS](https://github.com/luminariadev/pamsimas) de luminariadev (licencia MIT).
+**Software propietario de Mateo Castro.** Para usarlo, el acueducto contrata una **suscripción** y recibe una clave de licencia. Comuníquese con Mateo Castro para contratarla.
 
 ---
 
@@ -24,6 +24,7 @@ Creado por **Mateo Castro**, a partir de [PAMSIMAS](https://github.com/luminaria
 - **Conflictos que revisa el administrador:** si ya existe una lectura del suscriptor en ese mes, no se sobrescribe; el administrador decide en *Facturación → Conflictos de lecturas*, y puede ver la foto.
 - **Instalador para Windows:** HTTPS en la red local con certificado propio, arranque automático al encender el PC, copias de seguridad **cifradas** a una memoria USB y a Cloudflare R2 dos veces al día (1:00 p. m. y 4:30 p. m.), restauración en un PC nuevo y actualización sin perder datos.
 - **Sitio público de transparencia** (`/sitio`): información del acueducto, transparencia, red de agua, historial de fallas, reclamos y preguntas frecuentes.
+- **Licencia por suscripción:** clave firmada por el proveedor que el sistema valida sin internet. Avisa 15 días antes de vencer y da 10 días de gracia; después queda en **solo consulta** (se puede ver e imprimir, no registrar). Los datos nunca se borran ni se bloquean.
 - **Seguridad básica:** sin contraseñas por defecto; el administrador y los lectores deben cambiar la contraseña temporal al primer ingreso.
 
 ## Estado actual
@@ -96,7 +97,7 @@ cd be
 DB_CONNECTION=sqlite DB_DATABASE=$DB INITIAL_ADMIN_PASSWORD=Prueba-2026 php artisan migrate --seed --force
 
 # 2. Backend: desde be/public y con php -S
-cd public && DB_CONNECTION=sqlite DB_DATABASE=$DB BROADCAST_CONNECTION=log \
+cd public && DB_CONNECTION=sqlite DB_DATABASE=$DB BROADCAST_CONNECTION=log LICENCIA_EXIGIR=false \
   php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
 
 # 3. Frontend (otra terminal)
@@ -125,12 +126,11 @@ El CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) ejecuta las tres pr
 
 ## Licencia y créditos
 
-UndreoCol se publica con licencia **MIT** ([LICENSE](LICENSE)).
+© 2026 **Mateo Castro**. Todos los derechos reservados. UndreoCol es **software propietario**: su uso requiere una suscripción vigente y una clave de licencia; está prohibido copiarlo, distribuirlo o modificarlo sin autorización escrita ([LICENSE](LICENSE)).
 
-- © 2026 **Mateo Castro** (UndreoCol).
-- © 2026 Rizkia Nuari Fujiana (**luminariadev**), código original de [PAMSIMAS](https://github.com/luminariadev/pamsimas). Se conserva su aviso de copyright; el README original está en [docs/legacy/README-PAMSIMAS.md](docs/legacy/README-PAMSIMAS.md).
+**Componentes de terceros:** UndreoCol se construyó a partir de [PAMSIMAS](https://github.com/luminariadev/pamsimas) (© 2026 Rizkia Nuari Fujiana, luminariadev), bajo licencia MIT, cuyo aviso se conserva. Las bibliotecas que generan los PDF (dompdf) son LGPL, y el usuario conserva sus derechos sobre ellas. Todo el detalle está en [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). El README original de PAMSIMAS está en [docs/legacy/README-PAMSIMAS.md](docs/legacy/README-PAMSIMAS.md).
 
-Herramientas de terceros que usa el sistema, cada una con su propia licencia:
+Programas de terceros que usa el sistema, cada uno con su propia licencia:
 
 | Herramienta | Uso | Licencia |
 |---|---|---|

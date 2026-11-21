@@ -41,6 +41,16 @@ instalar_prueba() { # $1=paquete  $2=raiz  [extra...]
   local paq="$1" raiz="$2"; shift 2
   pwsh -NoProfile -File "$paq/scripts/instalar.ps1" -Raiz "$raiz" -HerramientasDelSistema -NoPreguntar -SinCopias \
     -Ip "$(ip_local)" -PuertoHttps $HTTPS_PUERTO -PuertoHttp $HTTP_PUERTO -ModoPhp http "$@"
+  sin_exigir_licencia "$raiz"
+}
+
+# Las pruebas no pueden firmar licencias con la llave privada del proveedor: en la
+# instancia de prueba no se exige licencia (LICENCIA_EXIGIR=false; la licencia se
+# prueba en be/tests/Feature/LicenseTest.php). Nunca se hace en una instalación real.
+sin_exigir_licencia() { # $1=raiz
+  local env="$1/app/be/.env"
+  grep -q '^LICENCIA_EXIGIR=' "$env" || echo 'LICENCIA_EXIGIR=false' >> "$env"
+  ( cd "$1/app/be" && php artisan config:cache >/dev/null )
 }
 
 detener_prueba() { # $1=raiz

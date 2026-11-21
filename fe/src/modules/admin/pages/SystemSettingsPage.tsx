@@ -14,6 +14,7 @@ import {
   type SystemSettings,
 } from '../services/adminApi'
 import { MONTH_NAMES_ES } from '../../../utils/locale'
+import { LicenseCard } from '../components/LicenseCard'
 
 
 function getDefaultSystemSettings(): SystemSettings {
@@ -152,6 +153,7 @@ export function SystemSettingsPage({ notify }: { notify: (message: string) => vo
           <label>Rodillos enteros (negros) del medidor<input max={8} min={3} onChange={(e) => setSettings({ ...settings, meterDrums: e.target.value })} type="number" value={settings.meterDrums} /></label>
           <button className="primary small" disabled={isSaving} onClick={() => void saveSettings('Medidor')}>Guardar medidor</button>
         </article>
+        <LicenseCard notify={notify} />
         <article className="panel setting-card">
           <span className="stat-icon"><Icon name="wallet" /></span>
           <h3>Medios de pago</h3>

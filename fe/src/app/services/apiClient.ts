@@ -58,6 +58,10 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     markPasswordChangeRequired()
     throw new Error('Debe cambiar su contraseña antes de continuar.')
   }
+  if (response.status === 402) {
+    // License expired/missing: read-only. The message comes from the server.
+    window.dispatchEvent(new CustomEvent('undreocol:license-inactive'))
+  }
 
   if (response.status === 401 || response.status === 403) {
     // 401: the backend rejected the token itself — expired, revoked, or
@@ -106,6 +110,10 @@ export async function apiRequestBlob(path: string): Promise<Blob> {
     // Temporary/default password: the app shows the change-password screen.
     markPasswordChangeRequired()
     throw new Error('Debe cambiar su contraseña antes de continuar.')
+  }
+  if (response.status === 402) {
+    // License expired/missing: read-only. The message comes from the server.
+    window.dispatchEvent(new CustomEvent('undreocol:license-inactive'))
   }
 
   if (response.status === 401 || response.status === 403) {

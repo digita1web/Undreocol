@@ -1,22 +1,38 @@
-MIT License
+UndreoCol — Licencia de uso (software propietario)
 
-Copyright (c) 2026 Mateo Castro (UndreoCol)
-Copyright (c) 2026 Rizkia Nuari Fujiana (luminariadev) — original PAMSIMAS code
+Copyright (c) 2026 Mateo Castro. Todos los derechos reservados.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+UndreoCol (en adelante, "el Software") es propiedad de Mateo Castro. No es
+software libre ni de código abierto.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Uso con suscripción. Solo puede usar el Software el acueducto que tenga una
+   suscripción vigente contratada con Mateo Castro y una clave de licencia
+   emitida por él. La clave es personal del acueducto que figura en ella y no
+   se puede ceder ni compartir.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. Lo que NO está permitido sin autorización escrita de Mateo Castro: copiar,
+   distribuir, vender, alquilar, sublicenciar, publicar, modificar, traducir,
+   descompilar o crear obras derivadas del Software; eludir, desactivar o
+   alterar el control de licencias; usarlo en más instalaciones de las
+   contratadas.
+
+3. Vencimiento. Si la suscripción vence, el Software queda en modo de solo
+   consulta. Los datos del acueducto son del acueducto: nunca se borran por el
+   vencimiento y el acueducto puede consultarlos e imprimirlos.
+
+4. Sin garantías. El Software se entrega "tal como está", sin garantías de
+   ningún tipo, salvo las que se pacten por escrito en el contrato de
+   suscripción. En la medida permitida por la ley, Mateo Castro no responde por
+   daños indirectos derivados de su uso.
+
+5. Componentes de terceros. El Software incluye componentes de terceros con sus
+   propias licencias (entre ellos, código derivado de PAMSIMAS bajo licencia
+   MIT). Esas licencias se conservan y se respetan; ver THIRD-PARTY-NOTICES.md.
+   Esta licencia no restringe los derechos que esas licencias otorgan sobre
+   dichos componentes. En particular, para las bibliotecas bajo licencia LGPL
+   (dompdf y sus bibliotecas, que generan los PDF), el usuario conserva el
+   derecho a modificarlas o reemplazarlas por otra versión y a la ingeniería
+   inversa necesaria para depurar esas modificaciones, como exigen sus
+   licencias; lo prohibido en el punto 2 no aplica a eso.
+
+Para contratar una suscripción o pedir autorizaciones: Mateo Castro.

@@ -15,6 +15,7 @@ param(
     [switch]$NoPreguntar,
     [switch]$SinCopias,                # no ofrecer configurar las copias al final
     [string]$ClaveAdmin,
+    [string]$ClaveLicencia,            # clave que entrega el proveedor (si no, se pide en pantalla)
     [switch]$SoloHerramientas,         # lo usa ACTUALIZAR: solo pone al día PHP, Caddy y restic
     # Solo con -Restaurar y -NoPreguntar (si no, se preguntan en pantalla):
     [ValidateSet('usb', 'r2', '')][string]$Origen = '',
@@ -128,6 +129,7 @@ extension=gd
 extension=mbstring
 extension=openssl
 extension=pdo_sqlite
+extension=sodium
 extension=sqlite3
 zend_extension=opcache
 opcache.enable=1
@@ -264,6 +266,16 @@ cgi.force_redirect = 0
         $null = Artisan -Argumentos @('migrate', '--seed', '--force')
         # La contraseña inicial ya está en la base (con hash): se borra del archivo.
         Poner-ValorEnv $envApp 'INITIAL_ADMIN_PASSWORD' ''
+        # Licencia (software propietario): sin clave el sistema queda en solo consulta
+        # y se puede ingresar después en Ajustes → Licencia.
+        if (-not $ClaveLicencia) { $ClaveLicencia = Preguntar '  Clave de licencia que le entregó el proveedor (Enter para ingresarla después)' '' }
+        if ($ClaveLicencia) {
+            $null = Artisan -Argumentos @('undreocol:licencia', $ClaveLicencia.Trim()) -IgnorarError
+            if ($script:UltimoCodigo -ne 0) { Log '  AVISO: la clave de licencia no es válida. Ingrésela después en Ajustes → Licencia.' }
+            else { Log '  Licencia instalada.' }
+        } else {
+            Log '  Sin clave de licencia: el sistema quedará en solo consulta hasta ingresarla en Ajustes → Licencia.'
+        }
         Optimizar-App
         $claveInicial = $ClaveAdmin
         Log '  Base de datos creada y administrador inicial listo.'

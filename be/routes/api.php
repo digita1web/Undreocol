@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\Petugas\CustomerController as PetugasCustomerContro
 use App\Http\Controllers\Api\Petugas\DashboardController as PetugasDashboardController;
 use App\Http\Controllers\Api\Admin\MeterReadingConflictController;
 use App\Http\Controllers\Api\Admin\OfficePaymentController;
+use App\Http\Controllers\Api\Admin\LicenseController;
 use App\Http\Controllers\Api\Petugas\MeterReadingController;
 use App\Http\Controllers\Api\Publik\ContentController;
 use App\Http\Controllers\Api\Publik\TransparencyController;
@@ -47,7 +48,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/change-password', [AuthController::class, 'changePassword'])->middleware('throttle:10,1');
 
     // Everything below requires a password that is not temporary/default.
-    Route::prefix('admin')->middleware(['password.changed', 'role:admin'])->group(function () {
+    // Without a valid license the system is read-only (EnsureLicenseActive).
+    Route::prefix('admin')->middleware(['password.changed', 'role:admin', 'license'])->group(function () {
+        Route::get('/license', [LicenseController::class, 'show']);
+        Route::put('/license', [LicenseController::class, 'update'])->middleware('throttle:10,1');
         Route::get('/account', [AccountController::class, 'show']);
         Route::patch('/account', [AccountController::class, 'update']);
         Route::get('/dashboard', DashboardController::class);
@@ -105,7 +109,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/public-map', [PublicMapController::class, 'update']);
     });
 
-    Route::prefix('petugas')->middleware(['password.changed', 'role:petugas'])->group(function () {
+    Route::prefix('petugas')->middleware(['password.changed', 'role:petugas', 'license'])->group(function () {
         Route::get('/account', [PetugasAccountController::class, 'show']);
         Route::get('/dashboard', PetugasDashboardController::class);
         Route::get('/customers', [PetugasCustomerController::class, 'index']);
