@@ -20,6 +20,16 @@ function Cargar-ConfigCopias {
     return $cfg
 }
 
+function Horas-Copia {
+    # Horas de la copia diaria guardadas en copias.json. Las configuraciones viejas
+    # tenían una sola ("hora"): se les agrega la de la tarde.
+    param($Cfg)
+    if ($Cfg -and $Cfg.PSObject.Properties['horas'] -and $Cfg.horas) { return @($Cfg.horas) }
+    $primera = '13:00'
+    if ($Cfg -and $Cfg.PSObject.Properties['hora'] -and $Cfg.hora) { $primera = $Cfg.hora }
+    return @($primera, '16:30')
+}
+
 function Leer-ArchivoClaves {
     # r2.env: líneas CLAVE=valor
     param([string]$Ruta)

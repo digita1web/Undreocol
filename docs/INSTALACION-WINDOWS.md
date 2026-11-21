@@ -110,7 +110,7 @@ El plan gratuito da 10 GB, de sobra para un acueducto pequeño. Cloudflare puede
 2. Responda: nombre de la USB (Enter si es `UNDREOCOL`), Account ID, nombre del bucket (Enter si es `undreocol-copias`), Access Key ID y Secret Access Key (el secreto no se ve al escribirlo).
 3. El programa prueba los dos destinos (debe decir *Funciona* en ambos).
 4. Muestra una **clave de cifrado de 24 caracteres**: **escríbala en papel en ese momento**. Con ella se abren las copias; sin ella **nadie** puede recuperarlas, ni siquiera el desarrollador.
-5. Queda programada una copia **todos los días a la 1:00 p. m.** (si el PC está apagado a esa hora, se hace al encenderlo).
+5. Quedan programadas **dos copias todos los días: a la 1:00 p. m. y a las 4:30 p. m.** (antes del cierre de la oficina, para no perder las lecturas de la tarde). Si el PC está apagado a esa hora, la copia se hace al encenderlo.
 
 ### 5.4 La hoja de claves (en papel, en la oficina)
 

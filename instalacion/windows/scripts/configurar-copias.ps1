@@ -16,7 +16,7 @@ param(
     [string]$R2Endpoint,          # solo pruebas (servidor compatible con S3)
     [string]$R2AccessKey,
     [string]$R2SecretKey,
-    [string]$Hora = '13:00',
+    [Alias('Hora')][string[]]$Horas = @('13:00', '16:30'),
     [switch]$NoPreguntar,
     [switch]$MostrarClaves
 )
@@ -62,7 +62,7 @@ if (-not (Test-Path $archivoClave)) {
 $clave = (Get-Content -Raw $archivoClave).Trim()
 
 # ---- Destinos ----
-$cfg = [ordered]@{ usar_usb = (-not $SinUsb); usb_etiqueta = 'UNDREOCOL'; usar_r2 = (-not $SinR2); hora = $Hora }
+$cfg = [ordered]@{ usar_usb = (-not $SinUsb); usb_etiqueta = 'UNDREOCOL'; usar_r2 = (-not $SinR2); horas = @($Horas) }
 if ($cfg.usar_usb) {
     $cfg.usb_etiqueta = Preguntar 'Nombre (etiqueta) de la memoria USB de las copias' $(if ($UsbEtiqueta) { $UsbEtiqueta } else { 'UNDREOCOL' })
     if ($UsbRuta) { $cfg.usb_ruta = $UsbRuta }
@@ -97,8 +97,8 @@ foreach ($d in (Obtener-Destinos (Cargar-ConfigCopias))) {
     catch { Write-Host "  FALLÓ: $($_.Exception.Message)" -ForegroundColor Red; $todoBien = $false }
 }
 
-Registrar-TareaCopia -Hora $Hora
-if ($script:EsWindows) { Write-Host "Tarea diaria programada a las $Hora (si el PC está apagado, corre al encenderlo)." }
+Registrar-TareaCopia -Horas $Horas
+if ($script:EsWindows) { Write-Host "Copias programadas todos los días a las $($Horas -join ' y ') (si el PC está apagado a esa hora, se hace al encenderlo)." }
 
 if ($claveNueva) {
     Titulo 'ESCRIBA ESTA CLAVE EN PAPEL AHORA'

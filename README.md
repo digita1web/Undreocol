@@ -1,65 +1,142 @@
-# UndreoCol
+<p align="center">
+  <img src="undreocol_brand_kit/logo/logo.svg" alt="Logo de UndreoCol" width="120">
+</p>
 
-Sistema de código abierto para **acueductos comunitarios**: suscriptores, lectura de medidores, recibos, cobro, caja y reportes.
+<h1 align="center">UndreoCol</h1>
 
-Creado por **Mateo Castro**. Está basado en [PAMSIMAS](https://github.com/luminariadev/pamsimas) de luminariadev, publicado con licencia MIT; ver [LICENSE](LICENSE) y [docs/legacy/README-PAMSIMAS.md](docs/legacy/README-PAMSIMAS.md).
+<p align="center">
+  Sistema libre para <strong>acueductos comunitarios de Colombia</strong>: suscriptores, lectura de medidores, recibos, pagos en la oficina, caja y reportes.
+</p>
 
-## Documentos de control
+UndreoCol está pensado para el acueducto de un barrio o una vereda. Se instala **una vez por acueducto**, en un PC Windows de la oficina, con su propia base de datos SQLite y sin Docker. La interfaz está en español, los valores en pesos colombianos (COP) y la hora es la de Colombia (`America/Bogota`). No es un servicio en la nube: los datos quedan en el PC del acueducto y en sus copias de seguridad.
 
-- [CONTINUIDAD.md](CONTINUIDAD.md): dónde vamos, qué sigue y cómo retomar (léalo primero).
-- [HARNESS.md](HARNESS.md): entorno, verificaciones obligatorias, reglas y trampas conocidas.
-- [CHANGELOG.md](CHANGELOG.md): registro de cambios.
+Creado por **Mateo Castro**, a partir de [PAMSIMAS](https://github.com/luminariadev/pamsimas) de luminariadev (licencia MIT).
 
-## Cómo funciona
+---
 
-- **Una instalación por acueducto.** Cada acueducto usa su propio equipo y su propia base SQLite, y desde **Ajustes** configura su nombre, su tarifa y el formato del recibo.
-- **Tarifa:** `total = consumo (m³) × valor del m³ + cargo fijo`. El cargo fijo tiene nombre editable; por defecto es *Mantenimiento alcantarillado* de $ 5.000. Hay un recargo por mora fijo y configurable. No maneja estratos ni subsidios.
-- **Recibo:** PDF A4 con 3 recibos por hoja. El nombre, NIT, ciudad, título, notas y firma se editan en Ajustes. Cada recibo impreso guarda el formato con el que se imprimió.
+## Qué hace
 
-## Estado actual (honesto)
+- **Recibo editable con logo:** nombre del acueducto, NIT, dirección, ciudad, título, notas y firmante se cambian en *Ajustes → Formato del recibo*, con vista previa. PDF A4 con 3 recibos por hoja. Cada recibo impreso conserva el formato con que se imprimió.
+- **Tarifa sencilla:** `total = consumo (m³) × valor del m³ + cargo fijo`. El cargo fijo tiene nombre editable (por defecto *Mantenimiento alcantarillado*, $ 5.000) y hay un recargo por mora configurable. No maneja estratos ni subsidios.
+- **Pagos solo en la oficina:** el administrador los registra en *Facturación → Registrar pagos*, por Nequi, Daviplata o transferencia (efectivo opcional), con número de comprobante. No hay pagos en línea y el lector no recibe dinero.
+- **App del lector que funciona sin señal:** el lector descarga su ruta con señal, registra lecturas en el barrio sin cobertura y estas se envían solas al volver la conexión (por ejemplo, con el Wi‑Fi de la oficina). Reenviar nunca duplica una lectura.
+- **Foto obligatoria del medidor y OCR en el celular:** sin foto no se guarda la lectura. El OCR (Tesseract.js, sin conexión) **solo sugiere** el número; el lector siempre lo confirma o lo escribe.
+- **Conflictos que revisa el administrador:** si ya existe una lectura del suscriptor en ese mes, no se sobrescribe; el administrador decide en *Facturación → Conflictos de lecturas*, y puede ver la foto.
+- **Instalador para Windows:** HTTPS en la red local con certificado propio, arranque automático al encender el PC, copias de seguridad **cifradas** a una memoria USB y a Cloudflare R2 dos veces al día (1:00 p. m. y 4:30 p. m.), restauración en un PC nuevo y actualización sin perder datos.
+- **Sitio público de transparencia** (`/sitio`): información del acueducto, transparencia, red de agua, historial de fallas, reclamos y preguntas frecuentes.
+- **Seguridad básica:** sin contraseñas por defecto; el administrador y los lectores deben cambiar la contraseña temporal al primer ingreso.
 
-| Funcionalidad | Estado |
+## Estado actual
+
+| Parte | Estado |
 |---|---|
-| Recibo editable en español y COP, con logo propio | ✅ |
-| Lectura de medidor sin conexión | ❌ pendiente (la PWA solo guarda archivos estáticos) |
-| Foto / escaneo (OCR) del medidor analógico | ❌ pendiente |
-| Medidores digitales | ❌ más adelante |
-| Interfaz completa en español | ✅ (verificado con `scripts/check_i18n.py` y prueba en navegador) |
-| Pagos QRIS (Indonesia) | 🟡 por retirar |
+| Interfaz en español, recibo editable, logo, pesos (COP) | ✅ Hecho |
+| Pagos en la oficina y lector solo de lecturas | ✅ Hecho |
+| Lectura sin conexión, sincronización sin duplicados y conflictos | ✅ Hecho (probado con la red cortada en un navegador real) |
+| Foto obligatoria y OCR en el celular | ✅ Hecho. **Falta medir la precisión** con fotos reales de medidores en campo |
+| Instalador de Windows, HTTPS local, copias, restauración y actualización | 🟡 **Hecho y probado en Linux. Todavía NO se ha probado en un PC con Windows real, ni en celulares Android reales, ni con una cuenta real de Cloudflare R2** |
+| Cloudflare Tunnel (sincronizar desde cualquier lugar) | ⏳ Opcional, cuando haya presupuesto |
+| Medidores digitales | ⏳ Futuro |
 
-## Requisitos
+> ⚠️ **Antes de usarlo con datos reales** hay que completar la lista de verificación manual en el PC Windows y en al menos dos celulares Android ([Anexo A de la guía de instalación](docs/INSTALACION-WINDOWS.md#anexo-a--lista-de-verificación-manual-para-quien-instala-en-el-pc-real)). Los scripts de Windows solo se han ejecutado con PowerShell 7 sobre Linux.
 
-- PHP 8.4 con `pdo_sqlite`, Composer
-- Node.js 22+
+El estado detallado, los pendientes y la hoja de ruta están en [CONTINUIDAD.md](CONTINUIDAD.md) (secciones 2 y 5).
 
-## Puesta en marcha (red local, SQLite)
+## Instalación para un acueducto
+
+Siga la guía paso a paso, escrita para el encargado del acueducto: **[docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md)** (unos 40 minutos la primera vez).
+
+Requisitos mínimos:
+
+| Necesita | Detalle |
+|---|---|
+| PC de la oficina | Windows 10 u 11 de 64 bits, 4 GB de memoria o más, 5 GB libres; encendido durante la jornada. Mejor un PC solo para el acueducto. |
+| Wi‑Fi de la oficina | El PC y los celulares de los lectores en la misma red (el PC, mejor por cable). |
+| Internet en el PC | Solo para instalar y para la copia a internet. |
+| Celulares de los lectores | Android, con Chrome. |
+| Memoria USB | De 8 GB o más, solo para las copias. |
+| Cuenta de Cloudflare | Gratis; para la copia a internet (R2). |
+| Acceso al router | Para reservar la dirección (IP) del PC. |
+| Papel y esfero | Para la hoja de claves, que se guarda bajo llave. |
+
+## Para desarrolladores
+
+### Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| [`be/`](be/) | Backend: Laravel 12 + PHP 8.4, base SQLite |
+| [`fe/`](fe/) | Frontend: React + Vite + TypeScript (app instalable con service worker) |
+| [`instalacion/`](instalacion/) | Instalador de Windows (`.bat` y PowerShell), plantillas, `versiones.psd1` y pruebas en Linux |
+| [`scripts/`](scripts/) | Verificaciones: `check_i18n.py`, prueba de humo y pruebas de punta a punta en navegador |
+| [`undreocol_brand_kit/`](undreocol_brand_kit/) | Logo, íconos y colores de la marca |
+
+### Entorno
+
+PHP 8.4 con `pdo_sqlite`, `sqlite3`, `gd` y `mbstring`; Composer 2.x; Node.js 22. Detalles en [HARNESS.md §1](HARNESS.md#1-entorno-de-desarrollo).
+
+Primer arranque:
 
 ```bash
-# Backend
+cd be && cp .env.example .env && php artisan key:generate
+touch database/database.sqlite && php artisan migrate --seed
+cd ../fe && cp .env.example .env && npm ci
+```
+
+En `fe/.env` deje `VITE_USE_MOCK_API=false` y `VITE_REVERB_APP_KEY` **vacío** (no se usa Reverb).
+
+### Levantarlo en desarrollo
+
+Use `php -S` desde `be/public`, **no** `php artisan serve` (no pasa variables como `DB_DATABASE`; trampa T1 de HARNESS). Estos son los comandos de [HARNESS.md §3](HARNESS.md#3-prueba-de-humo-en-navegador):
+
+```bash
+# 1. Base limpia con el seeder de instalación real
+DB=/tmp/undreocol-smoke.sqlite; rm -f $DB; touch $DB
 cd be
-cp .env.example .env          # DB_CONNECTION=sqlite
-php artisan key:generate
-touch database/database.sqlite
-php artisan migrate --seed
-php artisan serve --host=0.0.0.0 --port=8000
+DB_CONNECTION=sqlite DB_DATABASE=$DB INITIAL_ADMIN_PASSWORD=Prueba-2026 php artisan migrate --seed --force
 
-# Frontend (otra terminal)
-cd fe
-cp .env.example .env          # VITE_USE_MOCK_API=false
-npm ci
-npm run dev -- --host
+# 2. Backend: desde be/public y con php -S
+cd public && DB_CONNECTION=sqlite DB_DATABASE=$DB BROADCAST_CONNECTION=log \
+  php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+
+# 3. Frontend (otra terminal)
+cd fe && VITE_REVERB_APP_KEY= npx vite --host 127.0.0.1 --port 5173
 ```
 
-> ⚠️ Los seeders crean usuarios de prueba con contraseñas conocidas. Cámbielas antes de usar el sistema con datos reales.
+No hay contraseñas por defecto: el administrador inicial usa `INITIAL_ADMIN_PASSWORD` o, si está vacía o es débil, se genera una aleatoria que se muestra una sola vez en la consola.
 
-## Pruebas
+### Puertas de calidad (antes de cada commit)
 
-```bash
-cd be && php artisan test
-cd fe && npm run build && npm run lint
-python3 scripts/check_i18n.py
-```
+| # | Comando | Qué garantiza |
+|---|---|---|
+| 1 | `cd be && php artisan test` | Backend: 85 tests (SQLite en memoria) |
+| 2 | `cd fe && npm run build && npm run lint` | Tipos TypeScript y compilación; el lint no debe sumar avisos nuevos |
+| 3 | `python3 scripts/check_i18n.py` | Ningún texto visible en indonesio (debe dar 0) |
+| 4 | Prueba de humo en navegador ([HARNESS.md §3](HARNESS.md#3-prueba-de-humo-en-navegador)) | Obligatoria si el cambio toca pantallas; revise las capturas |
 
-## Licencia
+El CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) ejecuta las tres primeras. Las pruebas de punta a punta (pago en oficina y lectura sin conexión) y las del instalador en Linux (`instalacion/pruebas/probar_todo.sh`) se describen en [HARNESS.md §3 y §8.4](HARNESS.md#84-pruebas-en-linux-los-mismos-scripts-de-powershell-con-powershell-7). Allí están también las reglas del proyecto y las trampas conocidas.
 
-MIT. Se conservan los avisos de copyright del proyecto original.
+## Documentos del proyecto
+
+- [CONTINUIDAD.md](CONTINUIDAD.md): estado actual, hoja de ruta, pendientes y cómo retomar el trabajo (léalo primero).
+- [HARNESS.md](HARNESS.md): entorno, puertas de calidad, reglas del proyecto, trampas conocidas y detalles técnicos del instalador.
+- [CHANGELOG.md](CHANGELOG.md): registro de cambios.
+- [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md): guía de instalación en el PC de la oficina, copias, restauración, actualización y lista de verificación manual.
+
+## Licencia y créditos
+
+UndreoCol se publica con licencia **MIT** ([LICENSE](LICENSE)).
+
+- © 2026 **Mateo Castro** (UndreoCol).
+- © 2026 Rizkia Nuari Fujiana (**luminariadev**), código original de [PAMSIMAS](https://github.com/luminariadev/pamsimas). Se conserva su aviso de copyright; el README original está en [docs/legacy/README-PAMSIMAS.md](docs/legacy/README-PAMSIMAS.md).
+
+Herramientas de terceros que usa el sistema, cada una con su propia licencia:
+
+| Herramienta | Uso | Licencia |
+|---|---|---|
+| [Tesseract.js](https://github.com/naptha/tesseract.js) | OCR en el celular del lector | Apache-2.0 |
+| [Caddy](https://caddyserver.com) | Servidor web y HTTPS local (lo descarga el instalador) | Apache-2.0 |
+| [restic](https://restic.net) | Copias de seguridad cifradas (lo descarga el instalador) | BSD-2-Clause |
+| [PHP](https://www.php.net) | Intérprete del backend (lo descarga el instalador) | PHP License 3.01 |
+
+Las versiones exactas y sus huellas SHA-256 están en [instalacion/windows/versiones.psd1](instalacion/windows/versiones.psd1).

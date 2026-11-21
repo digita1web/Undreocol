@@ -44,6 +44,7 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 - 43 tests nuevos de backend (de 32 a 75).
 
 ### Cambiado
+- Copias de seguridad **dos veces al día**: 1:00 p. m. y 4:30 p. m., antes del cierre de la oficina.
 - **Instalador de Windows (auditoría):**
   - La comprobación final del instalador fallaba siempre en Windows PowerShell 5.1 (cabecera `Host` restringida). Ahora pide `https://IP/api/health` a la dirección real de los celulares, sin proxy.
   - SQLite en modo WAL con espera de 15 s ante bloqueos, porque 4 procesos PHP escriben a la vez.

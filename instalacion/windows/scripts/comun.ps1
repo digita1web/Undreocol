@@ -369,12 +369,14 @@ function Registrar-TareaServidor {
 }
 
 function Registrar-TareaCopia {
-    param([string]$Hora = '13:00')
+    # Dos copias al día: al mediodía y antes del cierre de la oficina (5–6 p. m.), para
+    # no perder una tarde de lecturas sincronizadas si el PC se daña de noche.
+    param([string[]]$Horas = @('13:00', '16:30'))
     if (-not $script:EsWindows) { return }
     $guion = Join-Path $script:Raiz 'scripts\respaldar.ps1'
     $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$guion`" -Raiz `"$($script:Raiz)`""
     $accion = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arg
-    $gatillo = New-ScheduledTaskTrigger -Daily -At $Hora
+    $gatillo = @($Horas | ForEach-Object { New-ScheduledTaskTrigger -Daily -At $_ })
     # StartWhenAvailable: si el PC estaba apagado a esa hora, la copia corre al encenderlo.
     $ajustes = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
         -ExecutionTimeLimit (New-TimeSpan -Hours 3) -MultipleInstances IgnoreNew

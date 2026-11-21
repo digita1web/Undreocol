@@ -102,7 +102,7 @@ Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
   - Cambiar la IP deja atascadas las lecturas sin enviar de los celulares (T33): ahora se advierte y se pide confirmar.
 
   Las 3 pruebas de Linux pasan con estas correcciones. El Anexo A suma 2 verificaciones nuevas para Windows.
-- **Sugerencia pendiente de decidir:** una segunda copia diaria a la hora de cierre de la oficina (hoy solo a la 1:00 p. m.).
+- **Copias diarias a la 1:00 p. m. y a las 4:30 p. m.** (decisión del usuario, 2026-11-21: la oficina cierra entre las 5 y las 6 p. m.).
 - **Ejecutar el Anexo A en un PC Windows real** y en 2 celulares Android de gama baja; nada de Windows se ha ejecutado aún (HARNESS §8.5): `php-cgi` por FastCGI, tareas programadas, firewall, USB por etiqueta, `certutil`.
 - **Cuenta real de Cloudflare R2** (bucket `undreocol-copias`, token Object Read & Write) y primera copia real; comprobar el repositorio en el bucket.
 - **Quién guarda la hoja de claves** (Anexo B del documento): decidirlo y hacerlo antes de usar el sistema con datos reales.

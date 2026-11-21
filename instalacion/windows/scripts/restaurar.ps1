@@ -187,7 +187,7 @@ $coincide = Comparar-Resumen -ArchivoResumen $resumenLocal
 Registrar-TareaServidor
 if (Test-Path (Join-Path $script:Config 'copias.json')) {
     $c = Leer-JsonConfig 'copias.json'
-    Registrar-TareaCopia -Hora $(if ($c.hora) { $c.hora } else { '13:00' })
+    Registrar-TareaCopia -Horas (Horas-Copia $c)
 }
 if (-not $SinArrancar) { Iniciar-Servidor -ModoPhp $ModoPhp }
 Titulo 'Restauración terminada'
