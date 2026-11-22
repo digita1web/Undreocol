@@ -25,6 +25,8 @@ test "$(c -s -o /dev/null -w '%{http_code}' --cacert "$D/root.crt" "https://$IP:
 c -sI --cacert "$D/root.crt" "https://$IP:$HTTPS_PUERTO/sw.js" | grep -i "^cache-control"
 test "$(c -s -o /dev/null -w '%{http_code}' "https://$IP:$HTTPS_PUERTO/api/health" || true)" != 200 && echo "Sin la CA, el navegador/curl NO confía (correcto)"
 c -s -o "$TRAB/ca.crt" "http://$IP:$HTTP_PUERTO/ca.crt"; cmp "$TRAB/ca.crt" "$D/root.crt" && echo "http://IP/ca.crt entrega el certificado raíz exacto"
+c -s "http://$IP:$HTTP_PUERTO/conectar" | grep -q "Conectar este celular" && echo "http://IP/conectar entrega la guía del código QR" || { echo "Falta la guía /conectar"; exit 1; }
+c -s "http://$IP:$HTTP_PUERTO/conectar/datos.js" | grep -q "https://$IP:$HTTPS_PUERTO" && echo "la guía conoce la dirección segura de la oficina" || { echo "datos.js incorrecto"; exit 1; }
 echo | openssl s_client -connect "$IP:$HTTPS_PUERTO" -servername "$IP" -CAfile "$D/root.crt" 2>/dev/null | grep -E "Verification"
 echo | openssl s_client -connect "$IP:$HTTPS_PUERTO" -servername "$IP" 2>/dev/null | openssl x509 -noout -ext subjectAltName | tail -1
 

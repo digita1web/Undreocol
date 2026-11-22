@@ -7,6 +7,10 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **Conectar un celular con código QR:** pantalla nueva en *Registros → Conectar un celular*, con un QR para imprimir.
+  - El lector lo escanea con la cámara y se abre una guía en su celular: descargar el certificado, instalarlo (con pasos por marca y el botón «Comprobar», que confirma si quedó bien) y abrir UndreoCol.
+  - Botón **«Instalar app»** en la app del lector.
+  - Ya no hay que escribir direcciones.
 - **Versión v2026.11.21 publicada** en GitHub Releases, con `UndreoCol-Instalador.exe` y su huella SHA-256. La página pública ya enlaza la descarga.
 - `scripts/publicar_version.sh`: publica una versión con un solo comando.
 - `PROJECT_OVERVIEW.md` reescrito en español con el mapa técnico actual; el original de PAMSIMAS quedó en `docs/legacy/`.

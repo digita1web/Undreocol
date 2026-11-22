@@ -6,6 +6,7 @@ import type { Page, SetPage } from '../../../types'
 import { logout } from '../../../app/services/authService'
 import type { FieldProfile } from '../data/petugasData'
 import { useSyncStatus } from '../../../app/offline/useSyncStatus'
+import { useInstalarApp } from '../../../app/pwa/instalarApp'
 
 const petugasNav: Array<{ icon: string; label: string; page: Page }> = [
   { icon: 'grid', label: 'Inicio', page: 'field-dashboard' },
@@ -24,6 +25,7 @@ type PetugasLayoutProps = {
 export function PetugasLayout({ children, page, profile, setPage }: PetugasLayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const sync = useSyncStatus()
+  const app = useInstalarApp()
   const needsAttention = sync.rejected + sync.conflicts
   const syncLabel = !sync.isOnline
     ? `Sin conexión${sync.pending ? ` · ${sync.pending} por enviar` : ''}`
@@ -126,6 +128,9 @@ export function PetugasLayout({ children, page, profile, setPage }: PetugasLayou
             >
               <Icon name="upload" />{syncLabel}
             </button>
+            {app.puedeInstalar && (
+              <button className="topbar-help topbar-instalar" onClick={() => void app.instalar()} type="button"><Icon name="download" />Instalar app</button>
+            )}
             <button className="topbar-help" onClick={() => navigate('field-help')} type="button"><Icon name="help" />Ayuda</button>
             <div className="admin-pill">
               <div>

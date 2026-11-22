@@ -341,6 +341,18 @@ instalacion/construir_instalador.sh [salida]   # paquete + PHP/Caddy/restic/VC++
   - en Wine con `-DPRUEBA_UI` (T36): bienvenida, licencia (Siguiente bloqueado hasta aceptar), página de la clave (rechaza una clave inválida), avance limpio sin listar archivos y **error claro cuando PowerShell no instala** (T34).
   - Los scripts que llama (`-ArchivoResumen`, reinstalación, `desinstalar.ps1`) se prueban en `probar_todo.sh` (prueba 4).
 
+### 8.8 Conectar un celular (código QR)
+
+- **Administrador → Registros → Conectar un celular** (`ConnectPhonePage`): muestra un QR (librería `qrcode`, MIT) con `http://<host actual>/conectar`, que se puede imprimir. Si se abrió con `localhost`, avisa: el QR debe llevar la IP que usan los celulares.
+- **Guía** [fe/public/conectar.html](fe/public/conectar.html): página autónoma, sin la app ni dependencias. La sirve **Caddy por HTTP** (puerto 80), porque el celular todavía no confía en la CA.
+  - `handle /conectar` devuelve el HTML.
+  - `handle /conectar/datos.js` devuelve `window.UNDREOCOL_HTTPS` con la dirección segura, generada en la plantilla.
+  - Pasos: descargar `/ca.crt`, instalarlo (consejo: buscar «certificado» en Ajustes; pasos por marca, con Samsung detectado por el *user agent*) y abrir UndreoCol.
+  - **«Comprobar»** hace `fetch(https…/api/health, {mode: 'no-cors'})`: si el celular confía en la CA se resuelve (✔); si no, falla (✘). Se verificó con un sitio de certificado válido y con uno autofirmado.
+- **«Instalar app»** en la app del lector: [app/pwa/instalarApp.ts](fe/src/app/pwa/instalarApp.ts) captura `beforeinstallprompt` apenas carga la app (importado en `main.tsx`). El botón aparece solo si Chrome permite instalarla y la app aún no está instalada.
+- La prueba 1 del instalador comprueba `/conectar` y `datos.js`. Lo que falta probar en Android real está en el Anexo A.
+- **Camino B (pendiente, ~USD 10/año):** dominio propio + Cloudflare Tunnel por acueducto (`https://<acueducto>.dominio`). Así no hay certificado que instalar y se puede sincronizar desde cualquier lugar con internet (CONTINUIDAD, punto 6).
+
 ### 8.7 Página pública (landing)
 
 - [landing/](landing/): HTML y CSS estáticos, sin dependencias salvo la fuente de Google Fonts.

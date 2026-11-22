@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06a96f">
+<title>Conectar este celular a UndreoCol</title>
+<!-- Guía que abre el código QR de «Conectar un celular». La sirve Caddy por HTTP
+     (http://IP/conectar), antes de que el celular confíe en el certificado.
+     Autónoma: sin la app, sin fuentes ni librerías externas. -->
+<style>
+  :root { --verde: #007a55; --tinte: #e6f7ef; --tinta: #0f172a; --texto: #334155; --borde: #e2e8f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--texto); background: #f4faf7; font-size: 17px; line-height: 1.5; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  header b { font-size: 1.4rem; color: var(--tinta); } header b span { color: #06a96f; }
+  h1 { font-size: 1.35rem; color: var(--tinta); margin: 8px 0 16px; }
+  .paso { background: #fff; border: 1px solid var(--borde); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+  .paso h2 { font-size: 1.1rem; color: var(--tinta); margin: 0 0 10px; display: flex; gap: 10px; align-items: center; }
+  .num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--verde); color: #fff; font-weight: 800; flex: none; }
+  .boton { display: block; width: 100%; text-align: center; padding: 15px; border-radius: 999px; background: var(--verde); color: #fff; font-weight: 700; font-size: 1.05rem; text-decoration: none; border: 0; margin: 12px 0 4px; cursor: pointer; }
+  .boton.claro { background: #fff; color: var(--verde); border: 2px solid #b9e6d2; }
+  ol { padding-left: 22px; margin: 8px 0; } li { margin-bottom: 6px; }
+  .consejo { background: var(--tinte); border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+  .estado { font-weight: 700; margin: 10px 0 0; min-height: 1.5em; }
+  .ok { color: #15803d; } .mal { color: #b91c1c; }
+  details { margin-top: 8px; } summary { cursor: pointer; font-weight: 600; color: var(--verde); }
+  small { color: #64748b; }
+</style>
+</head>
+<body>
+<main>
+  <header><svg width="32" height="32" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#06A96F"/><stop offset="1" stop-color="#00D39A"/></linearGradient></defs><path d="M181 112v135c0 72 26 117 75 137 42 17 82 5 100-29 9-17 12-35 12-57V190" fill="none" stroke="url(#g)" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/><path d="M300 190h68v68M300 258l68-68" fill="none" stroke="#00D39A" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Undreo<span>Col</span></b></header>
+  <h1>Conectar este celular</h1>
+
+  <section class="paso">
+    <h2><span class="num">1</span> Descargue el certificado</h2>
+    <p>Es el «permiso de seguridad» de la oficina. Se instala <b>una sola vez</b>.</p>
+    <a class="boton" href="/ca.crt" download="UndreoCol-CA.crt">Descargar certificado</a>
+    <small>Si el celular pregunta, toque «Descargar» o «Conservar».</small>
+  </section>
+
+  <section class="paso">
+    <h2><span class="num">2</span> Instálelo</h2>
+    <div class="consejo"><b>Lo más fácil:</b> abra <b>Ajustes</b> del celular, toque la <b>lupa 🔍</b> y escriba <b>certificado</b>. Elija <b>«Instalar certificado»</b> (o «Certificado de CA») y escoja el archivo <b>UndreoCol-CA</b> que acaba de descargar.</div>
+    <p id="guia-marca"></p>
+    <details><summary>Ver los pasos en otros celulares</summary>
+      <ol>
+        <li><b>Samsung:</b> Ajustes → Seguridad y privacidad → Otros ajustes de seguridad → Instalar desde almacenamiento → Certificado de CA.</li>
+        <li><b>Motorola, Xiaomi, Pixel y otros (Android 11 o más nuevo):</b> Ajustes → Seguridad → Encriptación y credenciales → Instalar un certificado → Certificado de CA.</li>
+        <li><b>Android 10 o anterior:</b> toque el archivo descargado en la notificación o en «Descargas», póngale el nombre <b>UndreoCol</b> y elija «VPN y aplicaciones».</li>
+      </ol>
+      <small>Si aparece una advertencia («Tu red podría ser supervisada» o «Instalar de todos modos»), es normal: acepte. El certificado solo sirve para hablar con el PC de la oficina.</small>
+    </details>
+    <button class="boton claro" id="comprobar" type="button">Comprobar que quedó instalado</button>
+    <p class="estado" id="estado" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="paso">
+    <h2><span class="num">3</span> Abra UndreoCol e instale la app</h2>
+    <a class="boton" id="abrir" href="#">Abrir UndreoCol</a>
+    <p>Entre con su usuario y contraseña de lector y toque <b>«Instalar app»</b> (o, en el menú <b>⋮</b> de Chrome, <b>«Agregar a la pantalla de inicio»</b>). Queda el ícono de UndreoCol en el celular.</p>
+    <small>Use siempre <b>Chrome</b>. El celular debe estar en el <b>Wi‑Fi de la oficina</b> para entrar la primera vez y para enviar las lecturas.</small>
+  </section>
+</main>
+<script src="/conectar/datos.js"></script>
+<script>
+  (function () {
+    var https = window.UNDREOCOL_HTTPS || ('https://' + location.hostname);
+    document.getElementById('abrir').href = https + '/lector';
+    var ua = navigator.userAgent;
+    var guia = document.getElementById('guia-marca');
+    if (/SM-|Samsung/i.test(ua)) guia.innerHTML = '<b>En su Samsung:</b> Ajustes → Seguridad y privacidad → Otros ajustes de seguridad → Instalar desde almacenamiento → Certificado de CA.';
+    else if (Number((ua.match(/Android\s([0-9]+)/) || [])[1] || 99) <= 10) guia.innerHTML = '<b>En su celular:</b> toque el archivo descargado (en la notificación o en «Descargas»), póngale el nombre <b>UndreoCol</b> y elija «VPN y aplicaciones».';
+    var estado = document.getElementById('estado');
+    document.getElementById('comprobar').addEventListener('click', function () {
+      estado.className = 'estado'; estado.textContent = 'Comprobando…';
+      // Si el celular confía en el certificado, la conexión segura funciona; si no, falla.
+      var control = new AbortController(); var t = setTimeout(function () { control.abort(); }, 8000);
+      fetch(https + '/api/health?c=' + Date.now(), { mode: 'no-cors', cache: 'no-store', signal: control.signal })
+        .then(function () { estado.className = 'estado ok'; estado.textContent = '✔ ¡Listo! El certificado quedó instalado. Siga con el paso 3.'; })
+        .catch(function () { estado.className = 'estado mal'; estado.textContent = '✘ Todavía no. Revise el paso 2 (y que esté en el Wi‑Fi de la oficina) y vuelva a comprobar.'; })
+        .then(function () { clearTimeout(t); });
+    });
+  })();
+</script>
+</body>
+</html>

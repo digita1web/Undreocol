@@ -30,7 +30,8 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | 8b | **Instalador `.exe`** como un programa común (asistente, clave de licencia, accesos directos, actualizar, desinstalar conservando datos) | 🟡 Publicado (v2026.11.21) y verificado en Linux/Wine; **falta probarlo en un Windows real** (Anexo A) |
 | 8c | **Página pública** con GitHub Pages: descarga del instalador y contacto por WhatsApp y correo. El repositorio de código sigue **público** con [AVISO-LEGAL.md](AVISO-LEGAL.md) (decisión del usuario) | ✅ Publicada en <https://digita1web.github.io/Undreocol/> (falta el formulario: ID de Formspree) |
 | 8d | Factura V2 (1, 2 o 4 por hoja carta, color por acueducto) y gestor de licencias con ventanas | ✅ Hecho (2026-11-21) |
-| 6 | *(Opcional, ~USD 10/año por dominio)* Cloudflare Tunnel para sincronizar desde cualquier lugar y publicar el sitio | ⏳ Cuando haya presupuesto |
+| 8e | **Conectar celulares fácil, camino A:** código QR en *Conectar un celular*, guía en el celular con «Comprobar» y botón «Instalar app» | ✅ Hecho (2026-11-22); falta probarlo en Android real |
+| 6 | **Camino B** (decisión del usuario: después de A): dominio propio (~USD 10/año) + Cloudflare Tunnel por acueducto. Sin certificado que instalar; sincroniza desde cualquier lugar con internet | ⏳ Cuando el usuario compre el dominio |
 | 7 | Medidores digitales; eventualmente todo en Cloudflare (Workers + D1, que es SQLite) | ⏳ Futuro |
 
 ---

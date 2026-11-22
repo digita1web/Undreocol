@@ -51,9 +51,21 @@ https://{{IP}}:{{PUERTO_HTTPS}} {
 	}
 }
 
-# Puerto 80: solo sirve el certificado raíz para instalarlo en los celulares
-# (http://{{IP}}/ca.crt) y manda todo lo demás a HTTPS.
+# Puerto 80: la guía para conectar un celular (http://{{IP}}/conectar, la abre el
+# código QR de «Conectar un celular»), el certificado raíz para instalarlo
+# (http://{{IP}}/ca.crt) y todo lo demás se manda a HTTPS.
 http://{{IP}}:{{PUERTO_HTTP}} {
+	handle /conectar {
+		root * {{FE_DIST}}
+		rewrite * /conectar.html
+		header Cache-Control "no-cache"
+		file_server
+	}
+	handle /conectar/datos.js {
+		header Content-Type "text/javascript; charset=utf-8"
+		header Cache-Control "no-cache"
+		respond `window.UNDREOCOL_HTTPS = "https://{{IP}}{{SUFIJO_PUERTO_HTTPS}}";`
+	}
 	handle /ca.crt {
 		root * {{CA_DIR}}
 		rewrite * /UndreoCol-CA.crt

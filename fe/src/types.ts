@@ -17,6 +17,7 @@ export type Page =
   | 'receipt-bulk'
   | 'payments'
   | 'meter-conflicts'
+  | 'connect-phone'
   | 'verification'
   | 'deposit-detail'
   | 'cash'

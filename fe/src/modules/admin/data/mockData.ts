@@ -23,6 +23,7 @@ export const navGroups: NavEntry[] = [
     items: [
       { page: 'customers', label: 'Suscriptores' },
       { page: 'officers', label: 'Lectores' },
+      { page: 'connect-phone', label: 'Conectar un celular' },
     ],
   },
   {

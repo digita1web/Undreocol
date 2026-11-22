@@ -19,6 +19,7 @@ export const pageRoutes: Record<Page, string> = {
   'receipt-bulk': '/admin/recibos/impresion',
   payments: '/admin/pagos',
   'meter-conflicts': '/admin/conflictos-lecturas',
+  'connect-phone': '/admin/conectar-celular',
   verification: '/admin/verificar-entregas',
   'deposit-detail': '/admin/verificar-entregas/detalle',
   cash: '/admin/caja',

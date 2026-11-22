@@ -138,34 +138,33 @@ Para ver otra vez la clave: **MOSTRAR-CLAVES.bat**.
 
 ## 6. Los celulares de los lectores (Android)
 
-Cada celular debe hacer esto **una sola vez**, **conectado al Wi‑Fi de la oficina** y con una carga de batería razonable. El celular debe tener bloqueo de pantalla (PIN, patrón o huella): Android lo exige para instalar certificados.
+Cada celular debe hacer esto **una sola vez**, **conectado al Wi‑Fi de la oficina** y con una carga de batería razonable. Tarda unos minutos. El celular debe tener bloqueo de pantalla (PIN, patrón o huella): Android lo exige para instalar certificados.
 
-### 6.1 Instalar el certificado de seguridad
+### 6.1 Con el código QR (la forma fácil)
 
-El certificado le dice al celular que el PC de la oficina es de confianza; sin él, la app **no puede abrirse sin señal**.
-
-1. Abra **Chrome** y escriba (con **http**, sin la s): `http://192.168.1.50/ca.crt` (use la IP de su PC). Se descarga el archivo `UndreoCol-CA.crt`.
-2. Abra **Ajustes** del celular. Busque "certificado" en el buscador de Ajustes, o vaya a:
-   *Seguridad y privacidad* → *Más seguridad y privacidad* (o *Seguridad avanzada*) → *Cifrado y credenciales* → **Instalar un certificado** → **Certificado de CA**.
-   (Los nombres cambian un poco según la marca: Samsung, Xiaomi, Motorola…)
-3. Android avisa "Su red puede ser monitoreada". **Es normal**: toque **Instalar de todos modos**.
-4. Elija el archivo `UndreoCol-CA.crt` de *Descargas* y confirme con su PIN/huella.
-5. (Recomendado) Compruebe la huella: en *Cifrado y credenciales* → *Credenciales de usuario* → toque `Caddy Local Authority`, y compare la **huella SHA-256** con la que anotó al instalar. Deben ser iguales. Si no, **no la use** y avise.
-
-### 6.2 Abrir la app e instalarla
-
-1. En Chrome entre a `https://192.168.1.50`. **No debe aparecer ninguna advertencia**; si aparece "La conexión no es privada", el certificado no quedó bien instalado: repita 6.1.
-2. Menú de Chrome (⋮) → **Agregar a la pantalla principal** / *Instalar aplicación*.
-3. Abra la app desde el ícono, ingrese con el usuario y la contraseña temporal que le dio el administrador y cree su contraseña.
+1. En el PC, entre a UndreoCol como administrador → **Registros → Conectar un celular**. Aparece un **código QR** grande. Puede imprimirlo y pegarlo en la oficina.
+2. El lector, con el celular en el **Wi‑Fi de la oficina**, abre la **cámara** y apunta al código. Toca el enlace que aparece (`http://IP/conectar`).
+3. Se abre una guía en el celular con tres pasos:
+   1. **Descargar certificado**: un botón.
+   2. **Instalarlo**: la guía explica cómo hacerlo en ese celular. Lo más fácil es abrir *Ajustes*, tocar la lupa y escribir **certificado**. Luego toca **Comprobar**, y la guía dice «✔ Listo» cuando quedó bien instalado.
+   3. **Abrir UndreoCol**: entra con su usuario y su contraseña temporal, crea su contraseña y toca **«Instalar app»**. Queda el ícono en el celular.
 4. **Con el Wi‑Fi de la oficina**, deje que descargue la ruta y el lector de fotos (OCR, unos 8,5 MB). Cuando en la pantalla de *Lectura* aparecen los suscriptores, está lista.
+
+### 6.2 Si la guía no funciona: a mano
+
+1. Abra **Chrome** y escriba, con **http** (sin la s): `http://192.168.1.50/ca.crt` (use la IP de su PC). Se descarga el archivo `UndreoCol-CA.crt`.
+2. Abra **Ajustes**, busque «certificado», o vaya a *Seguridad y privacidad* → *Más seguridad y privacidad* → *Cifrado y credenciales* → **Instalar un certificado** → **Certificado de CA**. En Samsung: *Seguridad y privacidad* → *Otros ajustes de seguridad* → *Instalar desde almacenamiento*.
+3. Android avisa «Su red puede ser monitoreada». **Es normal**: toque **Instalar de todos modos**. Elija `UndreoCol-CA.crt` de *Descargas* y confirme con su PIN o huella.
+4. (Recomendado) Compruebe la huella: en *Cifrado y credenciales* → *Credenciales de usuario* → `Caddy Local Authority`, compare la **huella SHA-256** con la del archivo «UndreoCol - datos de acceso». Deben ser iguales; si no, **no la use** y avise.
+5. Entre a `https://192.168.1.50`. **No debe aparecer ninguna advertencia**. Menú de Chrome (⋮) → **Agregar a la pantalla principal**.
 
 ### 6.3 Comprobar que abre sin señal (hágalo con cada celular)
 
-1. Con la app ya abierta una vez (6.2), active el **modo avión** (y apague el Wi‑Fi).
+1. Con la app ya abierta una vez (6.1), active el **modo avión** (y apague el Wi‑Fi).
 2. Cierre la app por completo (deslícela fuera de las recientes) y **vuelva a abrirla** desde el ícono.
 3. Debe abrir, mostrar la ruta y decir **"Sin conexión"**. Registre una lectura de prueba con foto: queda "por enviar".
 4. Desactive el modo avión y conéctese al Wi‑Fi de la oficina: en un minuto debe decir **"Al día"**.
-5. Si en el paso 3 sale "No hay conexión a internet" (el dinosaurio de Chrome), el certificado no está bien instalado o abrió la dirección con `http`: repita 6.1 y 6.2.
+5. Si en el paso 3 sale "No hay conexión a internet" (el dinosaurio de Chrome), el certificado no está bien instalado o abrió la dirección con `http`: repita 6.1 (o 6.2).
 
 > Entrar (iniciar sesión) **sí necesita conexión al Wi‑Fi de la oficina**; hágalo antes de salir a la ruta. iPhone: no cubierto en esta guía.
 
@@ -264,7 +263,7 @@ Los scripts de Windows se revisaron y se probaron en Linux con los mismos pasos 
 - [ ] `datos\logs\instalacion.log` termina con "El servidor responde por HTTPS en la dirección de los celulares" (la prueba en Windows usa otra rama del código que la de Linux).
 
 **Celulares (Android gama baja, mínimo 2 modelos distintos)**
-- [ ] Certificado instalado según 6.1; Chrome abre `https://IP` sin advertencia.
+- [ ] Con el código QR de *Conectar un celular*: la cámara abre la guía; «Comprobar» dice ✔ después de instalar el certificado; «Instalar app» deja el ícono. Chrome abre `https://IP` sin advertencia.
 - [ ] 6.3 completo: **modo avión → cerrar la app → reabrir → abre y dice "Sin conexión"**; lectura con foto en cola; al volver el Wi‑Fi pasa a "Al día" y el administrador ve la foto.
 - [ ] El OCR descargó (8,5 MB) y sugiere un número con una foto real de un medidor.
 - [ ] Tomar una foto con la cámara desde la app instalada funciona (cámara nativa).

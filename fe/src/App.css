@@ -5331,3 +5331,22 @@ button[disabled] {
 .receipt-print-page.por-hoja-4 .receipt-slip.factura { zoom: 0.8; border-bottom: 0.3mm dashed #94a3b8; }
 .receipt-print-page.por-hoja-4 .receipt-slip.factura:nth-child(odd) { border-right: 0.3mm dashed #94a3b8; }
 .receipt-print-page.por-hoja-4 .receipt-slip.factura:nth-child(n+3) { border-bottom: 0; }
+
+/* Conectar un celular */
+.conectar-rejilla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.conectar-qr { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 28px; }
+.conectar-qr h2, .conectar-pasos h2 { font-size: 1.15rem; margin: 0; }
+.conectar-qr img { width: 300px; height: 300px; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: #fff; }
+.conectar-qr-espera { width: 300px; height: 300px; display: grid; place-items: center; color: var(--muted); }
+.conectar-direccion { font-family: ui-monospace, monospace; font-weight: 700; color: var(--ink); margin: 0; }
+.conectar-pasos { padding: 28px; }
+.conectar-pasos ol { list-style: decimal; padding-left: 20px; display: grid; gap: 10px; }
+@media (max-width: 900px) { .conectar-rejilla { grid-template-columns: 1fr; } }
+@media print {
+  .no-imprimir { display: none !important; }
+  .conectar-rejilla { display: block !important; }
+  .panel.conectar-qr { display: grid !important; border: 0 !important; box-shadow: none !important; }
+}
+
+/* Botón «Instalar app» del lector */
+.topbar-instalar { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }

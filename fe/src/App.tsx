@@ -51,6 +51,7 @@ const OfficersPage = lazy(() => import('./modules/admin/pages/OfficersPage').the
 const ReceiptBulkPage = lazy(() => import('./modules/admin/pages/ReceiptBulkPage').then((module) => ({ default: module.ReceiptBulkPage })))
 const ReceiptsPage = lazy(() => import('./modules/admin/pages/ReceiptsPage').then((module) => ({ default: module.ReceiptsPage })))
 const PaymentsPage = lazy(() => import('./modules/admin/pages/PaymentsPage').then((module) => ({ default: module.PaymentsPage })))
+const ConnectPhonePage = lazy(() => import('./modules/admin/pages/ConnectPhonePage').then((module) => ({ default: module.ConnectPhonePage })))
 const MeterConflictsPage = lazy(() => import('./modules/admin/pages/MeterConflictsPage').then((module) => ({ default: module.MeterConflictsPage })))
 const ReportsPage = lazy(() => import('./modules/admin/pages/ReportsPage').then((module) => ({ default: module.ReportsPage })))
 const ReportPrintPage = lazy(() => import('./modules/admin/pages/ReportPrintPage').then((module) => ({ default: module.ReportPrintPage })))
@@ -555,6 +556,8 @@ function renderPage({
       return <OfficerDetailPage officer={officers.find((officer) => officer.id === selectedOfficerId) ?? officers[0]} setPage={setPage} />
     case 'meter-conflicts':
       return <MeterConflictsPage notify={notify} />
+    case 'connect-phone':
+      return <ConnectPhonePage />
     case 'payments':
       return <PaymentsPage notify={notify} />
     case 'receipts':
