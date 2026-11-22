@@ -23,6 +23,12 @@ class ReceiptLayout
 
     public const MAX_NOTES = 5;
 
+    /** Verde oscuro de UndreoCol (#007A55, contraste 5,4 sobre blanco). */
+    public const DEFAULT_COLOR = '#007A55';
+
+    /** Contraste mínimo (WCAG AA) del color de la factura contra el blanco. */
+    public const MIN_CONTRAST = 4.5;
+
     /** Uploaded logos live on the private "local" disk under this folder. */
     public const LOGO_DIR = 'branding';
 
@@ -35,6 +41,13 @@ class ReceiptLayout
             'org_name' => 'ACUEDUCTO COMUNITARIO',
             'org_line1' => 'Asociación de usuarios del acueducto',
             'org_line2' => 'NIT: 000.000.000-0',
+            // Contacto que va en el encabezado y el pie de la factura (opcional).
+            'org_phone' => '',
+            'org_email' => '',
+            'org_web' => '',
+            // Color de la factura (título, consumo y franja del total). Debe leerse
+            // sobre blanco y en blanco y negro: contraste >= 4,5 (ver accentColor()).
+            'accent_color' => self::DEFAULT_COLOR,
             'city' => 'Municipio',
             'title' => 'Factura de servicio de acueducto',
             'fixed_fee_label' => 'Mantenimiento alcantarillado',
@@ -101,6 +114,30 @@ class ReceiptLayout
         return self::$logoCache[$key] = 'data:'.$mime.';base64,'.base64_encode($bytes);
     }
 
+    /** Contraste de un color #RRGGBB contra el blanco (1 a 21). */
+    public static function contrastOnWhite(string $hex): float
+    {
+        if (! preg_match('/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i', $hex, $m)) {
+            return 1.0;
+        }
+        $canal = function (string $par): float {
+            $c = hexdec($par) / 255;
+
+            return $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4;
+        };
+        $luz = 0.2126 * $canal($m[1]) + 0.7152 * $canal($m[2]) + 0.0722 * $canal($m[3]);
+
+        return round(1.05 / ($luz + 0.05), 2);
+    }
+
+    /** Color de la factura, o el de UndreoCol si el guardado no es válido o no se lee bien. */
+    public static function accentColor(array $layout): string
+    {
+        $color = strtoupper((string) ($layout['accent_color'] ?? ''));
+
+        return self::contrastOnWhite($color) >= self::MIN_CONTRAST ? $color : self::DEFAULT_COLOR;
+    }
+
     public static function money(int|float $value, array $layout): string
     {
         return trim(($layout['currency_symbol'] ?? '$').' '.number_format((float) $value, 0, ',', '.'));
@@ -123,6 +160,14 @@ class ReceiptLayout
             "{$prefix}.org_line1" => ['nullable', 'string', 'max:160'],
             "{$prefix}.org_line2" => ['nullable', 'string', 'max:160'],
             "{$prefix}.city" => ['nullable', 'string', 'max:80'],
+            "{$prefix}.org_phone" => ['nullable', 'string', 'max:40'],
+            "{$prefix}.org_email" => ['nullable', 'email', 'max:120'],
+            "{$prefix}.org_web" => ['nullable', 'string', 'max:120'],
+            "{$prefix}.accent_color" => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/', function (string $atributo, mixed $valor, \Closure $fallar) {
+                if (is_string($valor) && self::contrastOnWhite($valor) < self::MIN_CONTRAST) {
+                    $fallar('Ese color es muy claro: no se leería bien impreso. Elija uno más oscuro.');
+                }
+            }],
             "{$prefix}.title" => ['required_with:'.$prefix, 'string', 'max:120'],
             "{$prefix}.fixed_fee_label" => ['required_with:'.$prefix, 'string', 'max:60'],
             "{$prefix}.stamp_label" => ['nullable', 'string', 'max:40'],

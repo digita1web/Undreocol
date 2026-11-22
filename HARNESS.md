@@ -118,6 +118,8 @@ Los códigos heredados de PAMSIMAS forman parte del contrato API/BD y **no se re
 Moneda, fechas, meses y WhatsApp salen de `fe/src/utils/locale.ts`: `formatMoney`, `formatDate*`, `formatMonthYear`, `MONTH_NAMES_ES`, `toWhatsappNumber` (+57). Prohibido `Intl` con otro locale, `Rp`, `IDR` o `Asia/Jakarta`. Zona horaria: `America/Bogota`.
 
 ### R4. Lo impreso no cambia
+- **Plantillas de factura:** V1 (3 por hoja A4, `receipts/batch-pdf.blade.php`) y **V2** (2 por hoja **carta**, `receipts/factura-pdf.blade.php` + `_factura.blade.php`, diseño entregado por el usuario el 2026-11-21). Cada lote guarda `slots_per_page`; `ReceiptPdfService` usa la V1 para los lotes viejos de 3 y la V2 para los nuevos (prueba: `test_old_three_per_page_batches_are_regenerated_with_their_original_template`). La vista previa del navegador (`ReceiptBulkPage`) repite la estructura de la V2.
+- **Color de la factura** (`accent_color`): lo elige cada acueducto. Debe tener contraste ≥ 4,5 sobre blanco (`ReceiptLayout::contrastOnWhite`, la misma fórmula en el frontend), así se lee impreso y en blanco y negro; si no, se rechaza al guardar y al imprimir se usa `#007A55`.
 Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el formato (`layout`), el firmante y la ruta del logo. Cambiar Ajustes no altera recibos ya impresos. Los logos se guardan con nombre por hash y nunca se borran.
 
 ### R5. Seguridad de archivos
@@ -175,6 +177,7 @@ Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el forma
 - Estados ([LicenseService](be/app/Services/LicenseService.php)): `vigente`, `por_vencer` (≤ 15 días), `gracia` (vencida ≤ 10 días, todo funciona), `vencida`, `sin_licencia`, `invalida`. Los tres últimos = **solo consulta**: [EnsureLicenseActive](be/app/Http/Middleware/EnsureLicenseActive.php) responde **402 `LICENSE_INACTIVE`** a las escrituras, salvo instalar la licencia, la cuenta propia, imprimir, informes y fotos de lecturas ya registradas. **Los datos nunca se borran ni se bloquean.** Las lecturas que el celular no logre enviar quedan en su cola y entran solas, sin duplicarse, al renovar.
 - Contra el reloj atrasado: se guarda `ultima_fecha_vista` y se usa si el reloj marca una fecha anterior.
 - La clave se guarda en `settings.licencia` (va en las copias de seguridad). Se instala en *Ajustes → Licencia*, con `php artisan undreocol:licencia <clave>` o en el instalador (`-ClaveLicencia`).
+- **Gestor con ventanas** (para el proveedor): `scripts/licencias/gestor-licencias.sh`, con ícono en el escritorio (`--instalar`). Permite emitir, renovar (suma desde el vencimiento, sin perder días), ver licencias con los días que quedan y revisar claves. Usa el registro `~/.undreocol/licencias.csv` y guarda cada clave en `~/Documentos/UndreoCol-licencias/`. Necesita Zenity.
 - `LICENCIA_EXIGIR=false` **solo** en pruebas (phpunit.xml, servidores de HARNESS §3, instancias de prueba del instalador). `LicenseTest` (7 tests) prueba la licencia con un par de llaves propio de la prueba.
 - Límite honesto: el código PHP va legible en el PC del acueducto, así que alguien con conocimientos podría quitar el control. La protección real es el contrato más la licencia; el control técnico evita el uso casual sin pagar.
 

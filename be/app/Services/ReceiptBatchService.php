@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Log;
 
 class ReceiptBatchService
 {
-    public const SLOTS_PER_PAGE = 3;
+    /** Facturas por hoja carta (plantilla V2). Los lotes viejos guardan el suyo (3). */
+    public const SLOTS_PER_PAGE = 2;
 
     public function __construct(
         private readonly AuditLogger $auditLogger,
@@ -269,7 +270,8 @@ class ReceiptBatchService
             'layout' => ReceiptLayout::current(),
             'signatory_name' => $signatory['name'] ?? 'Representante legal',
             'signatory_title' => $signatory['title'] ?? 'Presidente de la junta',
-            'template' => 'UNDREOCOL_RECIBO_V1',
+            'template' => 'UNDREOCOL_RECIBO_V2',
+            'issued_on' => now()->toDateString(),
         ];
     }
 
@@ -283,6 +285,8 @@ class ReceiptBatchService
             'bill_amount' => (int) round((float) $bill->total_amount),
             'current_meter' => (int) $bill->meterReading->current_meter,
             'customer_name' => $bill->customer?->name,
+            'customer_code' => $bill->customer?->customer_code,
+            'due_date' => $this->dueDate((int) $bill->period_month, (int) $bill->period_year),
             'invoice_number' => $bill->invoice_number,
             'month_label' => $this->monthLabel((int) $bill->period_month, (int) $bill->period_year),
             'previous_meter' => (int) $bill->meterReading->previous_meter,
@@ -290,6 +294,15 @@ class ReceiptBatchService
             'usage' => (int) $bill->usage,
             'water_rate' => (int) round((float) $bill->water_rate),
         ];
+    }
+
+    /** Fecha límite de pago: el día de vencimiento de Ajustes dentro del mes del periodo. */
+    private function dueDate(int $month, int $year): string
+    {
+        $dia = (int) (data_get(Setting::query()->where('key', 'billing_period')->value('value'), 'due_day') ?? 25);
+        $inicio = \Carbon\CarbonImmutable::create($year, max(1, $month), 1);
+
+        return $inicio->setDay(min(max($dia, 1), $inicio->daysInMonth))->toDateString();
     }
 
     private function monthLabel(int $month, int $year): string

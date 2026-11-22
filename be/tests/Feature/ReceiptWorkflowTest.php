@@ -17,7 +17,7 @@ class ReceiptWorkflowTest extends TestCase
 
     private const REPRINT_FIRST = 'Primero imprima el recibo de esta factura (o reimprímalo si se corrigió la lectura).';
 
-    public function test_meter_submission_queues_receipt_and_admin_prints_three_per_a4(): void
+    public function test_meter_submission_queues_receipt_and_admin_prints_two_per_letter(): void
     {
         $this->seed(PamsimasSeeder::class);
         $admin = User::query()->where('role', 'admin')->firstOrFail();
@@ -50,7 +50,7 @@ class ReceiptWorkflowTest extends TestCase
             ->assertJsonPath('data.0.meter_start', 200)
             ->assertJsonPath('data.0.meter_end', 212)
             ->assertJsonPath('data.0.meter_usage', 12)
-            ->assertJsonPath('summary.slots_per_page', 3);
+            ->assertJsonPath('summary.slots_per_page', 2);
 
         $this->withHeader('Idempotency-Key', 'receipt-workflow-three-up')
             ->postJson('/api/admin/receipts/batches', [
@@ -63,8 +63,10 @@ class ReceiptWorkflowTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.receipt_count', 1)
             ->assertJsonPath('data.page_count', 1)
-            ->assertJsonPath('data.slots_per_page', 3)
-            ->assertJsonPath('data.empty_slots', 2)
+            ->assertJsonPath('data.slots_per_page', 2)
+            ->assertJsonPath('data.empty_slots', 1)
+            ->assertJsonPath('data.receipts.0.template_snapshot.template', 'UNDREOCOL_RECIBO_V2')
+            ->assertJsonPath('data.receipts.0.template_snapshot.due_date', '2026-09-25')
             ->assertJsonPath('data.receipts.0.template_snapshot.signatory_name', 'ADE SOPIAN')
             ->assertJsonPath('data.receipts.0.template_snapshot.signatory_title', 'Ketua KPSPAMS TIRTA SARI');
 
@@ -265,7 +267,7 @@ class ReceiptWorkflowTest extends TestCase
         $this->getJson("/api/admin/receipts/batches/{$batchId}/pdf")->assertForbidden();
     }
 
-    public function test_batch_of_four_pages_three_then_one_with_two_truly_blank_slots(): void
+    public function test_batch_of_four_receipts_fills_two_letter_pages_two_per_page(): void
     {
         $this->seed(PamsimasSeeder::class);
         $admin = User::query()->where('role', 'admin')->firstOrFail();
@@ -303,18 +305,41 @@ class ReceiptWorkflowTest extends TestCase
                 'receipt_ids' => $receiptIds->all(),
             ])
             ->assertCreated()
-            // 4 receipts -> 2 pages (3 + 1), not 2 full pages of 3 — this is
-            // what the user asked to confirm: page_count/empty_slots follow
-            // ceil(4/3), and the "extra" 2 slots on page 2 are blank space
-            // (verified as truly borderless in ReceiptPdfService), not a
-            // second batch of empty printed kwitansi forms.
+            // 4 facturas -> 2 hojas carta de 2 (plantilla V2), sin espacios vacíos.
             ->assertJsonPath('data.receipt_count', 4)
             ->assertJsonPath('data.page_count', 2)
-            ->assertJsonPath('data.empty_slots', 2)
+            ->assertJsonPath('data.empty_slots', 0)
             ->assertJsonPath('data.has_pdf', true);
 
         $pdf = $this->getJson("/api/admin/receipts/batches/{$batch->json('data.id')}/pdf")->assertOk();
         $this->assertStringStartsWith('%PDF-', $pdf->streamedContent());
+    }
+
+    public function test_old_three_per_page_batches_are_regenerated_with_their_original_template(): void
+    {
+        // Lo impreso no cambia (HARNESS R4): un lote viejo (3 por hoja, V1) se
+        // vuelve a generar con la plantilla V1; uno nuevo usa la V2.
+        $this->seed(PamsimasSeeder::class);
+        $admin = User::query()->where('role', 'admin')->firstOrFail();
+        $officer = User::query()->where('role', 'petugas')->firstOrFail();
+        $customer = $this->unmeteredCustomerFor($officer);
+        Sanctum::actingAs($officer);
+        $this->postJson('/api/petugas/meter-readings', ['current_meter' => 310, 'customer_id' => $customer->id, 'period_month' => 5, 'period_year' => 2027, 'previous_meter' => 300])->assertCreated();
+        $receipt = Receipt::query()->where('customer_id', $customer->id)->where('period_month', 5)->firstOrFail();
+
+        $vistas = [];
+        \Illuminate\Support\Facades\View::creator(['receipts.batch-pdf', 'receipts.factura-pdf'], function ($view) use (&$vistas) { $vistas[] = $view->name(); });
+
+        Sanctum::actingAs($admin);
+        $batchId = $this->withHeader('Idempotency-Key', 'receipt-v2-batch')
+            ->postJson('/api/admin/receipts/batches', ['officer_id' => $officer->id, 'period' => '2027-05', 'receipt_ids' => [$receipt->id]])
+            ->assertCreated()->json('data.id');
+        $this->assertSame(['receipts.factura-pdf'], $vistas);
+
+        $vistas = [];
+        \App\Models\ReceiptBatch::findOrFail($batchId)->update(['slots_per_page' => 3]);
+        $this->postJson("/api/admin/receipts/batches/{$batchId}/pdf")->assertOk();
+        $this->assertSame(['receipts.batch-pdf'], $vistas);
     }
 
     private function unmeteredCustomerFor(User $officer): Customer

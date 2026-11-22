@@ -14,6 +14,8 @@
  *       o en el instalador).
  *
  *   php scripts/licencias/licencia.php ver <clave>
+ *
+ * Para usarlo sin comandos: scripts/licencias/gestor-licencias.sh (ventanas, con registro).
  *       Muestra qué dice una clave y si la firma es válida.
  *
  * Formato de la clave:  UNDREOCOL1.<datos en base64url>.<firma Ed25519 en base64url>
@@ -100,6 +102,10 @@ if ($accion === 'emitir') {
     ];
     $cuerpo = PREFIJO.'.'.b64u(json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     $clave = $cuerpo.'.'.b64u(sodium_crypto_sign_detached($cuerpo, $privada));
+    if (in_array('--json', $argv, true)) {   // lo usa el gestor de licencias (gestor-licencias.sh)
+        echo json_encode([...$datos, 'clave' => $clave], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).PHP_EOL;
+        exit(0);
+    }
     echo "Acueducto: {$datos['acueducto']} · vence: {$datos['vence']} · id: {$datos['id']}".PHP_EOL;
     echo PHP_EOL.$clave.PHP_EOL;
     exit(0);

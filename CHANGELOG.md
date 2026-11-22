@@ -7,6 +7,13 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **Factura nueva (plantilla V2)**, con el diseño que entregó el usuario: **2 por hoja carta**, con línea de corte.
+  - Encabezado con logo, nombre, NIT y teléfono, más «FACTURA», número y fecha.
+  - Usuario, código, dirección y periodo; lecturas y consumo; conceptos.
+  - Franja de TOTAL A PAGAR; fecha límite de pago, referencia y firma; notas y contacto.
+  - Cada acueducto agrega en Ajustes su **teléfono, correo, página web y color**. Los colores claros que no se leerían impresos se rechazan.
+  - Las facturas ya impresas conservan su diseño de 3 por hoja.
+- **Gestor de licencias con ventanas** para el proveedor (ícono en el escritorio): emitir, renovar, ver vencimientos y revisar claves, con registro.
 - **Instalador `UndreoCol-Instalador.exe`** como un programa común:
   - Asistente en español con la licencia, la clave y la opción de restaurar.
   - Trae PHP, Caddy, restic y Visual C++ verificados, así que no depende de descargas.

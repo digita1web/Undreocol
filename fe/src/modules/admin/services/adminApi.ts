@@ -108,20 +108,42 @@ export type PublicSummary = {
 
 /** Editable printed-receipt layout. Mirrors be/app/Support/ReceiptLayout.php. */
 export type ReceiptLayout = {
+  /** Color de la factura (#RRGGBB, contraste >= 4,5 sobre blanco). */
+  accentColor: string
   city: string
   currencySymbol: string
   fixedFeeLabel: string
   notes: string[]
   orgLine1: string
   orgLine2: string
+  orgEmail: string
   orgName: string
+  orgPhone: string
+  orgWeb: string
   stampLabel: string
   title: string
 }
 
 export const RECEIPT_LAYOUT_MAX_NOTES = 5
+export const RECEIPT_DEFAULT_COLOR = '#007A55'
+export const RECEIPT_MIN_CONTRAST = 4.5
+
+/** Contraste de un color #RRGGBB contra el blanco (igual que ReceiptLayout::contrastOnWhite). */
+export function contrastOnWhite(hex: string): number {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
+  if (!m) return 1
+  const canal = (par: string) => { const c = parseInt(par, 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
+  const luz = 0.2126 * canal(m[1]) + 0.7152 * canal(m[2]) + 0.0722 * canal(m[3])
+  return Math.round((1.05 / (luz + 0.05)) * 100) / 100
+}
+
+/** Color que se usa al imprimir: el elegido, o el de UndreoCol si no se lee bien. */
+export function receiptAccent(layout: ReceiptLayout): string {
+  return contrastOnWhite(layout.accentColor) >= RECEIPT_MIN_CONTRAST ? layout.accentColor.toUpperCase() : RECEIPT_DEFAULT_COLOR
+}
 
 export const DEFAULT_RECEIPT_LAYOUT: ReceiptLayout = {
+  accentColor: RECEIPT_DEFAULT_COLOR,
   city: 'Municipio',
   currencySymbol: '$',
   fixedFeeLabel: 'Mantenimiento alcantarillado',
@@ -132,19 +154,26 @@ export const DEFAULT_RECEIPT_LAYOUT: ReceiptLayout = {
   ],
   orgLine1: 'Asociación de usuarios del acueducto',
   orgLine2: 'NIT: 000.000.000-0',
+  orgEmail: '',
   orgName: 'ACUEDUCTO COMUNITARIO',
+  orgPhone: '',
+  orgWeb: '',
   stampLabel: 'Sello',
   title: 'Factura de servicio de acueducto',
 }
 
 type ReceiptLayoutPayload = {
+  accent_color?: string | null
   city?: string | null
   currency_symbol?: string | null
   fixed_fee_label?: string
   notes?: string[] | null
   org_line1?: string | null
   org_line2?: string | null
+  org_email?: string | null
   org_name?: string
+  org_phone?: string | null
+  org_web?: string | null
   stamp_label?: string | null
   title?: string
 }
@@ -152,13 +181,17 @@ type ReceiptLayoutPayload = {
 function mapReceiptLayout(payload: ReceiptLayoutPayload | undefined): ReceiptLayout {
   const d = DEFAULT_RECEIPT_LAYOUT
   return {
+    accentColor: payload?.accent_color || d.accentColor,
     city: payload?.city ?? d.city,
     currencySymbol: payload?.currency_symbol ?? d.currencySymbol,
     fixedFeeLabel: payload?.fixed_fee_label ?? d.fixedFeeLabel,
     notes: Array.isArray(payload?.notes) ? payload.notes : d.notes,
     orgLine1: payload?.org_line1 ?? d.orgLine1,
     orgLine2: payload?.org_line2 ?? d.orgLine2,
+    orgEmail: payload?.org_email ?? d.orgEmail,
     orgName: payload?.org_name ?? d.orgName,
+    orgPhone: payload?.org_phone ?? d.orgPhone,
+    orgWeb: payload?.org_web ?? d.orgWeb,
     stampLabel: payload?.stamp_label ?? d.stampLabel,
     title: payload?.title ?? d.title,
   }
@@ -166,13 +199,17 @@ function mapReceiptLayout(payload: ReceiptLayoutPayload | undefined): ReceiptLay
 
 function toReceiptLayoutPayload(layout: ReceiptLayout): ReceiptLayoutPayload {
   return {
+    accent_color: layout.accentColor,
     city: layout.city,
     currency_symbol: layout.currencySymbol,
     fixed_fee_label: layout.fixedFeeLabel,
     notes: layout.notes.map((note) => note.trim()).filter(Boolean).slice(0, RECEIPT_LAYOUT_MAX_NOTES),
     org_line1: layout.orgLine1,
     org_line2: layout.orgLine2,
+    org_email: layout.orgEmail.trim() || null,
     org_name: layout.orgName,
+    org_phone: layout.orgPhone.trim() || null,
+    org_web: layout.orgWeb.trim() || null,
     stamp_label: layout.stampLabel,
     title: layout.title,
   }

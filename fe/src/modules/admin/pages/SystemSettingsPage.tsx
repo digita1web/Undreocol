@@ -12,6 +12,9 @@ import {
   uploadReceiptLogo,
   type ReceiptLayout,
   type SystemSettings,
+  contrastOnWhite,
+  RECEIPT_DEFAULT_COLOR,
+  RECEIPT_MIN_CONTRAST,
 } from '../services/adminApi'
 import { MONTH_NAMES_ES } from '../../../utils/locale'
 import { LicenseCard } from '../components/LicenseCard'
@@ -187,9 +190,23 @@ export function SystemSettingsPage({ notify }: { notify: (message: string) => vo
           </div>
           <label>Nombre del acueducto<input maxLength={120} onChange={(e) => setLayout({ orgName: e.target.value })} value={layout.orgName} /></label>
           <label>Línea 1 (tipo de organización)<input maxLength={160} onChange={(e) => setLayout({ orgLine1: e.target.value })} value={layout.orgLine1} /></label>
-          <label>Línea 2 (NIT, dirección o teléfono)<input maxLength={160} onChange={(e) => setLayout({ orgLine2: e.target.value })} value={layout.orgLine2} /></label>
+          <label>Línea 2 (NIT o dirección)<input maxLength={160} onChange={(e) => setLayout({ orgLine2: e.target.value })} placeholder="NIT 900.000.000-0" value={layout.orgLine2} /></label>
+          <label>Teléfono<input inputMode="tel" maxLength={40} onChange={(e) => setLayout({ orgPhone: e.target.value })} placeholder="300 000 0000" value={layout.orgPhone} /></label>
+          <label>Correo<input maxLength={120} onChange={(e) => setLayout({ orgEmail: e.target.value })} placeholder="acueducto@correo.com" type="email" value={layout.orgEmail} /></label>
+          <label>Página web (opcional)<input maxLength={120} onChange={(e) => setLayout({ orgWeb: e.target.value })} placeholder="www.acueducto.com" value={layout.orgWeb} /></label>
           <label>Ciudad / municipio<input maxLength={80} onChange={(e) => setLayout({ city: e.target.value })} value={layout.city} /></label>
-          <label>Título del recibo<input maxLength={120} onChange={(e) => setLayout({ title: e.target.value })} value={layout.title} /></label>
+          <div className="setting-card-note color-factura">
+            <label>Color de la factura
+              <span className="color-factura-fila">
+                <input aria-label="Elegir color" onChange={(e) => setLayout({ accentColor: e.target.value.toUpperCase() })} type="color" value={/^#[0-9a-f]{6}$/i.test(layout.accentColor) ? layout.accentColor : RECEIPT_DEFAULT_COLOR} />
+                <input aria-label="Código del color" maxLength={7} onChange={(e) => setLayout({ accentColor: e.target.value.trim() })} placeholder="#007A55" value={layout.accentColor} />
+              </span>
+            </label>
+            {contrastOnWhite(layout.accentColor) < RECEIPT_MIN_CONTRAST
+              ? <p className="error-panel">Ese color es muy claro: no se leería bien impreso ni en blanco y negro. Elija uno más oscuro.</p>
+              : <p className="color-factura-muestra"><span style={{ color: layout.accentColor }}>FACTURA</span><span className="color-factura-total" style={{ background: layout.accentColor }}>TOTAL A PAGAR</span></p>}
+            <button className="ghost small" onClick={() => setLayout({ accentColor: RECEIPT_DEFAULT_COLOR })} type="button">Usar el color de UndreoCol</button>
+          </div>
           <label>Nombre del cargo fijo<input maxLength={60} onChange={(e) => setLayout({ fixedFeeLabel: e.target.value })} value={layout.fixedFeeLabel} /></label>
           <label>Texto del recuadro de sello<input maxLength={40} onChange={(e) => setLayout({ stampLabel: e.target.value })} value={layout.stampLabel} /></label>
           <label>Símbolo de moneda<input maxLength={5} onChange={(e) => setLayout({ currencySymbol: e.target.value })} value={layout.currencySymbol} /></label>
@@ -208,7 +225,7 @@ export function SystemSettingsPage({ notify }: { notify: (message: string) => vo
             <ol>{layout.notes.filter((n) => n.trim()).map((note, i) => <li key={i}>{renderReceiptNote(note, dueDay, lateFee, layout)}</li>)}</ol>
           </div>
           <button className="ghost small" onClick={() => setLayout(DEFAULT_RECEIPT_LAYOUT)} type="button">Restaurar formato por defecto</button>
-          <button className="primary small" disabled={isSaving} onClick={() => void saveSettings('Formato del recibo')}>Guardar formato</button>
+          <button className="primary small" disabled={isSaving || contrastOnWhite(layout.accentColor) < RECEIPT_MIN_CONTRAST} onClick={() => void saveSettings('Formato del recibo')}>Guardar formato</button>
         </article>
       </section>
     </>

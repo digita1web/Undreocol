@@ -1065,20 +1065,20 @@ dd {
 .receipt-print-page {
   /* Mirrors the @media print rule below exactly (same width/height/rows/
      padding) so the on-screen preview is a true 1:1 match for what actually
-     prints — this is the A4 printable area (210x297mm minus the @page's
-     1cm margin on every side), not the full sheet. Only the border/shadow
+     prints — this is the Letter printable area (215.9x279.4mm minus the @page's
+     1cm margin on every side), 2 facturas por hoja, not the full sheet. Only the border/shadow
      differ, and those are already stripped in the print block. */
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
   justify-content: center;
   align-content: start;
   gap: 2.5mm;
   box-sizing: border-box;
-  width: 190mm;
-  height: 277mm;
-  min-height: 277mm;
-  max-height: 277mm;
+  width: 195.9mm;
+  height: 259.4mm;
+  min-height: 259.4mm;
+  max-height: 259.4mm;
   margin: 0 auto 18px;
   padding: 0;
   border: 1px solid var(--line-strong);
@@ -1479,14 +1479,14 @@ dd {
      overridden by the driver's own minimum margin on many setups, which is
      what was shifting/clipping the kwitansi grid off-center. */
   @page {
-    size: A4;
+    size: letter;
     margin: 1cm;
   }
 
   html,
   body {
-    width: 190mm !important;
-    min-width: 190mm !important;
+    width: 195.9mm !important;
+    min-width: 195.9mm !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
@@ -1526,7 +1526,7 @@ dd {
 
   .receipt-print-pages {
     display: block !important;
-    width: 190mm !important;
+    width: 195.9mm !important;
     margin: 0 !important;
     padding: 0 !important;
   }
@@ -1534,13 +1534,13 @@ dd {
   .receipt-print-page {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: repeat(3, 1fr) !important;
+    grid-template-rows: repeat(2, 1fr) !important;
     gap: 2.5mm !important;
     box-sizing: border-box !important;
-    width: 190mm !important;
-    height: 277mm !important;
-    min-height: 277mm !important;
-    max-height: 277mm !important;
+    width: 195.9mm !important;
+    height: 259.4mm !important;
+    min-height: 259.4mm !important;
+    max-height: 259.4mm !important;
     margin: 0 !important;
     padding: 0 !important;
     border: 0 !important;
@@ -1572,8 +1572,8 @@ dd {
   }
 
   .report-print-page {
-    width: 190mm !important;
-    min-height: 277mm !important;
+    width: 195.9mm !important;
+    min-height: 259.4mm !important;
     margin: 0 !important;
     padding: 10mm 15mm !important;
     border: 0 !important;
@@ -5281,3 +5281,45 @@ button[disabled] {
 .license-banner { align-items: center; background: var(--tone-pending-bg); border: 1px solid #f5d27a; border-radius: var(--radius-md); color: var(--tone-pending-fg); display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; margin-bottom: 16px; padding: 12px 16px; }
 .license-banner-grave { background: var(--tone-danger-bg); border-color: #f3b4b1; color: var(--tone-danger-fg); }
 .setting-card textarea { font-family: ui-monospace, monospace; font-size: 12px; width: 100%; }
+
+/* Ajustes: color de la factura */
+.color-factura { display: grid; gap: 8px; }
+.color-factura-fila { display: flex; gap: 8px; align-items: center; }
+.color-factura-fila input[type=color] { width: 48px; height: 40px; padding: 2px; border-radius: 8px; flex: none; }
+.color-factura-muestra { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; }
+.color-factura-muestra span:first-child { font-size: 20px; font-weight: 800; letter-spacing: .5px; }
+.color-factura-total { color: #fff; font-weight: 700; padding: 6px 12px; border-radius: 6px; font-size: 12px; }
+
+/* Factura V2 (vista previa e impresión desde el navegador); igual que _factura.blade.php */
+.receipt-slip.factura { display: flex; flex-direction: column; gap: 1.6mm; padding: 4mm 5mm; border: 0; border-bottom: 0.3mm dashed #94a3b8; border-radius: 0; font-family: 'DejaVu Sans', Arial, sans-serif; color: #1e293b; font-size: 2.7mm; background: #fff; overflow: hidden; }
+.factura-cab { display: grid; grid-template-columns: 17mm 1fr auto; gap: 3mm; align-items: center; }
+.factura-logo { width: 17mm; height: 17mm; object-fit: contain; }
+.factura-org { display: grid; gap: 0.4mm; }
+.factura-org strong { font-size: 4.3mm; color: #0f172a; }
+.factura-org span, .factura-doc span { font-size: 2.4mm; color: #64748b; }
+.factura-doc { display: grid; justify-items: end; gap: 0.3mm; }
+.factura-doc b { font-size: 6mm; letter-spacing: 0.2mm; }
+.factura-doc strong { font-size: 2.9mm; color: #0f172a; }
+.factura-caja { display: grid; border: 0.25mm solid #cbd5e1; }
+.factura-caja > div { display: grid; gap: 0.3mm; padding: 1.3mm 2.2mm; border: 0.25mm solid #cbd5e1; margin: -0.125mm; }
+.factura-caja small { font-size: 2mm; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.1mm; }
+.factura-caja strong, .factura-caja span { color: #0f172a; font-size: 2.9mm; }
+.factura-usuario { grid-template-columns: 58% 1fr; }
+.factura-usuario .tinte { background: #f1f5f9; }
+.factura-lecturas { grid-template-columns: repeat(3, 1fr); text-align: center; }
+.factura-lecturas strong { font-size: 3.6mm; }
+.factura-lecturas .factura-consumo { font-size: 4.3mm; }
+.factura-conceptos { grid-template-columns: 1fr 38mm; }
+.factura-conceptos > * { padding: 1.2mm 2.2mm; border-bottom: 0.25mm solid #cbd5e1; }
+.factura-conceptos b { text-align: right; border-left: 0.25mm solid #cbd5e1; }
+.factura-conceptos em { color: #64748b; font-style: normal; font-size: 2.3mm; }
+.factura-total { display: flex; justify-content: space-between; align-items: center; color: #fff; padding: 2mm 2.2mm; margin-top: -1.6mm; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.factura-total span { font-size: 3.3mm; }
+.factura-total b { font-size: 4.7mm; }
+.factura-pie { grid-template-columns: 1fr 1fr 48mm; }
+.factura-sello { align-content: end; text-align: center; }
+.factura-sello span { border-top: 0.2mm solid #64748b; padding-top: 0.6mm; font-size: 2.2mm !important; color: #475569 !important; }
+.factura-notas { list-style: decimal; margin: 0; padding-left: 4mm; font-size: 2.1mm; line-height: 1.3; color: #475569; }
+.factura-contacto { margin: 0; text-align: center; font-size: 2.3mm; color: #64748b; }
+.receipt-print-page .receipt-slip.factura:last-child { border-bottom: 0; }
+@media print { .factura-usuario .tinte { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

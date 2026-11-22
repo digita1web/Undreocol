@@ -3,14 +3,14 @@ import { Icon } from '../../../components/Icon'
 import { PageHeader } from '../../../components/PageHeader'
 import { appEnvironment } from '../../../app/config/environment'
 import { receiptRepository, type Receipt } from '../../../app/services/receiptRepository'
-import { DEFAULT_RECEIPT_LAYOUT, formatReceiptMoney, getSystemSettings, renderReceiptNote, type ReceiptLayout } from '../services/adminApi'
+import { DEFAULT_RECEIPT_LAYOUT, formatReceiptMoney, getSystemSettings, receiptAccent, renderReceiptNote, type ReceiptLayout } from '../services/adminApi'
 import type { SetPage } from '../../../types'
 import genericLogo from '../../../assets/logo-undreocol.png'
 
 // Must match ReceiptBatchService::SLOTS_PER_PAGE on the backend — the batch's
 // page_count/slots_per_page are computed there, so a mismatch here means the
 // physical printed sheets don't match what the batch record says was printed.
-const RECEIPTS_PER_PAGE = 3
+const RECEIPTS_PER_PAGE = 2
 const PRINT_STORAGE_KEY = 'pamsimas-print-receipts'
 
 type PrintReceipt = {
@@ -157,8 +157,11 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
                       address={receipt.address}
                       adminFee={receipt.adminFee}
                       currentMeter={receipt.currentMeter}
+                      customerCode={receipt.customerId}
                       customerName={receipt.customerName}
                       dueDay={dueDay}
+                      invoice={receipt.invoice}
+                      period={receipt.period}
                       key={receipt.invoice}
                       lateFee={lateFee}
                       layout={layout}
@@ -185,16 +188,35 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
   )
 }
 
+const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE']
+
+/** Fecha límite: el día de vencimiento dentro del mes del periodo (igual que ReceiptBatchService::dueDate). */
+function dueDateLabel(period: string, dueDay: number) {
+  const [year, month] = period.split('-').map(Number)
+  if (!year || !month) return ''
+  const day = Math.min(Math.max(dueDay, 1), new Date(year, month, 0).getDate())
+  return `${day} ${MESES[month - 1]} ${year}`
+}
+
+function todayLabel() {
+  const d = new Date()
+  return `${String(d.getDate()).padStart(2, '0')} ${MESES[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`
+}
+
+/** Plantilla V2 de la factura: la misma estructura que be/resources/views/receipts/_factura.blade.php. */
 function ReceiptSlip({
   address,
   adminFee,
   currentMeter,
+  customerCode,
   customerName,
   dueDay,
+  invoice,
   lateFee,
   layout,
   logoUrl,
   month,
+  period,
   previousMeter,
   signatoryName,
   signatoryTitle,
@@ -205,12 +227,15 @@ function ReceiptSlip({
   address: string
   adminFee: number
   currentMeter: number
+  customerCode: string
   customerName: string
   dueDay: number
+  invoice: string
   lateFee: number
   layout: ReceiptLayout
   logoUrl: string
   month: string
+  period: string
   previousMeter: number
   signatoryName: string
   signatoryTitle: string
@@ -218,81 +243,53 @@ function ReceiptSlip({
   usage: number
   waterRate: number
 }) {
+  const color = receiptAccent(layout)
+  const money = (value: number) => formatReceiptMoney(value, layout)
+  const subtitle = [layout.orgLine2, layout.orgPhone ? `Tel. ${layout.orgPhone}` : ''].filter(Boolean).join('  ·  ')
+  const contact = [layout.orgEmail, layout.orgWeb].filter(Boolean).join('  ·  ')
+  const reference = [invoice.replace(/^REC-/, ''), customerCode].filter(Boolean).join('-')
   return (
-    <article className="receipt-slip">
-      <header className="receipt-slip__header">
-        <img alt={`Logo ${layout.orgName}`} className="receipt-slip__logo" src={logoUrl} />
-        <div className="receipt-slip__brand-copy">
+    <article className="receipt-slip factura">
+      <header className="factura-cab">
+        <img alt={`Logo ${layout.orgName}`} className="factura-logo" src={logoUrl} />
+        <div className="factura-org">
           <strong>{layout.orgName}</strong>
           {layout.orgLine1 && <span>{layout.orgLine1}</span>}
-          {layout.orgLine2 && <span>{layout.orgLine2}</span>}
+          {subtitle && <span>{subtitle}</span>}
+        </div>
+        <div className="factura-doc">
+          <b style={{ color }}>FACTURA</b>
+          <strong>N.º {invoice}</strong>
+          <span>{todayLabel()}</span>
         </div>
       </header>
-
-      <div className="receipt-slip__content">
-        <section className="receipt-slip__main">
-          <div className="receipt-slip__title">{layout.title}</div>
-
-          <table className="receipt-slip__table">
-            {/* Same proportions as be/resources/views/receipts/_slot.blade.php,
-                the server PDF template, so preview and print look alike. */}
-            <colgroup>
-              <col style={{ width: '13%' }} />
-              <col style={{ width: '26%' }} />
-              <col style={{ width: '13.5%' }} />
-              <col style={{ width: '13.5%' }} />
-              <col style={{ width: '14%' }} />
-              <col style={{ width: '20%' }} />
-            </colgroup>
-            <tbody>
-              <tr>
-                <th colSpan={2}>Datos del suscriptor</th>
-                <th colSpan={4}>Cobro — {month}</th>
-              </tr>
-              <tr>
-                <td className="cell-label">Nombre :</td>
-                <td className="cell-value">{customerName}</td>
-                <td className="cell-label">Lectura anterior :</td>
-                <td className="cell-label">Lectura actual :</td>
-                <td className="cell-label">Consumo :</td>
-                <td className="cell-label">{layout.fixedFeeLabel} :</td>
-              </tr>
-              <tr>
-                <td className="cell-label cell-label--tall" rowSpan={2}>Dirección :</td>
-                <td className="cell-value cell-value--tall" rowSpan={2}>{address}</td>
-                <td className="cell-value">{previousMeter} m³</td>
-                <td className="cell-value">{currentMeter} m³</td>
-                <td className="cell-value">{usage} m³</td>
-                <td className="cell-value">{formatReceiptMoney(adminFee, layout)}</td>
-              </tr>
-              <tr>
-                <td className="cell-total" colSpan={3}>
-                  <strong>Total a pagar :</strong>
-                  <span>(agua {usage} m³ x {formatReceiptMoney(waterRate, layout)} + {layout.fixedFeeLabel.toLowerCase()})</span>
-                </td>
-                <td className="cell-total-value">{formatReceiptMoney(totalAmount, layout)}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          {layout.notes.length > 0 && (
-            <ol className="receipt-slip__notes">
-              {layout.notes.map((note, index) => <li key={index}>{renderReceiptNote(note, dueDay, lateFee, layout)}</li>)}
-            </ol>
-          )}
-        </section>
-
-        <aside className="receipt-slip__side">
-          <div className="receipt-slip__stamp-box">
-            <span>{layout.stampLabel}</span>
-          </div>
-          <div className="receipt-slip__sign-block">
-            <div className="receipt-slip__sign-date">{layout.city ? `${layout.city}, ` : ''}{month}</div>
-            <div className="receipt-slip__sign-title">{signatoryTitle}</div>
-            <div className="receipt-slip__sign-name">{signatoryName}</div>
-          </div>
-        </aside>
+      <div className="factura-caja factura-usuario">
+        <div className="tinte"><small style={{ color }}>Usuario</small><strong>{customerName.toUpperCase()}</strong></div>
+        <div className="tinte"><small style={{ color }}>Código</small><strong>{customerCode}</strong></div>
+        <div><small>Dirección</small><span>{address}</span></div>
+        <div><small>Periodo</small><span>{month.toUpperCase()}</span></div>
       </div>
+      <div className="factura-caja factura-lecturas">
+        <div><small>Lectura anterior</small><strong>{previousMeter} m³</strong></div>
+        <div><small>Lectura actual</small><strong>{currentMeter} m³</strong></div>
+        <div><small>Consumo</small><strong className="factura-consumo" style={{ color }}>{usage} m³</strong></div>
+      </div>
+      <div className="factura-caja factura-conceptos">
+        <span>Consumo de acueducto <em>({usage} m³ × {money(waterRate)})</em></span><b>{money(Math.max(totalAmount - adminFee, 0))}</b>
+        <span>{layout.fixedFeeLabel}</span><b>{money(adminFee)}</b>
+      </div>
+      <div className="factura-total" style={{ background: color }}><span>TOTAL A PAGAR</span><b>{money(totalAmount)}</b></div>
+      <div className="factura-caja factura-pie">
+        <div><small>Fecha límite de pago</small><strong style={{ color }}>{dueDateLabel(period, dueDay)}</strong></div>
+        <div><small>Referencia</small><strong>{reference}</strong></div>
+        <div className="factura-sello"><span>{layout.stampLabel || 'Sello'}{signatoryName ? ` · ${signatoryName}` : ''}{signatoryTitle ? ` (${signatoryTitle})` : ''}</span></div>
+      </div>
+      {layout.notes.length > 0 && (
+        <ol className="factura-notas">
+          {layout.notes.map((note, index) => <li key={index}>{renderReceiptNote(note, dueDay, lateFee, layout)}</li>)}
+        </ol>
+      )}
+      {contact && <p className="factura-contacto">Contacto: {contact}</p>}
     </article>
   )
 }

@@ -82,6 +82,32 @@ class ReceiptLayoutSettingsTest extends TestCase
         $this->getJson("/api/admin/receipts/batches/{$batchId}/pdf")->assertOk();
     }
 
+    public function test_contact_fields_and_a_readable_color_are_saved(): void
+    {
+        $this->seed(\Database\Seeders\PamsimasSeeder::class);
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::query()->where('role', 'admin')->firstOrFail());
+        $layout = ['org_name' => 'ACUEDUCTO DEL SUR', 'title' => 'Factura', 'fixed_fee_label' => 'Cargo fijo',
+            'org_phone' => '300 000 0000', 'org_email' => 'acueducto@correo.com', 'org_web' => 'www.acueducto.com', 'accent_color' => '#2537B8'];
+        $this->patchJson('/api/admin/settings', $this->settingsPayload($layout))->assertOk();
+        $this->getJson('/api/admin/settings')->assertOk()
+            ->assertJsonPath('data.settings.receipt_layout.org_phone', '300 000 0000')
+            ->assertJsonPath('data.settings.receipt_layout.org_email', 'acueducto@correo.com')
+            ->assertJsonPath('data.settings.receipt_layout.accent_color', '#2537B8');
+    }
+
+    public function test_light_or_invalid_colors_are_rejected(): void
+    {
+        $this->seed(\Database\Seeders\PamsimasSeeder::class);
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::query()->where('role', 'admin')->firstOrFail());
+        $base = ['org_name' => 'X', 'title' => 'Factura', 'fixed_fee_label' => 'Cargo fijo'];
+        foreach (['#FFFF00', '#06A96F', 'verde', '#12345'] as $malo) {   // amarillo y el verde claro del kit no se leen al imprimir
+            $this->patchJson('/api/admin/settings', $this->settingsPayload([...$base, 'accent_color' => $malo]))
+                ->assertUnprocessable()->assertJsonValidationErrors('settings.receipt_layout.accent_color');
+        }
+        $this->assertSame(\App\Support\ReceiptLayout::DEFAULT_COLOR, \App\Support\ReceiptLayout::accentColor(['accent_color' => '#FFFF00']));
+        $this->assertGreaterThanOrEqual(4.5, \App\Support\ReceiptLayout::contrastOnWhite(\App\Support\ReceiptLayout::DEFAULT_COLOR));
+    }
+
     public function test_layout_validation_rejects_too_many_notes(): void
     {
         $this->seed(PamsimasSeeder::class);

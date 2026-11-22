@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class ReceiptPdfService
 {
-    private const SLOTS_PER_PAGE = 3;
+    private const SLOTS_PER_PAGE = ReceiptBatchService::SLOTS_PER_PAGE;
 
     public function generateForBatch(ReceiptBatch $batch): string
     {
@@ -30,17 +30,22 @@ class ReceiptPdfService
         $dueDay = (int) (data_get(Setting::query()->where('key', 'billing_period')->value('value'), 'due_day') ?? 25);
         $lateFee = (float) (Setting::query()->where('key', 'late_fee')->value('value') ?? 2000);
 
+        // Lo impreso no cambia (HARNESS R4): un lote viejo de 3 por hoja se vuelve a
+        // generar con su plantilla original (V1, A4); los nuevos, con la V2 (2 por hoja carta).
+        $porHoja = (int) ($batch->slots_per_page ?: self::SLOTS_PER_PAGE);
+        $esV1 = $porHoja === 3;
         $pages = $batch->receipts->values()
-            ->chunk(self::SLOTS_PER_PAGE)
+            ->chunk($porHoja)
             ->map(fn ($chunk) => $chunk->values()->all())
             ->all();
 
-        $pdfContent = Pdf::loadView('receipts.batch-pdf', [
+        $pdfContent = Pdf::loadView($esV1 ? 'receipts.batch-pdf' : 'receipts.factura-pdf', [
             'currentLayout' => ReceiptLayout::current(),
             'dueDay' => $dueDay,
             'lateFee' => $lateFee,
             'pages' => $pages,
-        ])->setPaper('a4', 'portrait')->output();
+            'porHoja' => $porHoja,
+        ])->setPaper($esV1 ? 'a4' : 'letter', 'portrait')->output();
 
         $relativePath = "receipts/{$batch->batch_number}.pdf";
         // Deliberately the "local" disk, not "public": these PDFs carry
