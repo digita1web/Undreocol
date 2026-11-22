@@ -53,7 +53,11 @@ EOF
 )"
 
 # 1. Buscar la versión (incluye borradores) o crearla como borrador.
-ID="$(api "$API/releases?per_page=100" | ETIQUETA="$ETIQUETA" python3 -c 'import sys,json,os; print(next((str(r["id"]) for r in json.load(sys.stdin) if r["tag_name"]==os.environ["ETIQUETA"]), ""))')"
+# También por nombre: al pasar una versión publicada a borrador, GitHub puede cambiarle la
+# etiqueta por «untagged-…» (T38); se reconoce por su nombre «UndreoCol AAAA.MM.DD».
+LISTA="$(api "$API/releases?per_page=100")"
+ID="$(printf '%s' "$LISTA" | ETIQUETA="$ETIQUETA" python3 -c 'import sys,json,os; e=os.environ["ETIQUETA"]; print(next((str(r["id"]) for r in json.load(sys.stdin) if r["tag_name"]==e or r["name"]=="UndreoCol "+e.lstrip("v")), ""))')"
+ETIQUETA_VIEJA="$(printf '%s' "$LISTA" | ID="$ID" python3 -c 'import sys,json,os; print(next((r["tag_name"] for r in json.load(sys.stdin) if str(r["id"])==os.environ["ID"]), ""))')"
 if [ -n "$ID" ]; then
   echo "== La versión $ETIQUETA ya existe: se pasa a borrador mientras se suben los archivos."
   api -X PATCH "$API/releases/$ID" -d '{"draft": true}' >/dev/null
@@ -65,8 +69,13 @@ fi
 
 # 2. Subir (reemplazando lo que hubiera con el mismo nombre).
 for f in "${ARCHIVOS[@]}"; do
-  VIEJO="$(api "$API/releases/$ID/assets" | NOMBRE="$f" python3 -c 'import sys,json,os; print(next((str(a["id"]) for a in json.load(sys.stdin) if a["name"]==os.environ["NOMBRE"]), ""))')"
-  [ -n "$VIEJO" ] && api -X DELETE "$API/releases/assets/$VIEJO" >/dev/null
+  HUELLA_F="$(sha256sum "$CARPETA/$f" | cut -d' ' -f1)"
+  read -r VIEJO DIGEST_VIEJO <<< "$(api "$API/releases/$ID/assets" | NOMBRE="$f" python3 -c 'import sys,json,os; a=next((a for a in json.load(sys.stdin) if a["name"]==os.environ["NOMBRE"]), None); print((str(a["id"])+" "+(a.get("digest") or "-")) if a else "")')"
+  if [ -n "${VIEJO:-}" ] && [ "${DIGEST_VIEJO:-}" = "sha256:$HUELLA_F" ]; then
+    echo "== $f ya está subido y es idéntico: no se vuelve a subir."
+    continue
+  fi
+  [ -n "${VIEJO:-}" ] && api -X DELETE "$API/releases/assets/$VIEJO" >/dev/null
   subido=""
   for intento in 1 2 3 4 5; do
     echo "== Subiendo $f ($(du -h "$CARPETA/$f" | cut -f1)), intento $intento de 5..."
@@ -91,7 +100,12 @@ if [ -n "$HUELLA_GITHUB" ] && [ "$HUELLA_GITHUB" != "$HUELLA_LOCAL" ]; then
 fi
 
 # 4. Publicar.
-URL_PAGINA="$(api -X PATCH "$API/releases/$ID" -d '{"draft": false, "make_latest": "true"}' | json 'd["html_url"]')"
+PUBLICAR="$(ETIQUETA="$ETIQUETA" RAMA="$RAMA" python3 -c 'import json,os; print(json.dumps({"draft": False, "make_latest": "true", "tag_name": os.environ["ETIQUETA"], "target_commitish": os.environ["RAMA"], "name": "UndreoCol " + os.environ["ETIQUETA"].lstrip("v")}))')"
+URL_PAGINA="$(api -X PATCH "$API/releases/$ID" -d "$PUBLICAR" | json 'd["html_url"]')"
+# Etiqueta «untagged-…» que dejó GitHub: ya no la usa nadie.
+if [[ "${ETIQUETA_VIEJA:-}" == untagged-* ]]; then
+  api -X DELETE "$API/git/refs/tags/$ETIQUETA_VIEJA" >/dev/null 2>&1 && echo "== Se borró la etiqueta sobrante $ETIQUETA_VIEJA." || true
+fi
 echo
 echo "LISTO. Versión publicada: $URL_PAGINA"
 echo "Huella SHA-256 comprobada: $HUELLA_LOCAL"

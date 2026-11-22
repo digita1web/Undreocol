@@ -399,4 +399,6 @@ Lo que cada chat deja al usuario al terminar está en [CLAUDE.md](CLAUDE.md) (se
 - comprueba la huella SHA-256 que guarda GitHub;
 - **solo entonces publica**.
 
-Si falla, la versión queda en borrador y la página sigue bajando la anterior; basta volver a ejecutar el mismo comando. (T37: la versión anterior del script creaba la versión publicada **antes** de subir el archivo. El 2026-11-22 una subida cortada por el proxy dejó publicada la `v2026.11.22` vacía, y el botón de descarga dio «Not Found».)
+Si falla, la versión queda en borrador y la página sigue bajando la anterior; basta volver a ejecutar el mismo comando. Si los archivos ya están subidos con la misma huella, no los vuelve a subir.
+
+(T38: al pasar a borrador una versión ya publicada, GitHub le cambia la etiqueta por `untagged-…` y, al publicarla, queda con ese nombre. El script busca la versión también por su nombre, «UndreoCol AAAA.MM.DD», publica con `tag_name` explícito y borra la etiqueta `untagged-…` sobrante. Ocurrió con la v2026.11.22: la descarga funcionó, pero con el nombre equivocado.) (T37: la versión anterior del script creaba la versión publicada **antes** de subir el archivo. El 2026-11-22 una subida cortada por el proxy dejó publicada la `v2026.11.22` vacía, y el botón de descarga dio «Not Found».)
