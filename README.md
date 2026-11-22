@@ -49,7 +49,7 @@ El estado detallado, los pendientes y la hoja de ruta están en [CONTINUIDAD.md]
 
 ## Instalación para un acueducto
 
-Siga la guía paso a paso, escrita para el encargado del acueducto: **[docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md)** (unos 40 minutos la primera vez).
+Descargue **`UndreoCol-Instalador.exe`** desde la página **<https://digita1web.github.io/Undreocol/>** (o desde *Releases*), haga doble clic y siga el asistente, como cualquier programa. Necesita la clave de licencia de su acueducto. La guía paso a paso, escrita para el encargado del acueducto, está en **[docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md)**.
 
 Requisitos mínimos:
 
@@ -72,7 +72,8 @@ Requisitos mínimos:
 |---|---|
 | [`be/`](be/) | Backend: Laravel 12 + PHP 8.4, base SQLite |
 | [`fe/`](fe/) | Frontend: React + Vite + TypeScript (app instalable con service worker) |
-| [`instalacion/`](instalacion/) | Instalador de Windows (`.bat` y PowerShell), plantillas, `versiones.psd1` y pruebas en Linux |
+| [`instalacion/`](instalacion/) | Instalador de Windows: `.exe` (NSIS, `construir_instalador.sh`), scripts de PowerShell, plantillas, `versiones.psd1` y pruebas en Linux |
+| [`landing/`](landing/) | Página pública (GitHub Pages): descarga y contacto |
 | [`scripts/`](scripts/) | Verificaciones: `check_i18n.py`, prueba de humo y pruebas de punta a punta en navegador |
 | [`undreocol_brand_kit/`](undreocol_brand_kit/) | Logo, íconos y colores de la marca |
 

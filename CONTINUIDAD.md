@@ -26,8 +26,8 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | 4 | Foto obligatoria + OCR offline (Tesseract.js) ajustado al medidor **Rain Meter LXSG‑13D1** (solo rodillos negros = m³; rodillo dudoso resaltado); el lector confirma | ✅ Hecho (probado sin red en navegador real; falta medir precisión con fotos reales, §5.2) |
 | 5 | Instalación en el **PC Windows** de la oficina: paquete + `INSTALAR.bat`, arranque automático, **HTTPS local** con CA propia (Caddy), copias **cifradas** a USB y Cloudflare R2, restauración y actualización | 🟡 **Hecho y probado en Linux**; falta la verificación manual en Windows real, con Android real y con R2 real (HARNESS §8.5) |
 | 8a | **Comercial:** licencia propietaria y clave de suscripción (aviso, gracia, solo consulta) | ✅ Hecho (2026-11-21) |
-| 8b | **Instalador `.exe`** como un programa común (asistente, clave de licencia, accesos directos) | ⏭️ **Siguiente** |
-| 8c | **Página de descarga** (landing) con GitHub Pages; contacto por WhatsApp, correo y formulario. El repositorio de código sigue **público** con [AVISO-LEGAL.md](AVISO-LEGAL.md) (decisión del usuario) | ⏳ Pendiente |
+| 8b | **Instalador `.exe`** como un programa común (asistente, clave de licencia, accesos directos, actualizar, desinstalar conservando datos) | 🟡 Hecho y verificado en Linux/Wine; **falta probarlo en un Windows real** (Anexo A) |
+| 8c | **Página de descarga** (landing) con GitHub Pages; contacto por WhatsApp, correo y formulario. El repositorio de código sigue **público** con [AVISO-LEGAL.md](AVISO-LEGAL.md) (decisión del usuario) | 🟡 Hecha; falta que el usuario active Pages, ponga sus datos de contacto en `landing/config.js` y publique el primer *Release* |
 | 6 | *(Opcional, ~USD 10/año por dominio)* Cloudflare Tunnel para sincronizar desde cualquier lugar y publicar el sitio | ⏳ Cuando haya presupuesto |
 | 7 | Medidores digitales; eventualmente todo en Cloudflare (Workers + D1, que es SQLite) | ⏳ Futuro |
 

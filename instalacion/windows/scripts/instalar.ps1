@@ -16,6 +16,7 @@ param(
     [switch]$SinCopias,                # no ofrecer configurar las copias al final
     [string]$ClaveAdmin,
     [string]$ClaveLicencia,            # clave que entrega el proveedor (si no, se pide en pantalla)
+    [string]$ArchivoResumen,           # lo usa el instalador .exe: ahí deja la dirección y la contraseña inicial
     [switch]$SoloHerramientas,         # lo usa ACTUALIZAR: solo pone al día PHP, Caddy y restic
     # Solo con -Restaurar y -NoPreguntar (si no, se preguntan en pantalla):
     [ValidateSet('usb', 'r2', '')][string]$Origen = '',
@@ -58,7 +59,12 @@ try {
         if ($libreGb -lt 5) { throw "Hay solo $libreGb GB libres en $unidad`: se necesitan al menos 5 GB." }
     }
     $marcaCompleta = Join-Path $script:Config 'instalacion-completa.txt'
-    if ((Test-Path $marcaCompleta) -and -not $Restaurar -and -not $SoloHerramientas) {
+    # Reinstalación: se desinstaló conservando los datos (desinstalar.ps1) y ahora se instala
+    # de nuevo. Se reutilizan la base, las fotos, la licencia, la dirección y el .env guardado.
+    $envConservado = Join-Path $script:Config 'env.conservado'
+    $reinstalar = (Test-Path $marcaCompleta) -and (Test-Path $envConservado) -and -not (Test-Path (Join-Path $script:Be 'artisan')) -and -not $Restaurar -and -not $SoloHerramientas
+    if ($reinstalar) { Log '  Se encontraron datos de una instalación anterior: se reinstala el programa y se conservan.' }
+    if ((Test-Path $marcaCompleta) -and -not $Restaurar -and -not $SoloHerramientas -and -not $reinstalar) {
         throw "UndreoCol ya está instalado en $Raiz. Para instalar una versión nueva use ACTUALIZAR.bat. No se borra nada."
     }
     if ((Test-Path $script:DbRuta) -and -not (Test-Path $marcaCompleta) -and -not $Restaurar -and -not $SoloHerramientas) {
@@ -100,7 +106,8 @@ try {
         $marca = { param($carpeta, $version) (Test-Path (Join-Path $carpeta 'version.txt')) -and ((Get-Content (Join-Path $carpeta 'version.txt')).Trim() -eq $version) }
 
         # Visual C++ (lo exige PHP para Windows). El instalador de Microsoft es seguro de repetir.
-        $vc = Join-Path $script:Raiz 'descargas/vc_redist.x64.exe'
+        $vc = Join-Path $script:Paquete 'descargas/vc_redist.x64.exe'      # incluido en el instalador .exe
+        if (-not (Test-Path $vc)) { $vc = Join-Path $script:Raiz 'descargas/vc_redist.x64.exe' }
         New-Item -ItemType Directory -Path (Join-Path $script:Raiz 'descargas') -Force | Out-Null
         if (-not (Test-Path $vc)) {
             [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -198,6 +205,10 @@ cgi.force_redirect = 0
     # ---------------- 3. Red ----------------
     Titulo 'Paso 3 de 7 · Dirección de red del PC'
     $det = Detectar-Ip
+    if (-not $Ip -and $reinstalar) {
+        $previa = Leer-JsonConfig 'instalacion.json'
+        if ($previa -and $previa.ip) { $Ip = $previa.ip; Log "  Se conserva la dirección anterior: $Ip" }
+    }
     if (-not $Ip) {
         if (-not $det) { throw 'No se pudo detectar la IP de la red. Conecte el PC al router y repita (o use -Ip).' }
         Write-Host "  Este PC tiene la dirección $($det.Ip) en la red '$($det.Nombre)'."
@@ -234,7 +245,28 @@ cgi.force_redirect = 0
     }
     Guardar-JsonConfig 'instalacion.json' ([pscustomobject]@{ ip = $Ip; puerto_https = $PuertoHttps; puerto_http = $PuertoHttp; modo_php = $ModoPhp; instalado = (Get-Date).ToString('s') })
 
-    if ($Restaurar) {
+    if ($reinstalar) {
+        # ---------------- Reinstalar sobre los datos conservados ----------------
+        Titulo 'Paso 4 de 7 · Recuperando la configuración y los datos'
+        $envApp = Join-Path $script:Be '.env'
+        Copy-Item $envConservado $envApp -Force
+        Proteger-Archivo $envApp
+        Poner-ValorEnv $envApp 'DB_DATABASE' $script:DbRuta
+        Asegurar-AjustesBase -ArchivoEnv $envApp
+        Actualizar-UrlEnEnv -ArchivoEnv $envApp -Ip $Ip -PuertoHttps $PuertoHttps
+        $null = Artisan -Argumentos @('migrate', '--force')
+        Optimizar-App
+        Titulo 'Paso 5 de 7 · Servidor HTTPS y arranque automático'
+        $null = Escribir-Caddyfile -Ip $Ip -PuertoHttps $PuertoHttps -PuertoHttp $PuertoHttp -ModoPhp $ModoPhp
+        Registrar-TareaServidor
+        $copiasCfg = Leer-JsonConfig 'copias.json'
+        if ($copiasCfg) { Registrar-TareaCopia -Horas (Horas-Copia $copiasCfg) }
+        Iniciar-Servidor -ModoPhp $ModoPhp
+        Remove-Item $envConservado -Force
+        Remove-Item (Join-Path $Raiz 'LEAME-DATOS-CONSERVADOS.txt') -Force -ErrorAction SilentlyContinue
+        $claveInicial = $null
+        Log '  Datos recuperados: la base, las fotos y la licencia son las de antes.'
+    } elseif ($Restaurar) {
         # ---------------- Restaurar datos en vez de crear unos nuevos ----------------
         Titulo 'Paso 4 de 7 · Restaurando los datos desde la copia'
         Registrar-TareaServidor
@@ -309,6 +341,23 @@ cgi.force_redirect = 0
     Log '  El servidor responde por HTTPS en la dirección de los celulares.'
 
     Set-Content -Path $marcaCompleta -Value (Get-Date).ToString('s')
+    if ($ArchivoResumen) {
+        # Hoja para el encargado (la muestra el instalador .exe al terminar). La contraseña
+        # es TEMPORAL: el sistema obliga a cambiarla en el primer ingreso.
+        $lineas = @(
+            'UndreoCol - datos de acceso', '===========================', '',
+            "Dirección (en este PC y en los celulares):  https://$Ip$(Sufijo-Puerto $PuertoHttps)", '')
+        if ($claveInicial) {
+            $lineas += @('Usuario administrador:   admin', "Contraseña temporal:     $claveInicial",
+                '(El sistema le pedirá cambiarla al entrar. Después de cambiarla, BORRE este archivo.)', '')
+        }
+        $lineas += @(
+            "Certificado para los celulares:  http://$Ip$(if ($PuertoHttp -ne 80) { ":$PuertoHttp" })/ca.crt",
+            "Huella del certificado:  $huella", '',
+            'Siguiente paso: configure las copias de seguridad (menú Inicio > UndreoCol > Configurar copias de seguridad).',
+            "Guía completa: $(Join-Path $Raiz 'docs\INSTALACION-WINDOWS.md')")
+        [System.IO.File]::WriteAllText($ArchivoResumen, (($lineas -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($true)))
+    }
     if (Test-Path (Join-Path $script:Paquete 'VERSION.txt')) { Copy-Item (Join-Path $script:Paquete 'VERSION.txt') (Join-Path $Raiz 'VERSION.txt') -Force }
     Titulo 'LISTO'
     Write-Host "  Dirección para los celulares y este PC:  https://$Ip$(Sufijo-Puerto $PuertoHttps)" -ForegroundColor Green
@@ -321,7 +370,7 @@ cgi.force_redirect = 0
     Write-Host ''
     Write-Host "  Para cada celular: abra  http://$Ip$(if ($PuertoHttp -ne 80) { ":$PuertoHttp" })/ca.crt  e instale el certificado (guía, sección 'Celulares')."
     Write-Host "  Huella del certificado (compárela al instalarlo): $huella"
-    if (-not $SinCopias -and -not $Restaurar) {
+    if (-not $SinCopias -and -not $Restaurar -and -not $reinstalar) {
         Write-Host ''
         if (Confirmar '¿Configurar ahora las copias de seguridad (USB y Cloudflare R2)?') {
             $p2 = @{ Raiz = $Raiz }

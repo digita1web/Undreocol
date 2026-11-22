@@ -247,6 +247,9 @@ Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el forma
 | T31 | Con SQLite en modo WAL, poner una `database.sqlite` nueva junto a un `-wal`/`-shm` viejo la daña | `Quitar-ArchivosBase` (servidor detenido) antes de reemplazar la base al restaurar o volver atrás; al apartar una base se apartan también sus `-wal`/`-shm` |
 | T32 | Si la actualización fallaba **antes** de cambiar el código (p. ej. al hacer la copia local), la vuelta atrás copiaba esa copia, quizá a medias, encima de la base viva | La base se devuelve solo si `$cambioHecho` (ya se cambió el código y pudo correr una migración) |
 | T33 | Cada dirección (`https://IP`) es un sitio distinto para el navegador: si cambia la IP del PC, las lecturas **sin enviar** de los celulares quedan en IndexedDB bajo la dirección vieja y no se envían a la nueva | IP reservada en el router (guía §2). `CAMBIAR-IP` y la restauración avisan y piden confirmar; lo recomendado es devolverle al PC su IP de antes |
+| T34 | Confiar solo en el código de salida de PowerShell: si no arranca, NSIS deja `$0` como estaba; y un `powershell.exe` falso o bloqueado (Wine trae uno de mentira) devuelve 0 sin hacer nada. El instalador decía «quedó listo» sin instalar | `ClearErrors` + `StrCpy $0 "no-inicio"` antes de `ExecWait`, revisar `${Errors}`, y exigir la **prueba**: `datos\config\instalacion-completa.txt` (o `VERSION.txt` = versión nueva al actualizar) |
+| T35 | NSIS es un programa de 32 bits: en Windows de 64 bits, `$SYSDIR` apunta a `SysWOW64` y se abriría el PowerShell de 32 bits | `${DisableX64FSRedirection}` y `SetRegView 64` en las secciones |
+| T36 | Probar el `.exe` con Wine: el Wine del equipo solo trae 32 bits (`wine32`), así que el instalador real se niega («necesita 64 bits»). En Xvfb no hay gestor de ventanas, por eso los clics de `xdotool` no llegan | Compilar con `-DPRUEBA_UI` (salta solo la comprobación de 64 bits; nunca para publicar) y usar `xdotool windowfocus --sync` + teclado (Tab, flechas, Enter) |
 | T8 | La validación de Laravel muestra claves crudas (`validation.required`) si `APP_LOCALE` no tiene archivo de idioma | `APP_LOCALE=es`, `APP_FALLBACK_LOCALE=en`; textos en `be/lang/es/validation.php` |
 
 ---
@@ -313,6 +316,35 @@ instalacion/pruebas/probar_todo.sh /tmp/undreocol-pruebas      # ~10 min: constr
 | `prueba_actualizacion.sh` | Actualización con migración nueva sin tocar datos ni fotos; **se niega** si ninguna copia se guarda; avisa y sigue si una guardó; migración rota ⇒ **vuelta atrás automática** (base y código) |
 
 `smoke_ui.mjs` y `e2e_sin_conexion.mjs` aceptan HTTPS (`SMOKE_CA_CERT` / `CA_CERT=root.crt,intermediate.crt`, T26; proxy, T25). Se corrió `smoke_ui` contra el PC "restaurado": suscriptores y lectores con los mismos datos, sin errores de consola.
+
+### 8.6 Instalador `.exe` (NSIS)
+
+```bash
+instalacion/construir_instalador.sh [salida]   # paquete + PHP/Caddy/restic/VC++ verificados + makensis → UndreoCol-Instalador-<versión>.exe (~100 MB)
+```
+
+- **NSIS sin sudo:** `apt-get download nsis nsis-common` y `dpkg-deb -x` de cada `.deb` en `~/.local/nsis`. El script usa `~/.local/nsis/usr/bin/makensis` con `NSISDIR=~/.local/nsis/usr/share/nsis`. Licencia de NSIS: zlib.
+- [instalacion/exe/undreocol.nsi](instalacion/exe/undreocol.nsi):
+  - Asistente en español (MUI2), con la licencia propietaria (aceptación obligatoria), la clave de licencia (valida el prefijo `UNDREOCOL1.`) o la opción *restaurar desde una copia*.
+  - Copia el paquete a `$PLUGINSDIR` y ejecuta **los mismos** `instalar.ps1` / `actualizar.ps1` probados en Linux.
+  - Si ya está instalado, **actualiza**. Si hay datos conservados de una desinstalación, **reinstala** y los recupera (`env.conservado`).
+  - Crea accesos directos y la entrada en "Agregar o quitar programas", con un desinstalador (`desinstalar.ps1`) que **conserva los datos** salvo doble confirmación. Instalación sin ventanas: `/S /CLAVE=...`.
+- **Programas incluidos** (`descargas\` del paquete, caché en `~/.cache/undreocol-descargas`): PHP, Caddy y restic con su SHA-256 de `versiones.psd1`; el VC++ de Microsoft con su firma verificada en el PC (no tiene huella fija). `-WX`: cualquier aviso de NSIS es error.
+- **Sin firma de código:** SmartScreen muestra "Windows protegió su PC" (la guía explica *Más información → Ejecutar de todas formas*). Un certificado de firma de código cuesta aproximadamente USD 100–300 al año; queda pendiente si se quiere quitar el aviso.
+- **Verificado en Linux:**
+  - compila sin avisos;
+  - contenido revisado con `7z l` (sin `.env` ni datos);
+  - en Wine con `-DPRUEBA_UI` (T36): bienvenida, licencia (Siguiente bloqueado hasta aceptar), página de la clave (rechaza una clave inválida), avance limpio sin listar archivos y **error claro cuando PowerShell no instala** (T34).
+  - Los scripts que llama (`-ArchivoResumen`, reinstalación, `desinstalar.ps1`) se prueban en `probar_todo.sh` (prueba 4).
+
+### 8.7 Página pública (landing)
+
+- [landing/](landing/): HTML y CSS estáticos, sin dependencias salvo la fuente de Google Fonts.
+  - Usa los colores del kit, con texto en `#007A55` (AA). Diseño adaptable (verificado a 390 px sin desplazamiento horizontal) y con `prefers-reduced-motion`.
+  - Capturas **reales** del sistema en WebP (≈ 430 KB en total).
+- Datos de contacto **solo** en [landing/config.js](landing/config.js): `whatsapp`, `correo` y `formspree` (ID del formulario; los mensajes llegan al correo). Un canal vacío no se muestra.
+- Publicación: [.github/workflows/pagina.yml](.github/workflows/pagina.yml) despliega `landing/` en GitHub Pages en cada push que la toque. **Una vez**, en GitHub: *Settings → Pages → Source: GitHub Actions*. Dirección: `https://digita1web.github.io/Undreocol/`.
+- Descarga: el botón apunta a `releases/latest/download/UndreoCol-Instalador.exe`. Cada versión se publica en *Releases* subiendo `UndreoCol-Instalador.exe` (nombre fijo) y su `.sha256`, que genera `construir_instalador.sh`.
 
 ### 8.5 Qué NO se ha probado (lista de verificación manual: Anexo A del documento)
 

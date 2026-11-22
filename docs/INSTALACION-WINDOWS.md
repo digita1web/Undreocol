@@ -48,18 +48,24 @@ Si algún día cambia la dirección, vea la sección 9.
 
 ## 3. Instalar
 
-1. Descargue el paquete `UndreoCol-…-windows.zip` (se lo entrega quien le dio el sistema, o está en la página de versiones del proyecto: <https://github.com/digita1web/Undreocol/releases>).
-2. Haga clic derecho en el archivo → *Extraer todo…* → extraiga en el **Escritorio**.
-3. Abra la carpeta extraída y haga **doble clic en `INSTALAR.bat`**. Windows pedirá permiso de administrador: diga **Sí**.
-   - Si aparece "Windows protegió su PC", clic en *Más información* → *Ejecutar de todas formas*.
-4. Escriba **1** (instalar por primera vez).
-5. Espere. Descarga programas oficiales (PHP, Caddy, restic), los verifica con una huella de seguridad y los instala. Puede tardar 5–10 minutos. Verá "Paso 1 de 7 … Paso 7 de 7".
-6. Si el instalador pregunta si marca la red como **Privada**, responda **S**. (El firewall solo deja entrar a la red privada de la oficina.)
-7. Al final verá **LISTO**, con:
+1. Descargue el instalador **`UndreoCol-Instalador.exe`** desde la página de UndreoCol (botón *Descargar instalador*) o desde la página de versiones: <https://github.com/digita1web/Undreocol/releases>. Pesa unos 100 MB porque trae todo lo necesario: **no necesita internet para instalar**.
+2. Haga **doble clic** en el archivo. Windows pedirá permiso de administrador: diga **Sí**.
+   - Si aparece **"Windows protegió su PC"**: clic en *Más información* → *Ejecutar de todas formas*. Es normal en programas nuevos; descárguelo solo de la página oficial.
+3. Siga el asistente:
+   1. **Bienvenida** → *Siguiente*.
+   2. **Licencia**: lea los términos, elija *Acepto* → *Siguiente*.
+   3. **Licencia del acueducto**: pegue la **clave de licencia** que le entregó Mateo Castro (empieza por `UNDREOCOL1.`). Si todavía no la tiene, déjela vacía: el sistema quedará en *solo consulta* hasta que la ingrese en *Ajustes → Licencia*. Deje marcado **Instalación nueva**. → *Instalar*.
+4. Espere entre 5 y 10 minutos. Se abre una ventana negra con el avance (*Paso 1 de 7 … Paso 7 de 7*): **no la cierre**.
+5. Al terminar, el asistente dice **"UndreoCol quedó listo"** y deja en su escritorio el archivo **«UndreoCol - datos de acceso»** con:
    - la **dirección** (ej. `https://192.168.1.50`),
-   - el usuario `admin` y una **contraseña temporal**: **escríbala en papel ahora**, no se vuelve a mostrar,
-   - la **huella del certificado** (un código largo con dos puntos). Anótela también: sirve para comprobar el certificado en los celulares.
-8. Siga con la configuración de copias (paso 5) cuando el instalador lo ofrezca.
+   - el usuario `admin` y una **contraseña temporal**: anótela en papel; el sistema pide cambiarla al entrar. Después **borre ese archivo**.
+   - la **huella del certificado** (un código largo con dos puntos), para comprobar el certificado en los celulares.
+6. Quedan accesos directos en el escritorio (**UndreoCol**) y en el menú Inicio → **UndreoCol**: *Abrir UndreoCol*, *Estado del sistema*, *Hacer una copia de seguridad ahora*, *Configurar copias de seguridad*, *Mostrar claves de las copias*, *Cambiar la dirección del PC*, *Restaurar desde una copia*, *Guía* y *Desinstalar*.
+7. Siga con las copias de seguridad (paso 5): menú Inicio → UndreoCol → **Configurar copias de seguridad**.
+
+**Si algo falla:** el asistente lo dice y no deja nada a medias que estorbe; vuelva a ejecutarlo. El detalle queda en `C:\UndreoCol\datos\logs\instalacion.log`.
+
+**Para técnicos (opcional):** instalación sin ventanas con `UndreoCol-Instalador.exe /S /CLAVE=UNDREOCOL1....`. También existe el paquete `.zip` con `INSTALAR.bat` (el mismo proceso, en una ventana de texto).
 
 **Qué se creó en el PC**
 
@@ -69,7 +75,7 @@ Si algún día cambia la dirección, vea la sección 9.
 | `C:\UndreoCol\datos` | **La base de datos, las fotos de los medidores, los soportes de pago, los logos, el certificado propio** | **NUNCA** |
 | `C:\UndreoCol\herramientas` | PHP, Caddy, restic | No |
 
-Puede borrar la carpeta que extrajo en el Escritorio (guarde el `.zip` por si hay que reinstalar).
+Guarde el instalador `.exe` por si hay que reinstalar.
 
 ---
 
@@ -176,13 +182,16 @@ El certificado le dice al celular que el PC de la oficina es de confianza; sin �
 
 ## 8. Actualizar a una versión nueva (sin perder datos)
 
-1. Descargue el `.zip` nuevo y extráigalo en el Escritorio (carpeta nueva).
-2. Doble clic en **ACTUALIZAR.bat** de la carpeta **nueva**.
-3. El programa, solo: hace una **copia cifrada previa**, hace otra copia local de la base, cambia el programa (sin tocar `datos`), aplica los cambios a la base y comprueba que los datos son los mismos.
-4. Si algo falla, **vuelve a la versión anterior solo** y se lo dice. Si la copia previa no se puede hacer, **no actualiza**.
-5. La versión anterior queda en `C:\UndreoCol\app.anterior-…` por si hace falta.
+1. Descargue el **`UndreoCol-Instalador.exe` nuevo** y ábralo. El asistente detecta que UndreoCol ya está instalado y dice que lo va a **actualizar**: *Siguiente* → *Instalar*. (Con el paquete `.zip`, el equivalente es **ACTUALIZAR.bat**.)
+2. El programa, solo: hace una **copia cifrada previa**, hace otra copia local de la base, cambia el programa (sin tocar `datos`), aplica los cambios a la base y comprueba que los datos son los mismos.
+3. Si algo falla, **vuelve a la versión anterior solo** y se lo dice. Si la copia previa no se puede hacer, **no actualiza**.
+4. La versión anterior queda en `C:\UndreoCol\app.anterior-…` por si hace falta.
 
 Nunca se borran las fotos ni la base al actualizar.
+
+### Desinstalar
+
+Menú Inicio → UndreoCol → **Desinstalar UndreoCol**, o *Configuración → Aplicaciones → UndreoCol → Desinstalar*. El desinstalador pregunta si borra también los **datos**: la respuesta recomendada es **No**. Así la base, las fotos, la licencia y la configuración quedan en `C:\UndreoCol\datos`, y si vuelve a instalar UndreoCol en este PC, **los recupera todos** (misma contraseña, misma dirección y mismo certificado para los celulares). Borrar los datos pide una segunda confirmación y no tiene vuelta atrás sin una copia de seguridad.
 
 ---
 
@@ -230,6 +239,16 @@ Registros para quien da soporte: `C:\UndreoCol\datos\logs` (`instalacion.log`, `
 ## Anexo A — Lista de verificación manual (para quien instala, en el PC real)
 
 Los scripts de Windows se revisaron y se probaron en Linux con los mismos pasos (ver HARNESS.md), pero **nunca se han ejecutado en un Windows real**. Marque cada punto y anote lo que falle (con el archivo de `datos\logs`).
+
+**Instalador `.exe`**
+- [ ] Doble clic en `UndreoCol-Instalador.exe`: pide administrador; el asistente en español muestra el logo; *Siguiente* queda desactivado hasta elegir *Acepto*.
+- [ ] Una clave que no empieza por `UNDREOCOL1.` se rechaza con un aviso; una clave válida queda instalada (*Ajustes → Licencia* dice *Vigente*).
+- [ ] Termina en **"UndreoCol quedó listo"**; en el escritorio aparece «UndreoCol - datos de acceso» con la dirección y la contraseña temporal.
+- [ ] Los accesos directos del menú Inicio → UndreoCol abren lo que dicen; el del escritorio abre el navegador en `https://IP`.
+- [ ] *Configuración → Aplicaciones* muestra **UndreoCol** (editor: Mateo Castro, versión correcta).
+- [ ] Volver a abrir el **mismo** `.exe` ofrece **actualizar** (no reinstalar) y termina sin perder datos.
+- [ ] **Desinstalar** respondiendo *No* a borrar datos: el programa se quita y `C:\UndreoCol\datos` queda. Instalar de nuevo **recupera todo** (el administrador entra con su contraseña de siempre).
+- [ ] Si SmartScreen muestra "Windows protegió su PC", *Más información → Ejecutar de todas formas* funciona.
 
 **Instalación**
 - [ ] `INSTALAR.bat` → 1: pide administrador, termina en **LISTO**, sin errores rojos.

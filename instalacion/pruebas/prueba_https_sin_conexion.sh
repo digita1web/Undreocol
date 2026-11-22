@@ -11,12 +11,14 @@ A="$TRAB/A"
 detener_prueba "$A"; rm -rf "$A" "$TRAB/e2e"; mkdir -p "$TRAB"
 
 echo "== Instalando (scripts reales de PowerShell)…"
-instalar_prueba "$PAQ" "$A" | tee "$TRAB/instalacion.out" | grep -E "Paso|LISTO|ERROR|Contraseña|Dirección|Huella" || true
+instalar_prueba "$PAQ" "$A" -ArchivoResumen "$TRAB/resumen.txt" | tee "$TRAB/instalacion.out" | grep -E "Paso|LISTO|ERROR|Contraseña|Dirección|Huella" || true
 CLAVE="$(grep -oP 'Contraseña temporal:\s+\K\S+' "$TRAB/instalacion.out")"
 echo "$CLAVE" > "$TRAB/clave-admin.txt"
 esperar_https "$A" || { echo "El servidor HTTPS no responde"; exit 1; }
 IP="$(ip_local)"; D="$(ca_dir "$A")"
 
+grep -q "Contraseña temporal:     $CLAVE" "$TRAB/resumen.txt" && grep -q "https://$IP:$HTTPS_PUERTO" "$TRAB/resumen.txt" \
+  && echo "El resumen para el instalador .exe trae la dirección y la contraseña temporal" || { echo "Resumen incorrecto"; cat "$TRAB/resumen.txt"; exit 1; }
 echo "== Comprobaciones HTTPS"
 c -s --cacert "$D/root.crt" "https://$IP:$HTTPS_PUERTO/api/health"; echo
 test "$(c -s -o /dev/null -w '%{http_code}' --cacert "$D/root.crt" "https://$IP:$HTTPS_PUERTO/admin/inicio")" = 200 && echo "SPA /admin/inicio: 200"
