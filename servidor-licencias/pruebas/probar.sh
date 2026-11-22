@@ -79,6 +79,15 @@ NUEVA="$(c -b "$TMP/g" -X POST "$B/panel/acueducto/$ID/clave" | grep -o 'Contras
 [ -n "$NUEVA" ] && [ "$NUEVA" != "$CLAVE" ] && ok "contraseña nueva generada" 
 c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"correo\":\"tesoreria@sur.co\",\"contrasena\":\"$CLAVE\",\"instalacion\":\"$INST2\"}" "$B/api/activar" | grep -q 401 && ok "la contraseña anterior ya no sirve"
 
+echo "== El sistema del acueducto (Laravel) se activa contra este servidor"
+HTML="$(c -b "$TMP/g" -X POST --data-urlencode 'nombre=Acueducto El Roble' -d 'correo=roble@ejemplo.co&meses=12' "$B/panel/nuevo")"
+CLAVE3="$(printf '%s' "$HTML" | grep -o 'Contraseña temporal:<br><span class="credencial">[^<]*' | sed 's/.*">//')"
+touch "$TMP/sistema.sqlite"
+S="$(cd "$TMP" && DB_CONNECTION=sqlite DB_DATABASE="$TMP/sistema.sqlite" APP_ENV=testing UNDREOCOL_EQUIPO=PC-ROBLE php "$AQUI/pruebas/sistema.php" "$B" "$PUB" roble@ejemplo.co "$CLAVE3" 2>&1)"
+printf '%s\n' "$S" | grep -q '^vigente|Acueducto El Roble|roble@ejemplo.co|roble@ejemplo.co|clave_ok$' && ok "activado con correo y contraseña; el administrador entra con esos mismos datos" || bad "$S"
+printf '%s\n' "$S" | grep -q '^renovado|.*|si$' && ok "renueva solo con el secreto guardado" || bad "$S"
+printf '%s\n' "$S" | grep -q '^copiado|otro_equipo$' && ok "la base copiada a otro PC queda en solo consulta" || bad "$S"
+
 echo "== Límite de intentos"
 for i in $(seq 1 9); do c -o /dev/null -X POST -H 'content-type: application/json' -d "{\"correo\":\"otro@sur.co\",\"contrasena\":\"x$i\",\"instalacion\":\"$INST2\"}" "$B/api/activar"; done
 c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"correo\":\"otro@sur.co\",\"contrasena\":\"x\",\"instalacion\":\"$INST2\"}" "$B/api/activar" | grep -q 429 && ok "después de 8 intentos con un correo: 429 (espere 15 min)"

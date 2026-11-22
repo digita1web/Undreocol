@@ -52,6 +52,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('admin')->middleware(['password.changed', 'role:admin', 'license'])->group(function () {
         Route::get('/license', [LicenseController::class, 'show']);
         Route::put('/license', [LicenseController::class, 'update'])->middleware('throttle:10,1');
+        Route::post('/license/activar', [LicenseController::class, 'activate'])->middleware('throttle:10,1');
+        Route::post('/license/renovar', [LicenseController::class, 'renew'])->middleware('throttle:10,1');
         Route::get('/account', [AccountController::class, 'show']);
         Route::patch('/account', [AccountController::class, 'update']);
         Route::get('/dashboard', DashboardController::class);

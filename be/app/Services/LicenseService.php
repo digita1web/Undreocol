@@ -20,6 +20,9 @@ class LicenseService
 {
     public const SETTING = 'licencia';
 
+    /** Identificador propio de esta instalación (se crea una vez; va en las copias). */
+    public const SETTING_INSTALACION = 'instalacion';
+
     private const PREFIJO = 'UNDREOCOL1';
 
     /** Decodifica y verifica una clave. Devuelve sus datos o null si no es válida. */
@@ -56,15 +59,48 @@ class LicenseService
         return $datos;
     }
 
-    /** Guarda una clave nueva (ya verificada) conservando la fecha más alta vista. */
+    /**
+     * Identificador de este PC que se manda al servidor de licencias: la instalación
+     * (aleatorio, en la base) + el equipo (MachineGuid de Windows). Restaurar la base
+     * en OTRO PC da otro identificador: hay que activarlo con correo y contraseña.
+     */
+    public function installationId(): string
+    {
+        $guardado = Setting::query()->where('key', self::SETTING_INSTALACION)->value('value');
+        $id = is_array($guardado) ? ($guardado['id'] ?? null) : null;
+        if (! is_string($id) || strlen($id) < 32) {
+            $id = bin2hex(random_bytes(16));
+            Setting::updateOrCreate(['key' => self::SETTING_INSTALACION], ['value' => ['id' => $id, 'creada' => now()->toIso8601String()]]);
+        }
+
+        return hash('sha256', $id.'|'.config('licencia.equipo', ''));
+    }
+
+    /** Lo que el servidor pone en la licencia ("inst"): los 32 primeros hex de SHA-256 del identificador. */
+    public function installationTag(): string
+    {
+        return substr(hash('sha256', $this->installationId()), 0, 32);
+    }
+
+    /** ¿La licencia es de este PC? Las que no traen "inst" (claves manuales) sirven en cualquiera. */
+    public function belongsHere(array $datos): bool
+    {
+        return empty($datos['inst']) || hash_equals($this->installationTag(), (string) $datos['inst']);
+    }
+
+    /** Guarda una clave nueva (ya verificada) conservando la fecha más alta vista y los datos de la cuenta. */
     public function install(string $clave): array
     {
         $datos = $this->verify($clave);
         if ($datos === null) {
             throw new \InvalidArgumentException('La clave de licencia no es válida. Revise que esté completa (cópiela y péguela tal cual).');
         }
+        if (! $this->belongsHere($datos)) {
+            throw new \InvalidArgumentException('Esta licencia es de otro PC. Active este PC con el correo y la contraseña del acueducto.');
+        }
         $actual = $this->stored();
         Setting::updateOrCreate(['key' => self::SETTING], ['value' => [
+            ...$actual,
             'clave' => trim($clave),
             'ultima_fecha_vista' => $actual['ultima_fecha_vista'] ?? $this->clockToday()->toDateString(),
         ]]);
@@ -72,22 +108,46 @@ class LicenseService
         return $this->status();
     }
 
+    /** Datos extra guardados junto a la licencia (cuenta, secreto cifrado, fechas de renovación). */
+    public function extra(): array
+    {
+        return $this->stored();
+    }
+
+    public function mergeExtra(array $valores): void
+    {
+        Setting::updateOrCreate(['key' => self::SETTING], ['value' => [...$this->stored(), ...$valores]]);
+    }
+
     public function status(): array
     {
         $guardado = $this->stored();
         $hoy = $this->today($guardado);
+        $enLinea = config('licencia.servidor') !== '';
         $base = [
             'acueducto' => null, 'contacto' => (string) config('licencia.contacto'), 'dias_restantes' => null,
             'gracia_hasta' => null, 'id' => null, 'restringido' => false, 'vence' => null,
+            // Activación en línea: cuenta (correo) del acueducto y última renovación automática.
+            'activacion_en_linea' => $enLinea,
+            'cuenta' => $guardado['correo'] ?? null,
+            'vinculado' => $enLinea && ! empty($guardado['secreto']),
+            'ultima_renovacion' => $guardado['ultima_renovacion'] ?? null,
+            'aviso_renovacion' => $guardado['ultimo_error'] ?? null,
         ];
         if (empty($guardado['clave'])) {
             return [...$base, 'estado' => 'sin_licencia', 'restringido' => true,
-                'mensaje' => 'Este sistema no tiene licencia. Solo se puede consultar. Ingrese la clave en Ajustes → Licencia.'];
+                'mensaje' => $enLinea
+                    ? 'Este sistema no está activado. Solo se puede consultar. Actívelo en Ajustes → Licencia con el correo y la contraseña que le entregó Mateo Castro.'
+                    : 'Este sistema no tiene licencia. Solo se puede consultar. Ingrese la clave en Ajustes → Licencia.'];
         }
         $datos = $this->verify((string) $guardado['clave']);
         if ($datos === null) {
             return [...$base, 'estado' => 'invalida', 'restringido' => true,
                 'mensaje' => 'La licencia guardada no es válida. Solo se puede consultar. Ingrese una clave nueva en Ajustes → Licencia.'];
+        }
+        if (! $this->belongsHere($datos)) {
+            return [...$base, 'estado' => 'otro_equipo', 'restringido' => true, 'acueducto' => $datos['acueducto'],
+                'mensaje' => 'La licencia es de otro PC (por ejemplo, se restauró una copia en un PC nuevo). Solo se puede consultar. Active este PC con el correo y la contraseña del acueducto en Ajustes → Licencia.'];
         }
         $vence = CarbonImmutable::parse($datos['vence'], config('app.timezone'))->startOfDay();
         $gracia = $vence->addDays((int) config('licencia.dias_gracia', 10));

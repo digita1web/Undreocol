@@ -2,17 +2,20 @@
 
 namespace App\Console\Commands;
 
+use App\Services\LicenseOnlineService;
 use App\Services\LicenseService;
 use Illuminate\Console\Command;
 
-/** Muestra o instala la licencia (lo usa el instalador de Windows y el soporte). */
+/** Muestra, instala o renueva la licencia (lo usan el instalador, la copia diaria y el soporte). */
 class LicenciaCommand extends Command
 {
-    protected $signature = 'undreocol:licencia {clave? : Clave de licencia a instalar}';
+    protected $signature = 'undreocol:licencia
+        {clave? : Clave de licencia a instalar}
+        {--renovar : Pedir la licencia vigente al servidor en línea}';
 
-    protected $description = 'Muestra el estado de la licencia o instala una clave nueva';
+    protected $description = 'Muestra el estado de la licencia, instala una clave nueva o la renueva en línea';
 
-    public function handle(LicenseService $licencias): int
+    public function handle(LicenseService $licencias, LicenseOnlineService $enLinea): int
     {
         $clave = $this->argument('clave');
         if ($clave) {
@@ -24,12 +27,26 @@ class LicenciaCommand extends Command
                 return self::FAILURE;
             }
         }
-        $estado = $licencias->status();
+        if ($this->option('renovar')) {
+            try {
+                $enLinea->renew();
+                $this->info('Licencia actualizada desde el servidor.');
+            } catch (\RuntimeException|\InvalidArgumentException $error) {
+                // Sin internet no es una falla: se sigue con la licencia que ya hay.
+                $this->warn($error->getMessage());
+            }
+        }
+        $this->mostrar($licencias->status());
+
+        return in_array($licencias->status()['estado'], ['sin_licencia', 'invalida', 'otro_equipo'], true) ? self::FAILURE : self::SUCCESS;
+    }
+
+    private function mostrar(array $estado): void
+    {
         $this->line("estado      {$estado['estado']}");
         $this->line('acueducto   '.($estado['acueducto'] ?? '-'));
+        $this->line('cuenta      '.($estado['cuenta'] ?? '-'));
         $this->line('vence       '.($estado['vence'] ?? '-'));
         $this->line($estado['mensaje']);
-
-        return in_array($estado['estado'], ['sin_licencia', 'invalida'], true) ? self::FAILURE : self::SUCCESS;
     }
 }

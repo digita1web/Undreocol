@@ -20,6 +20,14 @@ return [
     // instalación real siempre se exige la licencia.
     'exigir' => (bool) env('LICENCIA_EXIGIR', true),
 
+    // Servidor de licencias en línea (activar con correo y contraseña, renovar solo).
+    // Vacío = solo claves pegadas a mano. Lo fija el instalador (servidor-licencias/).
+    'servidor' => rtrim((string) env('LICENCIA_SERVIDOR', ''), '/'),
+
+    // Identificador del equipo (Windows: MachineGuid, lo escribe el instalador en el .env).
+    // Junto con el identificador de la instalación ata la licencia a ESTE PC.
+    'equipo' => (string) env('UNDREOCOL_EQUIPO', ''),
+
     // Contacto del proveedor que se muestra en los avisos.
     'contacto' => env('LICENCIA_CONTACTO', 'Mateo Castro, proveedor de UndreoCol'),
 ];
