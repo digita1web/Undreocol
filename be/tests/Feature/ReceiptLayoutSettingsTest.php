@@ -95,6 +95,21 @@ class ReceiptLayoutSettingsTest extends TestCase
             ->assertJsonPath('data.settings.receipt_layout.accent_color', '#2537B8');
     }
 
+    public function test_invoices_per_page_accepts_only_one_two_or_four(): void
+    {
+        $this->seed(\Database\Seeders\PamsimasSeeder::class);
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\User::query()->where('role', 'admin')->firstOrFail());
+        $base = ['org_name' => 'X', 'title' => 'Factura', 'fixed_fee_label' => 'Cargo fijo'];
+        foreach ([1, 2, 4] as $bien) {
+            $this->patchJson('/api/admin/settings', $this->settingsPayload([...$base, 'per_page' => $bien]))->assertOk();
+            $this->assertSame($bien, \App\Support\ReceiptLayout::perPage(\App\Support\ReceiptLayout::current()));
+        }
+        foreach ([3, 6, 0] as $malo) {
+            $this->patchJson('/api/admin/settings', $this->settingsPayload([...$base, 'per_page' => $malo]))
+                ->assertUnprocessable()->assertJsonValidationErrors('settings.receipt_layout.per_page');
+        }
+    }
+
     public function test_light_or_invalid_colors_are_rejected(): void
     {
         $this->seed(\Database\Seeders\PamsimasSeeder::class);

@@ -3,10 +3,10 @@
 // ese botón no se muestra (nunca queda un botón roto).
 window.UNDREOCOL = {
   // WhatsApp con indicativo del país y sin "+" ni espacios. Ej.: '573001234567'
-  whatsapp: '',
+  whatsapp: '573170427446',
 
   // Correo de contacto. Ej.: 'ventas@ejemplo.com'
-  correo: '',
+  correo: 'pragramademateo@gmail.com',
 
   // ID del formulario de Formspree (gratis, https://formspree.io): la parte final de
   // https://formspree.io/f/XXXXXXXX. Ej.: 'xyzabcde'. Los mensajes le llegan al correo.

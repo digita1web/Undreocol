@@ -5323,3 +5323,11 @@ button[disabled] {
 .factura-contacto { margin: 0; text-align: center; font-size: 2.3mm; color: #64748b; }
 .receipt-print-page .receipt-slip.factura:last-child { border-bottom: 0; }
 @media print { .factura-usuario .tinte { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* Factura V2: 1, 2 o 4 por hoja (igual que factura-pdf.blade.php). zoom escala todo el diseño. */
+.receipt-print-page.por-hoja-1 { grid-template-rows: 1fr !important; }
+.receipt-print-page.por-hoja-1 .receipt-slip.factura { zoom: 1.3; border-bottom: 0; }
+.receipt-print-page.por-hoja-4 { grid-template-columns: 1fr 1fr !important; grid-template-rows: 1fr 1fr !important; gap: 0 !important; }
+.receipt-print-page.por-hoja-4 .receipt-slip.factura { zoom: 0.8; border-bottom: 0.3mm dashed #94a3b8; }
+.receipt-print-page.por-hoja-4 .receipt-slip.factura:nth-child(odd) { border-right: 0.3mm dashed #94a3b8; }
+.receipt-print-page.por-hoja-4 .receipt-slip.factura:nth-child(n+3) { border-bottom: 0; }

@@ -195,6 +195,13 @@ export function SystemSettingsPage({ notify }: { notify: (message: string) => vo
           <label>Correo<input maxLength={120} onChange={(e) => setLayout({ orgEmail: e.target.value })} placeholder="acueducto@correo.com" type="email" value={layout.orgEmail} /></label>
           <label>Página web (opcional)<input maxLength={120} onChange={(e) => setLayout({ orgWeb: e.target.value })} placeholder="www.acueducto.com" value={layout.orgWeb} /></label>
           <label>Ciudad / municipio<input maxLength={80} onChange={(e) => setLayout({ city: e.target.value })} value={layout.city} /></label>
+          <label>Facturas por hoja (carta)
+            <select className="input-select" onChange={(e) => setLayout({ perPage: Number(e.target.value) as ReceiptLayout['perPage'] })} value={layout.perPage}>
+              <option value={1}>1 por hoja: grande</option>
+              <option value={2}>2 por hoja: normal (recomendado)</option>
+              <option value={4}>4 por hoja: compactas, ahorran papel</option>
+            </select>
+          </label>
           <div className="setting-card-note color-factura">
             <label>Color de la factura
               <span className="color-factura-fila">

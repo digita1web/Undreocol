@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Log;
 
 class ReceiptBatchService
 {
-    /** Facturas por hoja carta (plantilla V2). Los lotes viejos guardan el suyo (3). */
+    /** Facturas por hoja por defecto (V2). El acueducto elige 1, 2 o 4 en Ajustes; cada lote guarda el suyo (los viejos, 3). */
     public const SLOTS_PER_PAGE = 2;
 
     public function __construct(
@@ -74,8 +74,9 @@ class ReceiptBatchService
             }
 
             $receiptCount = $receipts->count();
-            $pageCount = (int) ceil($receiptCount / self::SLOTS_PER_PAGE);
-            $emptySlots = ($pageCount * self::SLOTS_PER_PAGE) - $receiptCount;
+            $porHoja = ReceiptLayout::perPage(ReceiptLayout::current());
+            $pageCount = (int) ceil($receiptCount / $porHoja);
+            $emptySlots = ($pageCount * $porHoja) - $receiptCount;
             $batch = ReceiptBatch::create([
                 'batch_number' => sprintf('BATCH-%04d-%02d-%06d', $year, $month, ReceiptBatch::query()->max('id') + 1),
                 'empty_slots' => $emptySlots,
@@ -86,7 +87,7 @@ class ReceiptBatchService
                 'printed_at' => now(),
                 'printed_by' => $admin->id,
                 'receipt_count' => $receiptCount,
-                'slots_per_page' => self::SLOTS_PER_PAGE,
+                'slots_per_page' => $porHoja,
                 'status' => 'printed',
             ]);
 
@@ -241,7 +242,7 @@ class ReceiptBatchService
         return [
             'printed' => (clone $query)->where('status', 'printed')->count(),
             'queued' => (clone $query)->where('status', 'queued')->count(),
-            'slots_per_page' => self::SLOTS_PER_PAGE,
+            'slots_per_page' => ReceiptLayout::perPage(ReceiptLayout::current()),
         ];
     }
 

@@ -26,6 +26,9 @@ class ReceiptLayout
     /** Verde oscuro de UndreoCol (#007A55, contraste 5,4 sobre blanco). */
     public const DEFAULT_COLOR = '#007A55';
 
+    /** Tamaños de factura que se pueden elegir (facturas por hoja carta). */
+    public const PER_PAGE_OPTIONS = [1, 2, 4];
+
     /** Contraste mínimo (WCAG AA) del color de la factura contra el blanco. */
     public const MIN_CONTRAST = 4.5;
 
@@ -48,6 +51,8 @@ class ReceiptLayout
             // Color de la factura (título, consumo y franja del total). Debe leerse
             // sobre blanco y en blanco y negro: contraste >= 4,5 (ver accentColor()).
             'accent_color' => self::DEFAULT_COLOR,
+            // Facturas por hoja carta: 1 (grande), 2 (normal) o 4 (compactas, 2×2).
+            'per_page' => 2,
             'city' => 'Municipio',
             'title' => 'Factura de servicio de acueducto',
             'fixed_fee_label' => 'Mantenimiento alcantarillado',
@@ -138,6 +143,14 @@ class ReceiptLayout
         return self::contrastOnWhite($color) >= self::MIN_CONTRAST ? $color : self::DEFAULT_COLOR;
     }
 
+    /** Facturas por hoja elegidas (1, 2 o 4); 2 si el dato no es válido. */
+    public static function perPage(array $layout): int
+    {
+        $n = (int) ($layout['per_page'] ?? 2);
+
+        return in_array($n, self::PER_PAGE_OPTIONS, true) ? $n : 2;
+    }
+
     public static function money(int|float $value, array $layout): string
     {
         return trim(($layout['currency_symbol'] ?? '$').' '.number_format((float) $value, 0, ',', '.'));
@@ -161,6 +174,7 @@ class ReceiptLayout
             "{$prefix}.org_line2" => ['nullable', 'string', 'max:160'],
             "{$prefix}.city" => ['nullable', 'string', 'max:80'],
             "{$prefix}.org_phone" => ['nullable', 'string', 'max:40'],
+            "{$prefix}.per_page" => ['nullable', 'integer', 'in:'.implode(',', self::PER_PAGE_OPTIONS)],
             "{$prefix}.org_email" => ['nullable', 'email', 'max:120'],
             "{$prefix}.org_web" => ['nullable', 'string', 'max:120'],
             "{$prefix}.accent_color" => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/', function (string $atributo, mixed $valor, \Closure $fallar) {

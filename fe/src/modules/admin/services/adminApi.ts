@@ -120,11 +120,14 @@ export type ReceiptLayout = {
   orgName: string
   orgPhone: string
   orgWeb: string
+  /** Facturas por hoja carta: 1 (grande), 2 (normal) o 4 (compactas). */
+  perPage: 1 | 2 | 4
   stampLabel: string
   title: string
 }
 
 export const RECEIPT_LAYOUT_MAX_NOTES = 5
+export const RECEIPT_PER_PAGE_OPTIONS = [1, 2, 4] as const
 export const RECEIPT_DEFAULT_COLOR = '#007A55'
 export const RECEIPT_MIN_CONTRAST = 4.5
 
@@ -158,6 +161,7 @@ export const DEFAULT_RECEIPT_LAYOUT: ReceiptLayout = {
   orgName: 'ACUEDUCTO COMUNITARIO',
   orgPhone: '',
   orgWeb: '',
+  perPage: 2,
   stampLabel: 'Sello',
   title: 'Factura de servicio de acueducto',
 }
@@ -174,6 +178,7 @@ type ReceiptLayoutPayload = {
   org_name?: string
   org_phone?: string | null
   org_web?: string | null
+  per_page?: number | null
   stamp_label?: string | null
   title?: string
 }
@@ -192,6 +197,7 @@ function mapReceiptLayout(payload: ReceiptLayoutPayload | undefined): ReceiptLay
     orgName: payload?.org_name ?? d.orgName,
     orgPhone: payload?.org_phone ?? d.orgPhone,
     orgWeb: payload?.org_web ?? d.orgWeb,
+    perPage: ([1, 2, 4] as const).find((n) => n === Number(payload?.per_page)) ?? d.perPage,
     stampLabel: payload?.stamp_label ?? d.stampLabel,
     title: payload?.title ?? d.title,
   }
@@ -210,6 +216,7 @@ function toReceiptLayoutPayload(layout: ReceiptLayout): ReceiptLayoutPayload {
     org_name: layout.orgName,
     org_phone: layout.orgPhone.trim() || null,
     org_web: layout.orgWeb.trim() || null,
+    per_page: layout.perPage,
     stamp_label: layout.stampLabel,
     title: layout.title,
   }

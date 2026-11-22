@@ -315,6 +315,32 @@ class ReceiptWorkflowTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $pdf->streamedContent());
     }
 
+    public function test_four_per_page_batches_store_their_size_and_render_the_compact_grid(): void
+    {
+        $this->seed(PamsimasSeeder::class);
+        $admin = User::query()->where('role', 'admin')->firstOrFail();
+        $officer = User::query()->where('role', 'petugas')->firstOrFail();
+        $layout = \App\Support\ReceiptLayout::current();
+        \App\Models\Setting::updateOrCreate(['key' => \App\Support\ReceiptLayout::SETTING_KEY], ['value' => [...$layout, 'per_page' => 4]]);
+        $customers = Customer::query()->whereIn('rt_id', $officer->assignedRegions()->pluck('regions.id'))
+            ->whereIn('status', ['aktif', 'menunggak'])->whereDoesntHave('meterReadings')->take(5)->get();
+        $this->assertCount(5, $customers);
+        Sanctum::actingAs($officer);
+        $ids = $customers->map(function (Customer $c, int $i) {
+            $this->postJson('/api/petugas/meter-readings', ['current_meter' => 50 + $i, 'customer_id' => $c->id, 'period_month' => 4, 'period_year' => 2027, 'previous_meter' => 40])->assertCreated();
+
+            return Receipt::query()->where('customer_id', $c->id)->where('period_month', 4)->firstOrFail()->id;
+        });
+        Sanctum::actingAs($admin);
+        $this->withHeader('Idempotency-Key', 'receipt-four-up')
+            ->postJson('/api/admin/receipts/batches', ['officer_id' => $officer->id, 'period' => '2027-04', 'receipt_ids' => $ids->all()])
+            ->assertCreated()
+            ->assertJsonPath('data.slots_per_page', 4)
+            ->assertJsonPath('data.page_count', 2)      // 5 facturas -> 4 + 1
+            ->assertJsonPath('data.empty_slots', 3)
+            ->assertJsonPath('data.has_pdf', true);
+    }
+
     public function test_old_three_per_page_batches_are_regenerated_with_their_original_template(): void
     {
         // Lo impreso no cambia (HARNESS R4): un lote viejo (3 por hoja, V1) se

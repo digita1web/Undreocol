@@ -7,6 +7,8 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **Tamaños de factura:** cada acueducto elige en Ajustes **1, 2 o 4 facturas por hoja carta**. Con 4 por hoja salen en cuadrícula de 2×2, compactas pero legibles. Cada lote recuerda su tamaño.
+- Página pública: contacto por WhatsApp y correo.
 - **Factura nueva (plantilla V2)**, con el diseño que entregó el usuario: **2 por hoja carta**, con línea de corte.
   - Encabezado con logo, nombre, NIT y teléfono, más «FACTURA», número y fecha.
   - Usuario, código, dirección y periodo; lecturas y consumo; conceptos.

@@ -86,7 +86,7 @@
   <table class="caja pie-tabla">
     <tr>
       <td><div class="etq">Fecha límite de pago</div><div class="val val-fuerte" style="color: {{ $color }}">{{ $fecha($data['due_date'] ?? null) }}</div></td>
-      <td><div class="etq">Referencia</div><div class="val val-fuerte">{{ $referencia }}</div></td>
+      <td><div class="etq">Referencia</div><div class="val val-fuerte ref">{{ $referencia }}</div></td>
       <td class="sello">
         <div class="linea">{{ $layout['stamp_label'] ?: 'Sello' }}@if (! empty($data['signatory_name'])) · {{ $data['signatory_name'] }}@endif @if (! empty($data['signatory_title']))({{ $data['signatory_title'] }})@endif</div>
       </td>

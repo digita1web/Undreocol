@@ -10,7 +10,6 @@ import genericLogo from '../../../assets/logo-undreocol.png'
 // Must match ReceiptBatchService::SLOTS_PER_PAGE on the backend — the batch's
 // page_count/slots_per_page are computed there, so a mismatch here means the
 // physical printed sheets don't match what the batch record says was printed.
-const RECEIPTS_PER_PAGE = 2
 const PRINT_STORAGE_KEY = 'pamsimas-print-receipts'
 
 type PrintReceipt = {
@@ -32,7 +31,6 @@ type PrintReceipt = {
 
 export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string) => void; setPage: SetPage }) {
   const receipts = useMemo(() => readPrintReceipts(), [])
-  const pages = useMemo(() => chunkReceipts(receipts, RECEIPTS_PER_PAGE), [receipts])
   const officerLabel = receipts[0]?.officer ?? '-'
   const monthLabel = getMonthLabel(receipts)
   const [isPrinted, setIsPrinted] = useState(false)
@@ -42,6 +40,9 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
   const [signatoryName, setSignatoryName] = useState('')
   const [signatoryTitle, setSignatoryTitle] = useState('')
   const [layout, setLayout] = useState<ReceiptLayout>(DEFAULT_RECEIPT_LAYOUT)
+  // Facturas por hoja elegidas en Ajustes (1, 2 o 4); el servidor usa el mismo dato al imprimir.
+  const perPage = layout.perPage
+  const pages = useMemo(() => chunkReceipts(receipts, perPage), [receipts, perPage])
   const [logoUrl, setLogoUrl] = useState('')
 
   useEffect(() => {
@@ -150,8 +151,8 @@ export function ReceiptBulkPage({ notify, setPage }: { notify: (message: string)
 
           <section className="receipt-print-pages" aria-label="Recibos listos para imprimir">
             {pages.map((pageReceipts, pageIndex) => (
-              <article className="receipt-print-page" key={`page-${pageIndex}`}>
-                {padToPage(pageReceipts).map((receipt, slotIndex) => (
+              <article className={`receipt-print-page por-hoja-${perPage}`} key={`page-${pageIndex}`}>
+                {padToPage(pageReceipts, perPage).map((receipt, slotIndex) => (
                   receipt ? (
                     <ReceiptSlip
                       address={receipt.address}
@@ -313,8 +314,8 @@ function chunkReceipts(receipts: PrintReceipt[], size: number) {
   return chunks
 }
 
-function padToPage(receipts: PrintReceipt[]) {
-  return Array.from({ length: RECEIPTS_PER_PAGE }, (_, index) => receipts[index] ?? null)
+function padToPage(receipts: PrintReceipt[], perPage: number) {
+  return Array.from({ length: perPage }, (_, index) => receipts[index] ?? null)
 }
 
 function getMonthLabel(receipts: PrintReceipt[]) {

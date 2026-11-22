@@ -119,6 +119,7 @@ Moneda, fechas, meses y WhatsApp salen de `fe/src/utils/locale.ts`: `formatMoney
 
 ### R4. Lo impreso no cambia
 - **Plantillas de factura:** V1 (3 por hoja A4, `receipts/batch-pdf.blade.php`) y **V2** (2 por hoja **carta**, `receipts/factura-pdf.blade.php` + `_factura.blade.php`, diseño entregado por el usuario el 2026-11-21). Cada lote guarda `slots_per_page`; `ReceiptPdfService` usa la V1 para los lotes viejos de 3 y la V2 para los nuevos (prueba: `test_old_three_per_page_batches_are_regenerated_with_their_original_template`). La vista previa del navegador (`ReceiptBulkPage`) repite la estructura de la V2.
+- **Tamaños:** `per_page` en el formato del recibo: **1** (grande, `.grande`), **2** (normal) o **4** (compactas en cuadrícula 2×2, `.compacta`, ≈ 10 × 13 cm cada una). Se guarda en cada lote (`slots_per_page`), así que volver a generar el PDF respeta el tamaño con que se imprimió. La vista previa usa `zoom` (1,3 o 0,8) sobre el mismo diseño.
 - **Color de la factura** (`accent_color`): lo elige cada acueducto. Debe tener contraste ≥ 4,5 sobre blanco (`ReceiptLayout::contrastOnWhite`, la misma fórmula en el frontend), así se lee impreso y en blanco y negro; si no, se rechaza al guardar y al imprimir se usa `#007A55`.
 Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el formato (`layout`), el firmante y la ruta del logo. Cambiar Ajustes no altera recibos ya impresos. Los logos se guardan con nombre por hash y nunca se borran.
 
