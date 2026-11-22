@@ -15,7 +15,8 @@ param(
     [switch]$NoPreguntar,
     [switch]$SinCopias,                # no ofrecer configurar las copias al final
     [string]$ClaveAdmin,
-    [string]$ClaveLicencia,            # clave que entrega el proveedor (si no, se pide en pantalla)
+    [string]$ClaveLicencia,            # clave que entrega el proveedor (opción manual)
+    [string]$Correo,                   # cuenta del acueducto (activación en línea); la contraseña va en $env:UNDREOCOL_CONTRASENA
     [string]$ArchivoResumen,           # lo usa el instalador .exe: ahí deja la dirección y la contraseña inicial
     [switch]$SoloHerramientas,         # lo usa ACTUALIZAR: solo pone al día PHP, Caddy y restic
     # Solo con -Restaurar y -NoPreguntar (si no, se preguntan en pantalla):
@@ -32,6 +33,7 @@ param(
 . (Join-Path $PSScriptRoot 'copias.ps1')
 Iniciar-Entorno -Raiz $Raiz -HerramientasDelSistema:$HerramientasDelSistema
 $preguntar = -not $NoPreguntar
+$activado = $false   # licencia activada en línea durante esta instalación
 function Preguntar([string]$texto, [string]$defecto = '') {
     if (-not $preguntar) { return $defecto }
     $r = Read-Host $(if ($defecto) { "$texto [$defecto]" } else { $texto })
@@ -298,16 +300,29 @@ cgi.force_redirect = 0
         $null = Artisan -Argumentos @('migrate', '--seed', '--force')
         # La contraseña inicial ya está en la base (con hash): se borra del archivo.
         Poner-ValorEnv $envApp 'INITIAL_ADMIN_PASSWORD' ''
-        # Licencia (software propietario): sin clave el sistema queda en solo consulta
-        # y se puede ingresar después en Ajustes → Licencia.
-        if (-not $ClaveLicencia) { $ClaveLicencia = Preguntar '  Clave de licencia que le entregó el proveedor (Enter para ingresarla después)' '' }
-        if ($ClaveLicencia) {
+        Asegurar-AjustesBase -ArchivoEnv $envApp
+        # Licencia (software propietario). Lo normal: activar este PC en línea con el correo y
+        # la contraseña que entrega el proveedor. Opción manual: una clave UNDREOCOL1. Sin
+        # ninguna de las dos, el sistema queda en solo consulta y se activa en Ajustes → Licencia.
+        if (-not $Correo -and -not $ClaveLicencia) {
+            $Correo = Preguntar '  Correo del acueducto que le entregó el proveedor (Enter para activarlo después)' ''
+            if ($Correo -and -not $env:UNDREOCOL_CONTRASENA) {
+                $segura = Read-Host '  Contraseña' -AsSecureString
+                $env:UNDREOCOL_CONTRASENA = [System.Net.NetworkCredential]::new('', $segura).Password
+            }
+        }
+        if ($Correo) {
+            $null = Artisan -Argumentos @('undreocol:activar', $Correo.Trim()) -IgnorarError
+            if ($script:UltimoCodigo -eq 0) { $activado = $true; Log "  PC activado en línea con la cuenta $($Correo.Trim())." }
+            else { Log '  AVISO: no se pudo activar en línea (sin internet o datos equivocados). Actívelo después en Ajustes → Licencia.' }
+        } elseif ($ClaveLicencia) {
             $null = Artisan -Argumentos @('undreocol:licencia', $ClaveLicencia.Trim()) -IgnorarError
             if ($script:UltimoCodigo -ne 0) { Log '  AVISO: la clave de licencia no es válida. Ingrésela después en Ajustes → Licencia.' }
             else { Log '  Licencia instalada.' }
         } else {
-            Log '  Sin clave de licencia: el sistema quedará en solo consulta hasta ingresarla en Ajustes → Licencia.'
+            Log '  Sin activar: el sistema quedará en solo consulta hasta activarlo en Ajustes → Licencia.'
         }
+        $env:UNDREOCOL_CONTRASENA = $null
         Optimizar-App
         $claveInicial = $ClaveAdmin
         Log '  Base de datos creada y administrador inicial listo.'
@@ -347,9 +362,14 @@ cgi.force_redirect = 0
         $lineas = @(
             'UndreoCol - datos de acceso', '===========================', '',
             "Dirección (en este PC y en los celulares):  https://$Ip$(Sufijo-Puerto $PuertoHttps)", '')
-        if ($claveInicial) {
+        if ($claveInicial -and $activado) {
+            $lineas += @("Usuario administrador:   $($Correo.Trim().ToLower())",
+                'Contraseña:              la que le entregó Mateo Castro con ese correo',
+                '(El sistema le pedirá cambiarla al entrar.)', '')
+        } elseif ($claveInicial) {
             $lineas += @('Usuario administrador:   admin', "Contraseña temporal:     $claveInicial",
-                '(El sistema le pedirá cambiarla al entrar. Después de cambiarla, BORRE este archivo.)', '')
+                '(El sistema le pedirá cambiarla al entrar. Después de cambiarla, BORRE este archivo.)',
+                'Licencia: actívela en Ajustes > Licencia con el correo y la contraseña del acueducto.', '')
         }
         $lineas += @(
             "Certificado para los celulares:  http://$Ip$(if ($PuertoHttp -ne 80) { ":$PuertoHttp" })/ca.crt",
@@ -361,7 +381,11 @@ cgi.force_redirect = 0
     if (Test-Path (Join-Path $script:Paquete 'VERSION.txt')) { Copy-Item (Join-Path $script:Paquete 'VERSION.txt') (Join-Path $Raiz 'VERSION.txt') -Force }
     Titulo 'LISTO'
     Write-Host "  Dirección para los celulares y este PC:  https://$Ip$(Sufijo-Puerto $PuertoHttps)" -ForegroundColor Green
-    if ($claveInicial) {
+    if ($claveInicial -and $activado) {
+        Write-Host ''
+        Write-Host "  Entre con el correo $($Correo.Trim().ToLower()) y la contraseña que le entregó Mateo Castro." -ForegroundColor Yellow
+        Write-Host '  El sistema pedirá cambiarla al ingresar.' -ForegroundColor Yellow
+    } elseif ($claveInicial) {
         Write-Host ''
         Write-Host '  Usuario administrador:  admin' -ForegroundColor Yellow
         Write-Host "  Contraseña temporal:    $claveInicial" -ForegroundColor Yellow

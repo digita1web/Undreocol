@@ -7,6 +7,13 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **Licencias con correo y contraseña (servidor en línea):** Mateo Castro tiene un **panel de licencias** en internet (Cloudflare, gratis) donde crea cada acueducto y obtiene un correo y una contraseña temporal para entregar, con el mensaje listo para WhatsApp.
+  - El acueducto escribe ese correo y esa contraseña en el instalador (o en *Ajustes → Licencia*). Su PC queda activado, y el administrador entra con esos mismos datos (le pide cambiar la contraseña).
+  - **Se renueva solo:** cuando Mateo renueva en el panel, el PC recibe la licencia nueva al abrir el sistema o en la copia diaria. Botón «Actualizar licencia ahora».
+  - **Una cuenta, un PC:** la licencia queda atada al PC. Si se copia la base a otro PC, queda en solo consulta. Para pasar a un PC nuevo, Mateo «libera» el viejo en el panel.
+  - Desde el panel también se suspende, se reactiva, se genera una contraseña nueva y se ve el historial.
+  - La llave maestra queda guardada como secreto en Cloudflare: las claves manuales siguen sirviendo («Tengo una clave»).
+  - `servidor-licencias/desplegar.sh` lo publica con un solo comando.
 - **`CLAUDE.md`**: instrucciones que todo chat lee al empezar. Incluye responder en español, las reglas del proyecto y el **cierre de sesión igual siempre** (bloque «Lo que le toca» con los comandos de subir y publicar).
 - `publicar_version.sh` seguro ante cortes: crea la versión como borrador, sube con reintentos, comprueba la huella y solo entonces publica.
 - **Conectar un celular con código QR:** pantalla nueva en *Registros → Conectar un celular*, con un QR para imprimir.

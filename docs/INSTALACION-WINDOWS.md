@@ -54,7 +54,7 @@ Si algún día cambia la dirección, vea la sección 9.
 3. Siga el asistente:
    1. **Bienvenida** → *Siguiente*.
    2. **Licencia**: lea los términos, elija *Acepto* → *Siguiente*.
-   3. **Licencia del acueducto**: pegue la **clave de licencia** que le entregó Mateo Castro (empieza por `UNDREOCOL1.`). Si todavía no la tiene, déjela vacía: el sistema quedará en *solo consulta* hasta que la ingrese en *Ajustes → Licencia*. Deje marcado **Instalación nueva**. → *Instalar*.
+   3. **Licencia del acueducto**: escriba el **correo** y la **contraseña** del acueducto que le entregó Mateo Castro (el PC necesita internet solo en este paso). Así el sistema queda activado en este PC y el administrador entra con ese mismo correo y esa contraseña (al primer ingreso le pide cambiarla). Si no los tiene a mano o no hay internet, déjelos vacíos: el sistema quedará en *solo consulta* hasta activarlo en *Ajustes → Licencia*. Si le enviaron una **clave** (empieza por `UNDREOCOL1.`), péguela en el tercer campo. Deje marcado **Instalación nueva**. → *Instalar*.
 4. Espere entre 5 y 10 minutos. Se abre una ventana negra con el avance (*Paso 1 de 7 … Paso 7 de 7*): **no la cierre**.
 5. Al terminar, el asistente dice **"UndreoCol quedó listo"** y deja en su escritorio el archivo **«UndreoCol - datos de acceso»** con:
    - la **dirección** (ej. `https://192.168.1.50`),
@@ -65,7 +65,7 @@ Si algún día cambia la dirección, vea la sección 9.
 
 **Si algo falla:** el asistente lo dice y no deja nada a medias que estorbe; vuelva a ejecutarlo. El detalle queda en `C:\UndreoCol\datos\logs\instalacion.log`.
 
-**Para técnicos (opcional):** instalación sin ventanas con `UndreoCol-Instalador.exe /S /CLAVE=UNDREOCOL1....`. También existe el paquete `.zip` con `INSTALAR.bat` (el mismo proceso, en una ventana de texto).
+**Para técnicos (opcional):** instalación sin ventanas con `UndreoCol-Instalador.exe /S /CORREO=tesoreria@acueducto.co /CONTRASENA=xxxx-xxxx-xxxx` (o `/CLAVE=UNDREOCOL1....`). También existe el paquete `.zip` con `INSTALAR.bat` (el mismo proceso, en una ventana de texto).
 
 **Qué se creó en el PC**
 
@@ -241,7 +241,8 @@ Los scripts de Windows se revisaron y se probaron en Linux con los mismos pasos 
 
 **Instalador `.exe`**
 - [ ] Doble clic en `UndreoCol-Instalador.exe`: pide administrador; el asistente en español muestra el logo; *Siguiente* queda desactivado hasta elegir *Acepto*.
-- [ ] Una clave que no empieza por `UNDREOCOL1.` se rechaza con un aviso; una clave válida queda instalada (*Ajustes → Licencia* dice *Vigente*).
+- [ ] Con el correo y la contraseña del acueducto, *Ajustes → Licencia* dice *Vigente* y muestra la cuenta; el administrador entra con ese correo.
+- [ ] Un correo sin @ se rechaza con un aviso; una clave que no empieza por `UNDREOCOL1.` también.
 - [ ] Termina en **"UndreoCol quedó listo"**; en el escritorio aparece «UndreoCol - datos de acceso» con la dirección y la contraseña temporal.
 - [ ] Los accesos directos del menú Inicio → UndreoCol abren lo que dicen; el del escritorio abre el navegador en `https://IP`.
 - [ ] *Configuración → Aplicaciones* muestra **UndreoCol** (editor: Mateo Castro, versión correcta).
@@ -311,3 +312,10 @@ Fecha: ____ / ____ / ______                   Completó: ______________________
 Guardada en: ________________________   Copia con (nombre): ______________
 Revisar y actualizar cada vez que cambie una clave.
 ```
+
+## Licencia: activar, renovar y cambiar de PC
+
+- **Activar:** en la instalación, o después en *Ajustes → Licencia → Activar este PC*, con el correo y la contraseña que le entregó Mateo Castro. Se necesita internet solo en ese momento.
+- **Renovar:** no hay que hacer nada. Cuando Mateo Castro renueva la suscripción, el sistema recibe la licencia nueva solo (al abrir el sistema y en la copia diaria). Para traerla de inmediato: *Ajustes → Licencia → Actualizar licencia ahora*. Sin internet todo sigue funcionando con la licencia que ya tiene.
+- **Una cuenta, un PC:** la licencia queda atada a este PC. Si copia la base a otro PC, allá queda en *solo consulta* («Es de otro PC»).
+- **Cambiar de PC** (PC nuevo, Windows reinstalado o restauración desde una copia): pídale a Mateo Castro que «libere» el PC viejo en su panel y active el nuevo en *Ajustes → Licencia* con el mismo correo y contraseña.

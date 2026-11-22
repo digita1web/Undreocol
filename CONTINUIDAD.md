@@ -2,13 +2,13 @@
 
 Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
-**Última actualización:** 2026-11-22 (versión v2026.11.21 publicada) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
+**Última actualización:** 2026-11-22 (licencias con correo y contraseña; falta publicar el servidor en Cloudflare) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
 
 ---
 
 ## 1. Resumen en 30 segundos
 
-- **UndreoCol** es el sistema para acueductos comunitarios de Colombia, **software propietario de Mateo Castro**, de uso por suscripción con clave de licencia, construido sobre la base de PAMSIMAS (MIT; su aviso se conserva en THIRD-PARTY-NOTICES.md).
+- **UndreoCol** es el sistema para acueductos comunitarios de Colombia, **software propietario de Mateo Castro**, de uso por suscripción (el acueducto activa su PC con un correo y una contraseña que entrega Mateo), construido sobre la base de PAMSIMAS (MIT; su aviso se conserva en THIRD-PARTY-NOTICES.md).
 - **Ya funciona:** interfaz en español, factura editable (1, 2 o 4 por hoja carta, con el logo, los datos y el color de cada acueducto), **pago en la oficina** (Nequi, Daviplata, transferencia), app del lector **sin señal** con **foto obligatoria y OCR**, **licencia por suscripción**, **instalador `.exe`** para Windows con copias cifradas, y **página pública** con descarga y contacto.
 - **Publicado:** versión **v2026.11.21** en [Releases](https://github.com/digita1web/Undreocol/releases) (huella SHA-256 `77d3c0a7…`) y página en <https://digita1web.github.io/Undreocol/>.
 - **Lo siguiente:** probar el instalador en un **PC Windows real** y en **celulares Android reales** (Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md)). Todo está probado en Linux y Wine, no en Windows.
@@ -31,6 +31,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | 8c | **Página pública** con GitHub Pages: descarga del instalador y contacto por WhatsApp y correo. El repositorio de código sigue **público** con [AVISO-LEGAL.md](AVISO-LEGAL.md) (decisión del usuario) | ✅ Publicada en <https://digita1web.github.io/Undreocol/> (falta el formulario: ID de Formspree) |
 | 8d | Factura V2 (1, 2 o 4 por hoja carta, color por acueducto) y gestor de licencias con ventanas | ✅ Hecho (2026-11-21) |
 | 8e | **Conectar celulares fácil, camino A:** código QR en *Conectar un celular*, guía en el celular con «Comprobar» y botón «Instalar app» | ✅ Hecho (2026-11-22); falta probarlo en Android real |
+| 8f | **Licencias con correo y contraseña:** panel de licencias en línea (Cloudflare Workers + D1, gratis), activación en el instalador y en Ajustes, renovación automática, licencia atada al PC | 🟡 Hecho y probado en local (2026-11-22); **falta publicarlo** con `servidor-licencias/desplegar.sh` (necesita cuenta de Cloudflare) y armar el instalador con la dirección |
 | 6 | **Camino B** (decisión del usuario: después de A): dominio propio (~USD 10/año) + Cloudflare Tunnel por acueducto. Sin certificado que instalar; sincroniza desde cualquier lugar con internet | ⏳ Cuando el usuario compre el dominio |
 | 7 | Medidores digitales; eventualmente todo en Cloudflare (Workers + D1, que es SQLite) | ⏳ Futuro |
 
@@ -61,6 +62,11 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | `0e58616`, `db6ba85` | Publicación de la página en GitHub Pages (solo `landing/`) |
 | `01f24cd`, `05848fc` | Factura V2 (diseño del usuario; 1, 2 o 4 por hoja carta; color por acueducto), gestor de licencias y contacto en la página |
 | `f79c822` | `scripts/publicar_version.sh`: publica el instalador en Releases con un comando |
+| `a47811f` | Conectar un celular con código QR, guía con «Comprobar» e «Instalar app» |
+| `b14624a`, `c97d70d` | `CLAUDE.md` con el cierre de sesión; `publicar_version.sh` seguro ante cortes y con la etiqueta correcta |
+| `7b9a4df` | Servidor de licencias en línea con panel del proveedor (`servidor-licencias/`) |
+| `5c2d688` | El sistema se activa con correo y contraseña y renueva solo (`LicenseOnlineService`, comandos, rutas) |
+| (este cierre) | Ajustes → Licencia con «Activar este PC», instalador con correo y contraseña, renovación en la copia diaria, `desplegar.sh` y documentación |
 
 **Verificación al cierre de `a1bca1b`:** 60 tests de backend ✅ · compilación y lint ✅ · `check_i18n` = 0 ✅ · prueba de humo de 19 pantallas ✅ · prueba de punta a punta del pago en navegador ✅ ($41.000 a la caja Nequi).
 
@@ -125,6 +131,7 @@ Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
 - Prueba de restauración **anual** y al cambiar de PC (guía §5.5).
 
 ### 5.5 Pendientes del negocio (los hace el usuario)
+- **Publicar el servidor de licencias** (una sola vez, ~10 min): crear una cuenta gratis en cloudflare.com y ejecutar `servidor-licencias/desplegar.sh`. Al final queda la dirección del panel (`https://undreocol-licencias.<su-cuenta>.workers.dev/panel`) y la dirección guardada en `be/config/licencia.php`. Después hay que hacer commit y armar el instalador nuevo.
 - **Copia de la llave maestra** de licencias (`~/.undreocol/licencia-privada.key`) en una USB guardada bajo llave: desde el gestor de licencias del escritorio, opción «Copia de seguridad de la llave maestra». Sin ella no se pueden emitir ni renovar licencias.
 - Registrar el software en la **Dirección Nacional de Derecho de Autor** (gratis, en línea) y preparar el **contrato de suscripción** con un abogado.
 - **Formulario de la página:** crear uno gratis en formspree.io y poner su ID en `landing/config.js` (`formspree`).
@@ -158,7 +165,7 @@ Se necesitan para el punto 3 y para el despliegue:
 ```bash
 cd ~/proyectos/acueducto && git checkout acueducto-colombia && git pull && git status
 export PATH=~/.local/bin:$PATH
-cd be && php artisan test                 # debe dar 97 pasando
+cd be && php artisan test                 # debe dar 105 pasando
 cd ../fe && npm run build && npm run lint
 cd .. && python3 scripts/check_i18n.py    # debe dar 0
 ```
@@ -172,14 +179,12 @@ Luego:
 
 ## 8. Próximo paso concreto
 
-**Probar el instalador publicado en un PC Windows real**:
-1. Descargarlo desde la página.
-2. Emitir una licencia de prueba con el gestor de licencias.
-3. Seguir el Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md).
-4. Corregir lo que falle (los registros están en `C:\UndreoCol\datos\logs`).
-5. Repetir con **2 celulares Android**: certificado, lecturas con foto sin señal y sincronización.
+1. **Publicar el servidor de licencias** en Cloudflare (§5.5): `servidor-licencias/desplegar.sh`. Comprobar `<servidor>/api/salud` y entrar al panel.
+2. Hacer commit del `be/config/licencia.php` con la dirección, armar el instalador y publicar la versión.
+3. Crear en el panel un acueducto de prueba y **probar el instalador en un PC Windows real** con ese correo y esa contraseña, siguiendo el Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md). Los registros están en `C:\UndreoCol\datos\logs`.
+4. Repetir con **2 celulares Android**: código QR, certificado, lecturas con foto sin señal y sincronización.
 
-Con eso, los puntos 5 y 8b pasan a ✅. Para repetir las pruebas en Linux: `instalacion/pruebas/probar_todo.sh` (4 pruebas, HARNESS §8.4).
+Con eso, los puntos 5, 8b y 8f pasan a ✅. Pruebas en Linux: `instalacion/pruebas/probar_todo.sh` (HARNESS §8.4) y `servidor-licencias/pruebas/probar.sh` (servidor de licencias + sistema).
 
 En paralelo (no bloquea):
 - Fotos reales de medidores (10–20) para medir el acierto del OCR (§5.2).

@@ -5350,3 +5350,26 @@ button[disabled] {
 
 /* Botón «Instalar app» del lector */
 .topbar-instalar { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
+
+/* Ajustes → Licencia: activar con correo y contraseña */
+.license-activate {
+  display: grid;
+  gap: 10px;
+}
+
+.license-activate label {
+  display: grid;
+  gap: 4px;
+}
+
+.link-button {
+  justify-self: start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--primary, #007a55);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

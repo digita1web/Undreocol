@@ -55,6 +55,8 @@ try {
     # Dónde van las copias (sin llaves): para no tener que reconstruirlo en un PC nuevo.
     $cop = Join-Path $script:Config 'copias.json'
     if (Test-Path $cop) { Copy-Item $cop (Join-Path $script:CopiaTmp 'copias.json') }
+    # Aprovecha la copia diaria para renovar la licencia en línea (sin internet no pasa nada).
+    $null = Artisan -Argumentos @('undreocol:licencia', '--renovar') -Silencioso -IgnorarError -Archivo 'copias.log'
     # Resumen de datos: sirve para comprobar una restauración (las cifras deben coincidir).
     $resumen = Artisan -Argumentos @('undreocol:verificar') -Silencioso -IgnorarError -Archivo 'copias.log'
     Set-Content -Path (Join-Path $script:CopiaTmp 'resumen.txt') -Value $resumen -Encoding UTF8

@@ -14,7 +14,7 @@
 
 UndreoCol está pensado para el acueducto de un barrio o una vereda. Se instala **una vez por acueducto**, en un PC Windows de la oficina, con su propia base de datos SQLite y sin Docker. La interfaz está en español, los valores en pesos colombianos (COP) y la hora es la de Colombia (`America/Bogota`). No es un servicio en la nube: los datos quedan en el PC del acueducto y en sus copias de seguridad.
 
-**Software propietario de Mateo Castro.** Para usarlo, el acueducto contrata una **suscripción** y recibe una clave de licencia. Comuníquese con Mateo Castro para contratarla.
+**Software propietario de Mateo Castro.** Para usarlo, el acueducto contrata una **suscripción** y recibe un **correo y una contraseña** para activar su PC. Comuníquese con Mateo Castro para contratarla.
 
 ---
 
@@ -28,7 +28,7 @@ UndreoCol está pensado para el acueducto de un barrio o una vereda. Se instala 
 - **Conflictos que revisa el administrador:** si ya existe una lectura del suscriptor en ese mes, no se sobrescribe; el administrador decide en *Facturación → Conflictos de lecturas*, y puede ver la foto.
 - **Instalador para Windows:** HTTPS en la red local con certificado propio, arranque automático al encender el PC, copias de seguridad **cifradas** a una memoria USB y a Cloudflare R2 dos veces al día (1:00 p. m. y 4:30 p. m.), restauración en un PC nuevo y actualización sin perder datos.
 - **Sitio público de transparencia** (`/sitio`): información del acueducto, transparencia, red de agua, historial de fallas, reclamos y preguntas frecuentes.
-- **Licencia por suscripción:** clave firmada por el proveedor que el sistema valida sin internet. Avisa 15 días antes de vencer y da 10 días de gracia; después queda en **solo consulta** (se puede ver e imprimir, no registrar). Los datos nunca se borran ni se bloquean.
+- **Licencia por suscripción:** el PC se activa con el correo y la contraseña del acueducto (servidor de licencias en línea del proveedor) y se renueva solo; la licencia firmada se valida sin internet y queda atada a ese PC. Avisa 15 días antes de vencer y da 10 días de gracia; después queda en **solo consulta** (se puede ver e imprimir, no registrar). Los datos nunca se borran ni se bloquean.
 - **Seguridad básica:** sin contraseñas por defecto; el administrador y los lectores deben cambiar la contraseña temporal al primer ingreso.
 
 ## Estado actual
@@ -49,7 +49,7 @@ El estado detallado, los pendientes y la hoja de ruta están en [CONTINUIDAD.md]
 
 ## Instalación para un acueducto
 
-Descargue **`UndreoCol-Instalador.exe`** desde la página **<https://digita1web.github.io/Undreocol/>** (o desde *Releases*), haga doble clic y siga el asistente, como cualquier programa. Necesita la clave de licencia de su acueducto. La guía paso a paso, escrita para el encargado del acueducto, está en **[docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md)**.
+Descargue **`UndreoCol-Instalador.exe`** desde la página **<https://digita1web.github.io/Undreocol/>** (o desde *Releases*), haga doble clic y siga el asistente, como cualquier programa. Necesita el correo y la contraseña de su acueducto. La guía paso a paso, escrita para el encargado del acueducto, está en **[docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md)**.
 
 Requisitos mínimos:
 
@@ -129,7 +129,7 @@ instalacion/construir_instalador.sh ~/UndreoCol-instaladores   # arma UndreoCol-
 scripts/publicar_version.sh v2026.12.15                         # lo publica en Releases (pide el token de GitHub)
 ```
 
-La página pública descarga siempre la versión más reciente. Las licencias de cada acueducto se emiten con el gestor de licencias (`scripts/licencias/gestor-licencias.sh`, ícono en el escritorio del proveedor).
+La página pública descarga siempre la versión más reciente. Las cuentas de cada acueducto se crean y renuevan en el **panel de licencias en línea** (`servidor-licencias/`, Cloudflare); el gestor de licencias local (`scripts/licencias/gestor-licencias.sh`) sigue sirviendo para emitir claves a mano.
 
 ## Documentos del proyecto
 

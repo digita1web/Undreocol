@@ -2,8 +2,8 @@
 ; Lo arma instalacion/construir_instalador.sh con NSIS (makensis); no se edita a mano
 ; la versión ni las rutas: llegan como /D... desde ese script.
 ;
-; Qué hace: asistente en español → acepta la licencia → clave de licencia (o
-; "restaurar desde una copia") → copia el paquete y ejecuta los MISMOS scripts
+; Qué hace: asistente en español → acepta la licencia → correo y contraseña del
+; acueducto (activación en línea; o clave manual, o "restaurar desde una copia") → copia el paquete y ejecuta los MISMOS scripts
 ; probados (scripts\instalar.ps1 o scripts\actualizar.ps1) → accesos directos,
 ; "Agregar o quitar programas" y desinstalador que conserva los datos por defecto.
 ; Si UndreoCol ya está instalado, el mismo .exe lo ACTUALIZA.
@@ -52,6 +52,10 @@ Var Modo        ; nueva | restaurar | actualizar
 Var Clave
 Var Reinstalar  ; 1 si hay datos conservados de una instalación anterior
 Var CampoClave
+Var Correo
+Var Contrasena
+Var CampoCorreo
+Var CampoContrasena
 Var OpcionNueva
 Var OpcionRestaurar
 Var Resumen
@@ -125,14 +129,18 @@ Function .onInit
       StrCpy $Reinstalar "1"
     ${EndIf}
   ${EndIf}
-  ; Instalación sin ventanas para técnicos:  UndreoCol-Instalador.exe /S /CLAVE=UNDREOCOL1....
+  ; Instalación sin ventanas para técnicos:
+  ;   UndreoCol-Instalador.exe /S /CORREO=tesoreria@acueducto.co /CONTRASENA=xxxx-xxxx-xxxx
+  ;   UndreoCol-Instalador.exe /S /CLAVE=UNDREOCOL1....        (clave manual)
   ${GetParameters} $0
   ${GetOptions} $0 "/CLAVE=" $Clave
+  ${GetOptions} $0 "/CORREO=" $Correo
+  ${GetOptions} $0 "/CONTRASENA=" $Contrasena
 FunctionEnd
 
 ; ---------------------------------------------------------------- Página de la clave
 Function PaginaClave
-  !insertmacro MUI_HEADER_TEXT "Licencia del acueducto" "Clave de licencia y tipo de instalación"
+  !insertmacro MUI_HEADER_TEXT "Licencia del acueducto" "Correo y contraseña del acueducto, y tipo de instalación"
   nsDialogs::Create 1018
   Pop $0
   ${If} $0 == error
@@ -153,21 +161,31 @@ Function PaginaClave
     Return
   ${EndIf}
 
-  ${NSD_CreateLabel} 0 0 100% 24u "Pegue aquí la clave de licencia que le entregó Mateo Castro (empieza por UNDREOCOL1). Si todavía no la tiene, déjela vacía: podrá ingresarla después en Ajustes › Licencia."
+  ${NSD_CreateLabel} 0 0 100% 20u "Escriba el correo y la contraseña del acueducto que le entregó Mateo Castro (se necesita internet). Si todavía no los tiene, déjelos vacíos: podrá activarlo después en Ajustes › Licencia."
   Pop $0
-  ${NSD_CreateText} 0 28u 100% 14u "$Clave"
+  ${NSD_CreateLabel} 0 24u 25% 12u "Correo:"
+  Pop $0
+  ${NSD_CreateText} 26% 22u 74% 13u "$Correo"
+  Pop $CampoCorreo
+  ${NSD_CreateLabel} 0 40u 25% 12u "Contraseña:"
+  Pop $0
+  ${NSD_CreatePassword} 26% 38u 74% 13u "$Contrasena"
+  Pop $CampoContrasena
+  ${NSD_CreateLabel} 0 56u 25% 12u "O clave (opcional):"
+  Pop $0
+  ${NSD_CreateText} 26% 54u 74% 13u "$Clave"
   Pop $CampoClave
 
-  ${NSD_CreateRadioButton} 0 56u 100% 12u "Instalación nueva (recomendado)"
+  ${NSD_CreateRadioButton} 0 74u 100% 12u "Instalación nueva (recomendado)"
   Pop $OpcionNueva
-  ${NSD_CreateRadioButton} 0 72u 100% 12u "PC nuevo: restaurar los datos desde una copia de seguridad (USB o Cloudflare R2)"
+  ${NSD_CreateRadioButton} 0 88u 100% 12u "PC nuevo: restaurar los datos desde una copia de seguridad (USB o Cloudflare R2)"
   Pop $OpcionRestaurar
   ${If} $Modo == "restaurar"
     ${NSD_Check} $OpcionRestaurar
   ${Else}
     ${NSD_Check} $OpcionNueva
   ${EndIf}
-  ${NSD_CreateLabel} 0 90u 100% 36u "Para restaurar necesita la memoria USB de las copias (o los datos de Cloudflare R2) y la hoja con la clave de cifrado. Se abrirá una ventana que le irá preguntando."
+  ${NSD_CreateLabel} 0 104u 100% 30u "Para restaurar necesita la memoria USB de las copias (o los datos de Cloudflare R2) y la hoja con la clave de cifrado. Se abrirá una ventana que le irá preguntando."
   Pop $0
   nsDialogs::Show
 FunctionEnd
@@ -178,11 +196,28 @@ Function PaginaClaveSalir
     Return
   ${EndIf}
   ${NSD_GetText} $CampoClave $Clave
+  ${NSD_GetText} $CampoCorreo $Correo
+  ${NSD_GetText} $CampoContrasena $Contrasena
   ${NSD_GetState} $OpcionRestaurar $0
   ${If} $0 == ${BST_CHECKED}
     StrCpy $Modo "restaurar"
   ${Else}
     StrCpy $Modo "nueva"
+  ${EndIf}
+  ; Correo: con @ y sin comillas (se pasa como argumento). La contraseña va por una
+  ; variable de entorno, nunca en la línea de comandos.
+  ${If} $Correo != ""
+    Push $Correo
+    Call RevisarCorreo
+    Pop $1
+    ${If} $1 != "ok"
+      MessageBox MB_ICONEXCLAMATION "El correo no parece válido. Escríbalo tal como se lo enviaron (con una @ y sin comillas ni espacios), o déjelo vacío para activarlo después."
+      Abort
+    ${EndIf}
+    ${If} $Contrasena == ""
+      MessageBox MB_ICONEXCLAMATION "Escriba también la contraseña que le entregaron con ese correo."
+      Abort
+    ${EndIf}
   ${EndIf}
   ; La clave solo lleva letras, números, punto, guion y guion bajo (base64url).
   ${If} $Clave != ""
@@ -192,6 +227,53 @@ Function PaginaClaveSalir
       Abort
     ${EndIf}
   ${EndIf}
+FunctionEnd
+
+; Deja "ok" en la pila si el correo tiene exactamente una @ (no al inicio ni al final)
+; y no lleva comillas ni espacios (se pasa como argumento a PowerShell).
+Function RevisarCorreo
+  Exch $0
+  Push $1
+  Push $2
+  Push $3
+  StrCpy $1 0   ; posición
+  StrCpy $3 0   ; cuántas @
+  StrLen $R8 $0
+  ${If} $R8 < 3
+    StrCpy $0 "mal"
+    Goto fin
+  ${EndIf}
+  ${Do}
+    StrCpy $2 $0 1 $1
+    ${If} $2 == ""
+      ${Break}
+    ${EndIf}
+    ${If} $2 == "@"
+      IntOp $3 $3 + 1
+      ${If} $1 == 0
+        StrCpy $3 99
+      ${EndIf}
+      IntOp $R7 $R8 - 1
+      ${If} $1 == $R7
+        StrCpy $3 99
+      ${EndIf}
+    ${ElseIf} $2 == '"'
+    ${OrIf} $2 == " "
+    ${OrIf} $2 == "'"
+      StrCpy $3 99
+    ${EndIf}
+    IntOp $1 $1 + 1
+  ${Loop}
+  ${If} $3 == 1
+    StrCpy $0 "ok"
+  ${Else}
+    StrCpy $0 "mal"
+  ${EndIf}
+  fin:
+  Pop $3
+  Pop $2
+  Pop $1
+  Exch $0
 FunctionEnd
 
 Function AntesDeInstalar
@@ -227,7 +309,12 @@ Section "UndreoCol" SecPrincipal
     DetailPrint "Instalando UndreoCol. Se abre una ventana con el avance: no la cierre."
     ClearErrors
     StrCpy $0 "no-inicio"
-    ExecWait '"${POWERSHELL}" -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\paquete\scripts\instalar.ps1" -Raiz "${RAIZ}" -NoPreguntar -SinCopias -ClaveLicencia "$Clave" -ArchivoResumen "$Resumen"' $0
+    ; La contraseña pasa al instalador por una variable de entorno (no queda en la línea de comandos ni en los registros).
+    StrCpy $R9 $Contrasena
+    System::Call 'Kernel32::SetEnvironmentVariable(t "UNDREOCOL_CONTRASENA", t R9) i'
+    ExecWait '"${POWERSHELL}" -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\paquete\scripts\instalar.ps1" -Raiz "${RAIZ}" -NoPreguntar -SinCopias -Correo "$Correo" -ClaveLicencia "$Clave" -ArchivoResumen "$Resumen"' $0
+    System::Call 'Kernel32::SetEnvironmentVariable(t "UNDREOCOL_CONTRASENA", p 0) i'
+    StrCpy $Contrasena ""
     StrCpy $1 "instalacion.log"
   ${EndIf}
 

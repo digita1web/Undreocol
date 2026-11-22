@@ -313,6 +313,16 @@ function Asegurar-AjustesBase {
     foreach ($par in @(@('DB_JOURNAL_MODE', 'wal'), @('DB_BUSY_TIMEOUT', '15000'), @('DB_SYNCHRONOUS', 'normal'))) {
         if ($texto -notmatch ('(?m)^' + $par[0] + '=')) { Poner-ValorEnv $ArchivoEnv $par[0] $par[1] }
     }
+    # Identificador de ESTE PC (ata la licencia en línea al equipo). Se escribe siempre con
+    # el valor del PC actual: un .env restaurado en otro PC no se lleva el del PC viejo.
+    $equipo = Identificador-Equipo
+    if ($equipo) { Poner-ValorEnv $ArchivoEnv 'UNDREOCOL_EQUIPO' $equipo }
+}
+
+function Identificador-Equipo {
+    # MachineGuid de Windows: único por instalación de Windows. En las pruebas de Linux, vacío.
+    if (-not $script:EsWindows) { return $env:UNDREOCOL_EQUIPO_PRUEBA }
+    try { return [string](Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Microsoft\Cryptography' -Name 'MachineGuid' -ErrorAction Stop) } catch { return '' }
 }
 
 # ---------------------------------------------------------------------------
