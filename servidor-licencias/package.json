@@ -1,0 +1,14 @@
+{
+  "name": "undreocol-servidor-licencias",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "Servidor de licencias y panel del proveedor de UndreoCol (Cloudflare Workers + D1).",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8787",
+    "desplegar": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.166.0"
+  }
+}

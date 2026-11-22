@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Prueba de punta a punta del servidor de licencias, en local (wrangler dev + D1 local),
+# con una llave de PRUEBA (nunca la del proveedor).
+#   servidor-licencias/pruebas/probar.sh
+set -uo pipefail
+AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$AQUI"
+export PATH="$HOME/.local/bin:$PATH" NO_PROXY='*' no_proxy='*'
+PUERTO=8799; B="http://127.0.0.1:$PUERTO"
+TMP="$(mktemp -d)"; SERVIDOR=""
+# Al salir se cierran el servidor y TODOS sus descendientes (npx → node → workerd, que Wrangler
+# arranca en otro grupo); si no, workerd queda vivo ocupando el puerto (T28).
+descendientes() { local h; for h in $(pgrep -P "$1"); do descendientes "$h"; echo "$h"; done; }
+cerrar() { [ -n "$SERVIDOR" ] && { kill $(descendientes "$SERVIDOR") "$SERVIDOR" 2>/dev/null; sleep 1; kill -9 $(descendientes "$SERVIDOR") 2>/dev/null; }; rm -rf "$TMP"; }
+trap cerrar EXIT
+ok() { echo "  ✔ $*"; }; bad() { echo "  ✘ $*"; exit 1; }
+c() { curl -s --max-time 20 "$@"; }
+
+echo "== Preparando (llave de prueba, base local limpia)"
+PUB="$(HOME="$TMP" php ../scripts/licencias/licencia.php crear-llaves | tail -1)"
+echo "LLAVE_PRIVADA=$(cat "$TMP/.undreocol/licencia-privada.key")" > .dev.vars
+rm -rf .wrangler/state
+npx wrangler d1 migrations apply undreocol-licencias --local >/dev/null 2>&1 || bad "migraciones"
+UNDREOCOL_ADMIN_CLAVE='Prueba-Panel-2026' node crear-admin.mjs --local mateo >/dev/null 2>&1 || bad "crear admin"
+# Sin las variables del proxy: Wrangler las usaría también para el servidor local. Al arrancar
+# intentaría descargar datos de Cloudflare (Request.cf): sin internet directo tarda ~35 s y reinicia. Se desactiva.
+ss -ltn | grep -q ":$PUERTO " && bad "el puerto $PUERTO está ocupado (¿una prueba anterior?): ciérrela y repita"
+CLOUDFLARE_CF_FETCH_ENABLED=false env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY npx wrangler dev --local --port $PUERTO > "$TMP/dev.log" 2>&1 & SERVIDOR=$!
+for i in $(seq 1 12); do curl -s --max-time 60 "$B/api/salud" | grep -q ok && break; sleep 2; done
+c "$B/api/salud" | grep -q ok && ok "servidor local arriba" || { tail -20 "$TMP/dev.log"; bad "no arrancó"; }
+
+echo "== Panel"
+c "$B/panel" | grep -q "Panel de licencias" && ok "sin sesión muestra la pantalla de entrar"
+c -o /dev/null -w '%{http_code}' -X POST -d 'usuario=mateo&contrasena=mala' "$B/panel/entrar" | grep -q 401 && ok "contraseña equivocada rechazada"
+c -c "$TMP/g" -o /dev/null -X POST -d 'usuario=mateo&contrasena=Prueba-Panel-2026' "$B/panel/entrar"
+grep -q sesion "$TMP/g" && ok "entra con su contraseña (galleta de sesión HttpOnly)" || bad "no entró"
+c -b "$TMP/g" "$B/panel" | grep -q "Todavía no hay acueductos" && ok "lista vacía"
+c -b "$TMP/g" -o /dev/null -w '%{http_code}' -X POST -H "Origin: https://sitio-malo.com" -d 'nombre=X&correo=x@x.co&meses=1' "$B/panel/nuevo" | grep -q 403 && ok "formulario desde otro sitio rechazado (CSRF)"
+HTML="$(c -b "$TMP/g" -X POST --data-urlencode 'nombre=Acueducto del Sur' -d 'nit=900111222&correo=Tesoreria@Sur.co&meses=12&desde=2026-01-15' "$B/panel/nuevo")"
+CLAVE="$(printf '%s' "$HTML" | grep -o 'Contraseña temporal:<br><span class="credencial">[^<]*' | sed 's/.*">//')"
+[[ "$CLAVE" =~ ^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$ ]] && ok "acueducto creado; contraseña temporal $CLAVE" || bad "no mostró la contraseña"
+printf '%s' "$HTML" | grep -q 'Correo: tesoreria@sur.co' && ok "mensaje para WhatsApp con correo (en minúsculas) y contraseña"
+printf '%s' "$HTML" | grep -q '15 de enero de 2027' && ok "vence 12 meses después de la fecha de inicio"
+
+echo "== Activación desde el PC del acueducto"
+INST1="pc1-$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+R="$(c -X POST -H 'content-type: application/json' -d "{\"correo\":\"tesoreria@sur.co\",\"contrasena\":\"mala-mala\",\"instalacion\":\"$INST1\",\"equipo\":\"PC-OFICINA\"}" -w ' %{http_code}' "$B/api/activar")"
+[[ "$R" == *401 ]] && ok "contraseña equivocada: 401" || bad "$R"
+R="$(c -X POST -H 'content-type: application/json' -d "{\"correo\":\"TESORERIA@sur.co\",\"contrasena\":\"$CLAVE\",\"instalacion\":\"$INST1\",\"equipo\":\"PC-OFICINA\"}" "$B/api/activar")"
+LIC="$(printf '%s' "$R" | python3 -c 'import sys,json; print(json.load(sys.stdin)["licencia"])')"
+SEC="$(printf '%s' "$R" | python3 -c 'import sys,json; print(json.load(sys.stdin)["secreto"])')"
+[ -n "$LIC" ] && [ -n "$SEC" ] && ok "activado: recibe licencia y secreto" || bad "$R"
+printf '%s' "$R" | grep -q '"clave_temporal":true' && ok "avisa que la contraseña es temporal"
+# La firma se valida igual que en el sistema del acueducto (sodium_compat), con la llave pública de prueba.
+V="$(php -r 'require "../be/vendor/autoload.php"; [$p,$d,$f]=explode(".",$argv[1]); $b=fn($s)=>base64_decode(strtr($s,"-_","+/")); echo sodium_crypto_sign_verify_detached($b($f),"$p.$d",$b($argv[2]))?"FIRMA_OK ":"FIRMA_MAL "; $j=json_decode($b($d),true); echo $j["acueducto"]."|".$j["vence"]."|".$j["inst"]."|".$j["correo"];' "$LIC" "$PUB")"
+INSTH="$(printf '%s' "$INST1" | sha256sum | cut -c1-32)"
+[[ "$V" == "FIRMA_OK Acueducto del Sur|2027-01-15|$INSTH|tesoreria@sur.co" ]] && ok "licencia firmada válida, atada a ese PC (inst=$INSTH)" || bad "$V"
+
+echo "== Un segundo PC"
+INST2="pc2-$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"correo\":\"tesoreria@sur.co\",\"contrasena\":\"$CLAVE\",\"instalacion\":\"$INST2\",\"equipo\":\"PC-CASA\"}" "$B/api/activar" | grep -q 409 && ok "rechazado: la cuenta ya está activa en otro PC"
+c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"correo\":\"tesoreria@sur.co\",\"contrasena\":\"$CLAVE\",\"instalacion\":\"$INST1\",\"equipo\":\"PC-OFICINA\"}" "$B/api/activar" | grep -q 200 && ok "el MISMO PC sí puede reactivarse (reinstalación)"
+ID="$(c -b "$TMP/g" "$B/panel" | grep -o 'href="/panel/acueducto/[0-9]*"' | head -1 | grep -o '[0-9]*')"
+c -b "$TMP/g" "$B/panel/acueducto/$ID" | grep -q 'PC-OFICINA' && ok "la ficha muestra el PC activado"
+c -b "$TMP/g" -o /dev/null -X POST "$B/panel/acueducto/$ID/liberar"
+c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"instalacion\":\"$INST1\",\"secreto\":\"x\"}" "$B/api/renovar" | grep -q 401 && ok "renovar con secreto falso: 401"
+c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"correo\":\"tesoreria@sur.co\",\"contrasena\":\"$CLAVE\",\"instalacion\":\"$INST2\",\"equipo\":\"PC-NUEVO\"}" "$B/api/activar" | grep -q 200 && ok "«Pasar a un PC nuevo»: el PC nuevo se activa"
+
+echo "== Renovar y suspender"
+R2="$(c -X POST -H 'content-type: application/json' -d "{\"correo\":\"tesoreria@sur.co\",\"contrasena\":\"$CLAVE\",\"instalacion\":\"$INST2\",\"equipo\":\"PC-NUEVO\"}" "$B/api/activar")"
+SEC2="$(printf '%s' "$R2" | python3 -c 'import sys,json; print(json.load(sys.stdin)["secreto"])')"
+c -b "$TMP/g" -o /dev/null -X POST -d 'meses=6' "$B/panel/acueducto/$ID/renovar"
+R="$(c -X POST -H 'content-type: application/json' -d "{\"instalacion\":\"$INST2\",\"secreto\":\"$SEC2\"}" "$B/api/renovar")"
+printf '%s' "$R" | grep -q '"vence":"2027-07-15"' && ok "renovar 6 meses suma desde el vencimiento (2027-07-15) y el PC lo recibe" || bad "$R"
+c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"instalacion\":\"$INST1\",\"secreto\":\"$SEC\"}" "$B/api/renovar" | grep -q 401 && ok "el PC viejo (liberado) ya no puede renovar"
+c -b "$TMP/g" -o /dev/null -X POST -d 'estado=suspendido' "$B/panel/acueducto/$ID/estado"
+c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"instalacion\":\"$INST2\",\"secreto\":\"$SEC2\"}" "$B/api/renovar" | grep -q 403 && ok "suspendido: no renueva"
+c -b "$TMP/g" -o /dev/null -X POST -d 'estado=activo' "$B/panel/acueducto/$ID/estado"
+NUEVA="$(c -b "$TMP/g" -X POST "$B/panel/acueducto/$ID/clave" | grep -o 'Contraseña temporal:<br><span class="credencial">[^<]*' | sed 's/.*">//')"
+[ -n "$NUEVA" ] && [ "$NUEVA" != "$CLAVE" ] && ok "contraseña nueva generada" 
+c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"correo\":\"tesoreria@sur.co\",\"contrasena\":\"$CLAVE\",\"instalacion\":\"$INST2\"}" "$B/api/activar" | grep -q 401 && ok "la contraseña anterior ya no sirve"
+
+echo "== Límite de intentos"
+for i in $(seq 1 9); do c -o /dev/null -X POST -H 'content-type: application/json' -d "{\"correo\":\"otro@sur.co\",\"contrasena\":\"x$i\",\"instalacion\":\"$INST2\"}" "$B/api/activar"; done
+c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"correo\":\"otro@sur.co\",\"contrasena\":\"x\",\"instalacion\":\"$INST2\"}" "$B/api/activar" | grep -q 429 && ok "después de 8 intentos con un correo: 429 (espere 15 min)"
+c -b "$TMP/g" "$B/panel/acueducto/$ID" | grep -q 'pc-liberado' && ok "el historial registra lo que pasó"
+echo "PRUEBA DEL SERVIDOR DE LICENCIAS: OK"
