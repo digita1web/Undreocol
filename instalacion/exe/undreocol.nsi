@@ -161,32 +161,33 @@ Function PaginaClave
     Return
   ${EndIf}
 
-  ${NSD_CreateLabel} 0 0 100% 20u "Escriba el correo y la contraseña del acueducto que le entregó Mateo Castro (se necesita internet). Si todavía no los tiene, déjelos vacíos: podrá activarlo después en Ajustes › Licencia."
+  ${NSD_CreateLabel} 0 0 100% 28u "Escriba el correo y la contraseña del acueducto que le entregó Mateo Castro (se necesita internet). Si todavía no los tiene, déjelos vacíos: podrá activarlo después en Ajustes › Licencia."
   Pop $0
-  ${NSD_CreateLabel} 0 24u 25% 12u "Correo:"
+  ${NSD_CreateLabel} 0 32u 25% 12u "Correo:"
   Pop $0
-  ${NSD_CreateText} 26% 22u 74% 13u "$Correo"
+  ${NSD_CreateText} 26% 30u 74% 13u "$Correo"
   Pop $CampoCorreo
-  ${NSD_CreateLabel} 0 40u 25% 12u "Contraseña:"
+  ${NSD_CreateLabel} 0 48u 25% 12u "Contraseña:"
   Pop $0
-  ${NSD_CreatePassword} 26% 38u 74% 13u "$Contrasena"
+  ${NSD_CreatePassword} 26% 46u 74% 13u "$Contrasena"
   Pop $CampoContrasena
-  ${NSD_CreateLabel} 0 56u 25% 12u "O clave (opcional):"
+  ${NSD_CreateLabel} 0 64u 25% 12u "O clave (opcional):"
   Pop $0
-  ${NSD_CreateText} 26% 54u 74% 13u "$Clave"
+  ${NSD_CreateText} 26% 62u 74% 13u "$Clave"
   Pop $CampoClave
 
-  ${NSD_CreateRadioButton} 0 74u 100% 12u "Instalación nueva (recomendado)"
+  ${NSD_CreateRadioButton} 0 80u 100% 12u "Instalación nueva (recomendado)"
   Pop $OpcionNueva
-  ${NSD_CreateRadioButton} 0 88u 100% 12u "PC nuevo: restaurar los datos desde una copia de seguridad (USB o Cloudflare R2)"
+  ${NSD_CreateRadioButton} 0 94u 100% 12u "PC nuevo: restaurar los datos desde una copia de seguridad (USB o Cloudflare R2)"
   Pop $OpcionRestaurar
   ${If} $Modo == "restaurar"
     ${NSD_Check} $OpcionRestaurar
   ${Else}
     ${NSD_Check} $OpcionNueva
   ${EndIf}
-  ${NSD_CreateLabel} 0 104u 100% 30u "Para restaurar necesita la memoria USB de las copias (o los datos de Cloudflare R2) y la hoja con la clave de cifrado. Se abrirá una ventana que le irá preguntando."
+  ${NSD_CreateLabel} 0 110u 100% 26u "Para restaurar necesita la memoria USB de las copias (o los datos de Cloudflare R2) y la hoja con la clave de cifrado. Se abrirá una ventana que le irá preguntando."
   Pop $0
+  ${NSD_SetFocus} $CampoCorreo
   nsDialogs::Show
 FunctionEnd
 

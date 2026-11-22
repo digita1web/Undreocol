@@ -344,7 +344,7 @@ instalacion/construir_instalador.sh [salida]   # paquete + PHP/Caddy/restic/VC++
 - **Verificado en Linux:**
   - compila sin avisos;
   - contenido revisado con `7z l` (sin `.env` ni datos);
-  - en Wine con `-DPRUEBA_UI` (T36): bienvenida, licencia (Siguiente bloqueado hasta aceptar), página de la clave (rechaza una clave inválida), avance limpio sin listar archivos y **error claro cuando PowerShell no instala** (T34).
+  - en Wine con `-DPRUEBA_UI` (T36): bienvenida, licencia (Siguiente bloqueado hasta aceptar), página de la licencia (cursor en «Correo»; rechaza un correo sin @, un correo sin contraseña y una clave inválida; un correo y una contraseña buenos pasan), avance limpio sin listar archivos y **error claro cuando PowerShell no instala** (T34).
   - Los scripts que llama (`-ArchivoResumen`, reinstalación, `desinstalar.ps1`) se prueban en `probar_todo.sh` (prueba 4).
 
 ### 8.8 Conectar un celular (código QR)
