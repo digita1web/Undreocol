@@ -13,7 +13,7 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
   - **Una cuenta, un PC:** la licencia queda atada al PC. Si se copia la base a otro PC, queda en solo consulta. Para pasar a un PC nuevo, Mateo «libera» el viejo en el panel.
   - Desde el panel también se suspende, se reactiva, se genera una contraseña nueva y se ve el historial.
   - La llave maestra queda guardada como secreto en Cloudflare: las claves manuales siguen sirviendo («Tengo una clave»).
-  - `servidor-licencias/desplegar.sh` lo publica con un solo comando.
+  - `servidor-licencias/desplegar.sh` lo publica con un solo comando. **Publicado** en <https://undreocol-licencias.undreocol-servidor-licencias.workers.dev/panel>.
 - **`CLAUDE.md`**: instrucciones que todo chat lee al empezar. Incluye responder en español, las reglas del proyecto y el **cierre de sesión igual siempre** (bloque «Lo que le toca» con los comandos de subir y publicar).
 - `publicar_version.sh` seguro ante cortes: crea la versión como borrador, sube con reintentos, comprueba la huella y solo entonces publica.
 - **Conectar un celular con código QR:** pantalla nueva en *Registros → Conectar un celular*, con un QR para imprimir.

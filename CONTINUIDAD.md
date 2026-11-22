@@ -2,7 +2,7 @@
 
 Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
-**Última actualización:** 2026-11-22 (licencias con correo y contraseña; falta publicar el servidor en Cloudflare) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
+**Última actualización:** 2026-11-22 (servidor de licencias publicado en Cloudflare; instalador nuevo con correo y contraseña) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
 
 ---
 
@@ -31,7 +31,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | 8c | **Página pública** con GitHub Pages: descarga del instalador y contacto por WhatsApp y correo. El repositorio de código sigue **público** con [AVISO-LEGAL.md](AVISO-LEGAL.md) (decisión del usuario) | ✅ Publicada en <https://digita1web.github.io/Undreocol/> (falta el formulario: ID de Formspree) |
 | 8d | Factura V2 (1, 2 o 4 por hoja carta, color por acueducto) y gestor de licencias con ventanas | ✅ Hecho (2026-11-21) |
 | 8e | **Conectar celulares fácil, camino A:** código QR en *Conectar un celular*, guía en el celular con «Comprobar» y botón «Instalar app» | ✅ Hecho (2026-11-22); falta probarlo en Android real |
-| 8f | **Licencias con correo y contraseña:** panel de licencias en línea (Cloudflare Workers + D1, gratis), activación en el instalador y en Ajustes, renovación automática, licencia atada al PC | 🟡 Hecho y probado en local (2026-11-22); **falta publicarlo** con `servidor-licencias/desplegar.sh` (necesita cuenta de Cloudflare) y armar el instalador con la dirección |
+| 8f | **Licencias con correo y contraseña:** panel de licencias en línea (Cloudflare Workers + D1, gratis), activación en el instalador y en Ajustes, renovación automática, licencia atada al PC | ✅ Publicado (2026-11-22): panel en <https://undreocol-licencias.undreocol-servidor-licencias.workers.dev/panel> (usuario `mateo`), probado de punta a punta con la llave real; falta probarlo en un PC Windows real |
 | 6 | **Camino B** (decisión del usuario: después de A): dominio propio (~USD 10/año) + Cloudflare Tunnel por acueducto. Sin certificado que instalar; sincroniza desde cualquier lugar con internet | ⏳ Cuando el usuario compre el dominio |
 | 7 | Medidores digitales; eventualmente todo en Cloudflare (Workers + D1, que es SQLite) | ⏳ Futuro |
 
@@ -66,7 +66,8 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | `b14624a`, `c97d70d` | `CLAUDE.md` con el cierre de sesión; `publicar_version.sh` seguro ante cortes y con la etiqueta correcta |
 | `7b9a4df` | Servidor de licencias en línea con panel del proveedor (`servidor-licencias/`) |
 | `5c2d688` | El sistema se activa con correo y contraseña y renueva solo (`LicenseOnlineService`, comandos, rutas) |
-| (este cierre) | Ajustes → Licencia con «Activar este PC», instalador con correo y contraseña, renovación en la copia diaria, `desplegar.sh` y documentación |
+| `5abd92e`, `405560f` | Ajustes → Licencia con «Activar este PC», instalador con correo y contraseña, renovación en la copia diaria, `desplegar.sh` y documentación |
+| (este cierre) | Servidor de licencias publicado en Cloudflare; su dirección queda en `be/config/licencia.php` |
 
 **Verificación al cierre de `a1bca1b`:** 60 tests de backend ✅ · compilación y lint ✅ · `check_i18n` = 0 ✅ · prueba de humo de 19 pantallas ✅ · prueba de punta a punta del pago en navegador ✅ ($41.000 a la caja Nequi).
 
@@ -131,7 +132,7 @@ Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
 - Prueba de restauración **anual** y al cambiar de PC (guía §5.5).
 
 ### 5.5 Pendientes del negocio (los hace el usuario)
-- **Publicar el servidor de licencias** (una sola vez, ~10 min): crear una cuenta gratis en cloudflare.com y ejecutar `servidor-licencias/desplegar.sh`. Al final queda la dirección del panel (`https://undreocol-licencias.<su-cuenta>.workers.dev/panel`) y la dirección guardada en `be/config/licencia.php`. Después hay que hacer commit y armar el instalador nuevo.
+- **Cambiar la contraseña del panel** de licencias (la generó el asistente el 2026-11-22): `cd ~/proyectos/acueducto/servidor-licencias && node crear-admin.mjs --remote mateo`. Y **borrar el token temporal** de Cloudflare en dash.cloudflare.com → «API Tokens».
 - **Copia de la llave maestra** de licencias (`~/.undreocol/licencia-privada.key`) en una USB guardada bajo llave: desde el gestor de licencias del escritorio, opción «Copia de seguridad de la llave maestra». Sin ella no se pueden emitir ni renovar licencias.
 - Registrar el software en la **Dirección Nacional de Derecho de Autor** (gratis, en línea) y preparar el **contrato de suscripción** con un abogado.
 - **Formulario de la página:** crear uno gratis en formspree.io y poner su ID en `landing/config.js` (`formspree`).
@@ -179,8 +180,8 @@ Luego:
 
 ## 8. Próximo paso concreto
 
-1. **Publicar el servidor de licencias** en Cloudflare (§5.5): `servidor-licencias/desplegar.sh`. Comprobar `<servidor>/api/salud` y entrar al panel.
-2. Hacer commit del `be/config/licencia.php` con la dirección, armar el instalador y publicar la versión.
+1. Publicar la versión con el instalador nuevo (`scripts/publicar_version.sh`).
+2. Volver a publicar el servidor cuando cambie `servidor-licencias/` (`servidor-licencias/desplegar.sh`, se puede repetir).
 3. Crear en el panel un acueducto de prueba y **probar el instalador en un PC Windows real** con ese correo y esa contraseña, siguiendo el Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md). Los registros están en `C:\UndreoCol\datos\logs`.
 4. Repetir con **2 celulares Android**: código QR, certificado, lecturas con foto sin señal y sincronización.
 

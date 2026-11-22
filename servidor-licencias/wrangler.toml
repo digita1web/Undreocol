@@ -8,7 +8,7 @@ workers_dev = true
 [[d1_databases]]
 binding = "DB"
 database_name = "undreocol-licencias"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "3c914d62-5386-41c1-8d13-e8d29ce32742"
 migrations_dir = "migrations"
 
 # Secreto (no va aquí): LLAVE_PRIVADA = la llave maestra Ed25519 del proveedor

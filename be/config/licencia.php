@@ -22,7 +22,7 @@ return [
 
     // Servidor de licencias en línea (activar con correo y contraseña, renovar solo).
     // Vacío = solo claves pegadas a mano. Lo fija el instalador (servidor-licencias/).
-    'servidor' => rtrim((string) env('LICENCIA_SERVIDOR', ''), '/'),
+    'servidor' => rtrim((string) env('LICENCIA_SERVIDOR', 'https://undreocol-licencias.undreocol-servidor-licencias.workers.dev'), '/'),
 
     // Identificador del equipo (Windows: MachineGuid, lo escribe el instalador en el .env).
     // Junto con el identificador de la instalación ata la licencia a ESTE PC.
