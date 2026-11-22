@@ -1,44 +1,19 @@
-# Struktur Dokumen PAMSIMAS
+# Carpeta `docs`
 
-Folder `docs` hanya untuk dokumentasi dan bahan referensi. Folder ini tidak perlu diunggah ke hosting production.
+| Documento | Para qué |
+|---|---|
+| [INSTALACION-WINDOWS.md](INSTALACION-WINDOWS.md) | **Guía vigente** para instalar UndreoCol en el PC de la oficina: instalador `.exe`, copias de seguridad, celulares, actualizar, restaurar y la lista de verificación manual (Anexo A). |
+| [legacy/](legacy/) | Los README y el resumen técnico originales de **PAMSIMAS**, el proyecto del que nació UndreoCol. Solo como historia. |
 
-## 1. `requirement`
+## Documentos históricos de PAMSIMAS (en indonesio)
 
-Berisi dokumen kebutuhan dan rancangan sistem:
+Estas carpetas vienen del proyecto original y **no describen UndreoCol tal como es hoy**. Se conservan como referencia del diseño inicial:
 
-- SRS,
-- PRD,
-- ERD,
-- user flow,
-- business flow,
-- API contract,
-- arsitektur FE Mock/Real API.
+| Carpeta | Contenido |
+|---|---|
+| `requirement/` | Requisitos originales: SRS, PRD, ERD, flujos de usuario y de negocio, contrato de API. |
+| `tutorial/` | Uso de la aplicación y despliegue originales (con MySQL y Docker, que UndreoCol ya no usa). |
+| `keadaan-saat-ini/` | Informes de avance del proyecto original. |
+| `template/` | Plantillas del recibo y del informe originales de PAMSIMAS. |
 
-## 2. `keadaan-saat-ini`
-
-Berisi status implementasi dan kondisi proyek saat ini:
-
-- report progress backend,
-- struktur backend,
-- struktur folder proyek,
-- status PWA/frontend.
-
-## 3. `template`
-
-Berisi bahan template dan aset referensi desain:
-
-- template kwitansi,
-- template laporan,
-- logo,
-- gambar peta jalur air,
-- contoh PDF/XLSX.
-
-Catatan penting: aplikasi production tidak boleh mengambil file langsung dari folder ini. Jika ada desain/aset yang dipakai aplikasi, salin/konversi ke folder runtime yang sesuai di `fe` atau `be/storage`.
-
-## 4. `tutorial`
-
-Berisi panduan operasional:
-
-- deployment fullstack,
-- production setup,
-- langkah menjalankan server lokal/hosting.
+Para el estado actual del sistema, lea [../CONTINUIDAD.md](../CONTINUIDAD.md). Para el mapa técnico, [../PROJECT_OVERVIEW.md](../PROJECT_OVERVIEW.md).

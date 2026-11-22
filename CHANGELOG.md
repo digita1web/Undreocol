@@ -7,6 +7,9 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **Versión v2026.11.21 publicada** en GitHub Releases, con `UndreoCol-Instalador.exe` y su huella SHA-256. La página pública ya enlaza la descarga.
+- `scripts/publicar_version.sh`: publica una versión con un solo comando.
+- `PROJECT_OVERVIEW.md` reescrito en español con el mapa técnico actual; el original de PAMSIMAS quedó en `docs/legacy/`.
 - **Tamaños de factura:** cada acueducto elige en Ajustes **1, 2 o 4 facturas por hoja carta**. Con 4 por hoja salen en cuadrícula de 2×2, compactas pero legibles. Cada lote recuerda su tamaño.
 - Página pública: contacto por WhatsApp y correo.
 - **Factura nueva (plantilla V2)**, con el diseño que entregó el usuario: **2 por hoja carta**, con línea de corte.

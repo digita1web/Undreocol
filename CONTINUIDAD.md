@@ -2,15 +2,16 @@
 
 Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
-**Última actualización:** 2026-11-21 (auditoría del instalador) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
+**Última actualización:** 2026-11-22 (versión v2026.11.21 publicada) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
 
 ---
 
 ## 1. Resumen en 30 segundos
 
 - **UndreoCol** es el sistema para acueductos comunitarios de Colombia, **software propietario de Mateo Castro**, de uso por suscripción con clave de licencia, construido sobre la base de PAMSIMAS (MIT; su aviso se conserva en THIRD-PARTY-NOTICES.md).
-- **Ya funciona:** interfaz en español, recibo editable con logo propio, instalación limpia en pesos (COP), **pago en la oficina** (Nequi, Daviplata, transferencia) registrado por el administrador, seguridad sin contraseñas por defecto, y la app del lector **sin señal** con **foto obligatoria y OCR** que sugiere el número.
-- **Lo siguiente:** probar el punto 5 en el **PC Windows real** (lista de verificación manual: Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md)); el código está hecho y probado en Linux, no en Windows.
+- **Ya funciona:** interfaz en español, factura editable (1, 2 o 4 por hoja carta, con el logo, los datos y el color de cada acueducto), **pago en la oficina** (Nequi, Daviplata, transferencia), app del lector **sin señal** con **foto obligatoria y OCR**, **licencia por suscripción**, **instalador `.exe`** para Windows con copias cifradas, y **página pública** con descarga y contacto.
+- **Publicado:** versión **v2026.11.21** en [Releases](https://github.com/digita1web/Undreocol/releases) (huella SHA-256 `77d3c0a7…`) y página en <https://digita1web.github.io/Undreocol/>.
+- **Lo siguiente:** probar el instalador en un **PC Windows real** y en **celulares Android reales** (Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md)). Todo está probado en Linux y Wine, no en Windows.
 - **Respaldo:** el código está en GitHub y el CI pasa en verde (ver §5.1).
 
 ---
@@ -26,9 +27,9 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | 4 | Foto obligatoria + OCR offline (Tesseract.js) ajustado al medidor **Rain Meter LXSG‑13D1** (solo rodillos negros = m³; rodillo dudoso resaltado); el lector confirma | ✅ Hecho (probado sin red en navegador real; falta medir precisión con fotos reales, §5.2) |
 | 5 | Instalación en el **PC Windows** de la oficina: paquete + `INSTALAR.bat`, arranque automático, **HTTPS local** con CA propia (Caddy), copias **cifradas** a USB y Cloudflare R2, restauración y actualización | 🟡 **Hecho y probado en Linux**; falta la verificación manual en Windows real, con Android real y con R2 real (HARNESS §8.5) |
 | 8a | **Comercial:** licencia propietaria y clave de suscripción (aviso, gracia, solo consulta) | ✅ Hecho (2026-11-21) |
-| 8b | **Instalador `.exe`** como un programa común (asistente, clave de licencia, accesos directos, actualizar, desinstalar conservando datos) | 🟡 Hecho y verificado en Linux/Wine; **falta probarlo en un Windows real** (Anexo A) |
+| 8b | **Instalador `.exe`** como un programa común (asistente, clave de licencia, accesos directos, actualizar, desinstalar conservando datos) | 🟡 Publicado (v2026.11.21) y verificado en Linux/Wine; **falta probarlo en un Windows real** (Anexo A) |
+| 8c | **Página pública** con GitHub Pages: descarga del instalador y contacto por WhatsApp y correo. El repositorio de código sigue **público** con [AVISO-LEGAL.md](AVISO-LEGAL.md) (decisión del usuario) | ✅ Publicada en <https://digita1web.github.io/Undreocol/> (falta el formulario: ID de Formspree) |
 | 8d | Factura V2 (1, 2 o 4 por hoja carta, color por acueducto) y gestor de licencias con ventanas | ✅ Hecho (2026-11-21) |
-| 8c | **Página de descarga** (landing) con GitHub Pages; contacto por WhatsApp, correo y formulario. El repositorio de código sigue **público** con [AVISO-LEGAL.md](AVISO-LEGAL.md) (decisión del usuario) | 🟡 Hecha; falta que el usuario active Pages, ponga sus datos de contacto en `landing/config.js` y publique el primer *Release* |
 | 6 | *(Opcional, ~USD 10/año por dominio)* Cloudflare Tunnel para sincronizar desde cualquier lugar y publicar el sitio | ⏳ Cuando haya presupuesto |
 | 7 | Medidores digitales; eventualmente todo en Cloudflare (Workers + D1, que es SQLite) | ⏳ Futuro |
 
@@ -50,7 +51,15 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | `cd3faab` | Seguridad: sin contraseñas por defecto, contraseña propia del lector, dependencias sin avisos |
 | `91e0fc0`, `5e187c9` | App del lector sin conexión: cola en el celular, sincronización idempotente, conflictos |
 | `59e056e` + commit `feat(fotos)` del frontend (2026-11-20) | Foto obligatoria, OCR sin red, "Ver foto" del administrador, ajuste de rodillos |
-| `feat(instalación)` (2026-11-20, ver `git log`) | Punto 5: instalador Windows, HTTPS local, copias cifradas, restauración, actualización, pruebas en Linux |
+| `c50db2c` | Foto obligatoria y OCR sin conexión (frontend) |
+| `54cf963` | Nombre correcto **UndreoCol** y kit de marca (logo, íconos, colores) |
+| `5dd04bd`, `7df9687` | Punto 5: instalador Windows, HTTPS local, copias cifradas, restauración, actualización; auditoría con 4 fallas corregidas |
+| `140afd6` | Dos copias diarias (1:00 p. m. y 4:30 p. m.) y README actualizado |
+| `f3fc63a`, `dd28584` | Software **propietario**: licencia por suscripción (clave Ed25519) y aviso legal |
+| `e6b757e` | Instalador `UndreoCol-Instalador.exe` (NSIS) y página pública |
+| `0e58616`, `db6ba85` | Publicación de la página en GitHub Pages (solo `landing/`) |
+| `01f24cd`, `05848fc` | Factura V2 (diseño del usuario; 1, 2 o 4 por hoja carta; color por acueducto), gestor de licencias y contacto en la página |
+| `f79c822` | `scripts/publicar_version.sh`: publica el instalador en Releases con un comando |
 
 **Verificación al cierre de `a1bca1b`:** 60 tests de backend ✅ · compilación y lint ✅ · `check_i18n` = 0 ✅ · prueba de humo de 19 pantallas ✅ · prueba de punta a punta del pago en navegador ✅ ($41.000 a la caja Nequi).
 
@@ -111,8 +120,15 @@ Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
 - **Cuenta real de Cloudflare R2** (bucket `undreocol-copias`, token Object Read & Write) y primera copia real; comprobar el repositorio en el bucket.
 - **Quién guarda la hoja de claves** (Anexo B del documento): decidirlo y hacerlo antes de usar el sistema con datos reales.
 - **Valores por defecto usados sin preguntar:** Windows 10/11 de 64 bits con 4 GB y 5 GB libres; sin cuenta de Cloudflare todavía; reserva de IP en el router (con IP fija de Windows como alternativa); encargado del acueducto guarda las claves; copia diaria a la 1:00 p. m.; 7 diarias y 4 semanales; USB con etiqueta `UNDREOCOL`.
-- Publicar el `.zip` en GitHub Releases (hoy se arma a mano con `instalacion/construir_paquete.sh`); no hay workflow de CI para eso.
+- **Publicar una versión nueva:** `instalacion/construir_instalador.sh ~/UndreoCol-instaladores` y luego `scripts/publicar_version.sh vAAAA.MM.DD` (pide el token de GitHub). La v2026.11.21 ya está publicada.
 - Prueba de restauración **anual** y al cambiar de PC (guía §5.5).
+
+### 5.5 Pendientes del negocio (los hace el usuario)
+- **Copia de la llave maestra** de licencias (`~/.undreocol/licencia-privada.key`) en una USB guardada bajo llave: desde el gestor de licencias del escritorio, opción «Copia de seguridad de la llave maestra». Sin ella no se pueden emitir ni renovar licencias.
+- Registrar el software en la **Dirección Nacional de Derecho de Autor** (gratis, en línea) y preparar el **contrato de suscripción** con un abogado.
+- **Formulario de la página:** crear uno gratis en formspree.io y poner su ID en `landing/config.js` (`formspree`).
+- **Confirmar el correo** de la página: quedó `pragramademateo@gmail.com`, tal como lo escribió el usuario (¿«programademateo»?).
+- Opcional: certificado de firma de código (USD 100–300 al año) para quitar el aviso de SmartScreen.
 
 ### 5.3 Entorno local
 - PHP 8.4 estático y Composer en `~/.local/bin` (`export PATH=~/.local/bin:$PATH`).
@@ -141,7 +157,7 @@ Se necesitan para el punto 3 y para el despliegue:
 ```bash
 cd ~/proyectos/acueducto && git checkout acueducto-colombia && git pull && git status
 export PATH=~/.local/bin:$PATH
-cd be && php artisan test                 # debe dar 85 pasando
+cd be && php artisan test                 # debe dar 97 pasando
 cd ../fe && npm run build && npm run lint
 cd .. && python3 scripts/check_i18n.py    # debe dar 0
 ```
@@ -155,10 +171,18 @@ Luego:
 
 ## 8. Próximo paso concreto
 
-**Verificar el punto 5 en el PC Windows real** (Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md)), corregir lo que falle (los registros están en `C:\UndreoCol\datos\logs`) y, con eso, dar el punto 5 por ✅. Para repetir las pruebas en Linux: `instalacion/pruebas/probar_todo.sh` (HARNESS §8.4).
+**Probar el instalador publicado en un PC Windows real**:
+1. Descargarlo desde la página.
+2. Emitir una licencia de prueba con el gestor de licencias.
+3. Seguir el Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md).
+4. Corregir lo que falle (los registros están en `C:\UndreoCol\datos\logs`).
+5. Repetir con **2 celulares Android**: certificado, lecturas con foto sin señal y sincronización.
 
-Después: punto 6 (opcional, Cloudflare Tunnel) o lo que el acueducto pida primero (valor real del m³, NIT, logo; §6).
+Con eso, los puntos 5 y 8b pasan a ✅. Para repetir las pruebas en Linux: `instalacion/pruebas/probar_todo.sh` (4 pruebas, HARNESS §8.4).
 
-En paralelo (no bloquea): fotos reales de medidores (10–20) para medir el acierto del OCR (§5.2). **No se entregaron en esta sesión, así que el porcentaje sigue sin medirse.**
+En paralelo (no bloquea):
+- Fotos reales de medidores (10–20) para medir el acierto del OCR (§5.2).
+- Cuenta de Cloudflare R2 y la primera copia real.
+- Los pendientes del negocio (§5.5).
 
 Limitaciones conocidas (HARNESS R9 y R11): iniciar sesión necesita conexión; la sincronización corre con la app abierta; el OCR solo sugiere.

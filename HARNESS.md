@@ -41,7 +41,7 @@ Las cuatro deben pasar. El CI ([.github/workflows/ci.yml](.github/workflows/ci.y
 
 | # | Comando | Qué garantiza |
 |---|---|---|
-| 1 | `cd be && php artisan test` | Backend: 85 tests (SQLite en memoria) |
+| 1 | `cd be && php artisan test` | Backend: 97 tests (SQLite en memoria) |
 | 2 | `cd fe && npm run build && npm run lint` | Tipos TypeScript + bundle; el lint no debe sumar avisos nuevos |
 | 3 | `python3 scripts/check_i18n.py` | Ningún texto visible en indonesio (sale con 1 si encuentra) |
 | 4 | Prueba de humo en navegador (sección 3) | La app real carga, inicia sesión y no muestra errores ni indonesio |
@@ -118,7 +118,7 @@ Los códigos heredados de PAMSIMAS forman parte del contrato API/BD y **no se re
 Moneda, fechas, meses y WhatsApp salen de `fe/src/utils/locale.ts`: `formatMoney`, `formatDate*`, `formatMonthYear`, `MONTH_NAMES_ES`, `toWhatsappNumber` (+57). Prohibido `Intl` con otro locale, `Rp`, `IDR` o `Asia/Jakarta`. Zona horaria: `America/Bogota`.
 
 ### R4. Lo impreso no cambia
-- **Plantillas de factura:** V1 (3 por hoja A4, `receipts/batch-pdf.blade.php`) y **V2** (2 por hoja **carta**, `receipts/factura-pdf.blade.php` + `_factura.blade.php`, diseño entregado por el usuario el 2026-11-21). Cada lote guarda `slots_per_page`; `ReceiptPdfService` usa la V1 para los lotes viejos de 3 y la V2 para los nuevos (prueba: `test_old_three_per_page_batches_are_regenerated_with_their_original_template`). La vista previa del navegador (`ReceiptBulkPage`) repite la estructura de la V2.
+- **Plantillas de factura:** V1 (3 por hoja A4, `receipts/batch-pdf.blade.php`, solo para lotes viejos) y **V2** (1, 2 o 4 por hoja **carta**, `receipts/factura-pdf.blade.php` + `_factura.blade.php`, diseño entregado por el usuario el 2026-11-21). Cada lote guarda `slots_per_page`; `ReceiptPdfService` usa la V1 para los lotes viejos de 3 y la V2 para los nuevos (prueba: `test_old_three_per_page_batches_are_regenerated_with_their_original_template`). La vista previa del navegador (`ReceiptBulkPage`) repite la estructura de la V2.
 - **Tamaños:** `per_page` en el formato del recibo: **1** (grande, `.grande`), **2** (normal) o **4** (compactas en cuadrícula 2×2, `.compacta`, ≈ 10 × 13 cm cada una). Se guarda en cada lote (`slots_per_page`), así que volver a generar el PDF respeta el tamaño con que se imprimió. La vista previa usa `zoom` (1,3 o 0,8) sobre el mismo diseño.
 - **Color de la factura** (`accent_color`): lo elige cada acueducto. Debe tener contraste ≥ 4,5 sobre blanco (`ReceiptLayout::contrastOnWhite`, la misma fórmula en el frontend), así se lee impreso y en blanco y negro; si no, se rechaza al guardar y al imprimir se usa `#007A55`.
 Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el formato (`layout`), el firmante y la ruta del logo. Cambiar Ajustes no altera recibos ya impresos. Los logos se guardan con nombre por hash y nunca se borran.
@@ -264,7 +264,7 @@ Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el forma
 2. **Restos de QRIS / entregas:** el código `qris` y las pantallas de entregas (`/admin/verificar-entregas`, fuera del menú) quedan solo para bases con historial; `qris_proof_path` en `payments` y el flujo de entregas del seeder demo siguen existiendo.
 3. **Precisión del OCR sin medir con fotos reales:** solo se validó con una foto de catálogo del Rain Meter. Falta un lote de fotos reales tomadas en campo (luz, reflejos, ángulo) y un celular de gama baja; `ocr_value` frente a la lectura confirmada da la tasa de acierto.
 4. **Datos demo** (`PamsimasSeeder`, `SEED_DEMO_DATA=true`) y repositorios *mock* del frontend siguen con nombres y zonas de Indonesia; los usan 11 archivos de test.
-5. Documentación en `docs/` todavía en indonesio; `docker-compose.yml` sin adaptar (no se usa Docker).
+5. Los documentos de referencia de PAMSIMAS en `docs/requirement`, `docs/tutorial`, `docs/keadaan-saat-ini` y `docs/template` siguen en indonesio, solo como historia (índice en [docs/README.md](docs/README.md)); `docker-compose.yml` sin adaptar (no se usa Docker).
 6. Anclas del sitio público en indonesio (`/sitio#peta-air`, `#pemasukan`).
 7. El frontend no tiene ejecutor de tests unitarios; `toWhatsappNumber` se probó con un script aparte.
 
@@ -310,7 +310,7 @@ C:\UndreoCol\
 Herramientas en `~/.local/bin`: `pwsh` 7.7 (MIT), `caddy` 2.11.9, `restic` 0.20.0 y `rclone` 1.76 (**solo** como servidor S3 falso para probar el cliente S3 de restic; no se instala en ningún cliente). `php`, `node` y Chromium como en §1.
 
 ```bash
-instalacion/pruebas/probar_todo.sh /tmp/undreocol-pruebas      # ~10 min: construye el paquete y corre las 3 pruebas
+instalacion/pruebas/probar_todo.sh /tmp/undreocol-pruebas      # ~10 min: construye el paquete y corre las 4 pruebas
 ```
 
 | Prueba | Qué demuestra |
@@ -348,7 +348,13 @@ instalacion/construir_instalador.sh [salida]   # paquete + PHP/Caddy/restic/VC++
   - Capturas **reales** del sistema en WebP (≈ 430 KB en total).
 - Datos de contacto **solo** en [landing/config.js](landing/config.js): `whatsapp`, `correo` y `formspree` (ID del formulario; los mensajes llegan al correo). Un canal vacío no se muestra.
 - Publicación: [.github/workflows/pagina.yml](.github/workflows/pagina.yml) despliega `landing/` en GitHub Pages en cada push que la toque. **Una vez**, en GitHub: *Settings → Pages → Source: GitHub Actions*. Dirección: `https://digita1web.github.io/Undreocol/`.
-- Descarga: el botón apunta a `releases/latest/download/UndreoCol-Instalador.exe`. Cada versión se publica en *Releases* subiendo `UndreoCol-Instalador.exe` (nombre fijo) y su `.sha256`, que genera `construir_instalador.sh`.
+- Descarga: el botón apunta a `releases/latest/download/UndreoCol-Instalador.exe`. Cada versión se publica en *Releases* con `UndreoCol-Instalador.exe` (nombre fijo) y su `.sha256`, que genera `construir_instalador.sh`.
+- **Publicar:** `scripts/publicar_version.sh vAAAA.MM.DD [carpeta]`.
+  - Crea la versión (o reutiliza la etiqueta) y sube los dos archivos por la API de GitHub; si ya existían, los reemplaza.
+  - Pide el token en pantalla y no lo guarda.
+  - Publicada: **v2026.11.21** (SHA-256 `77d3c0a7…`).
+  - Comprobar después: `curl -L .../releases/latest/download/UndreoCol-Instalador.exe.sha256` debe dar la misma huella que la del archivo local.
+- Trampa: GitHub ofrece una plantilla «Static HTML» al activar Pages, que publica **todo** el repositorio (404 por falta de `index.html` en la raíz). No se usa; el flujo correcto es `pagina.yml`. `deploy-pages@v5` va con `upload-pages-artifact@v4`.
 
 ### 8.5 Qué NO se ha probado (lista de verificación manual: Anexo A del documento)
 

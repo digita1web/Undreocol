@@ -20,7 +20,7 @@ UndreoCol está pensado para el acueducto de un barrio o una vereda. Se instala 
 
 ## Qué hace
 
-- **Recibo editable con logo:** nombre del acueducto, NIT, dirección, ciudad, título, notas y firmante se cambian en *Ajustes → Formato del recibo*, con vista previa. PDF A4 con 3 recibos por hoja. Cada recibo impreso conserva el formato con que se imprimió.
+- **Factura editable con logo:** logo, nombre, NIT, teléfono, correo, página web, **color**, notas y firmante se cambian en *Ajustes → Formato del recibo*. PDF en hoja carta con **1, 2 o 4 facturas por hoja**, a elegir. Cada factura impresa conserva el formato con que se imprimió.
 - **Tarifa sencilla:** `total = consumo (m³) × valor del m³ + cargo fijo`. El cargo fijo tiene nombre editable (por defecto *Mantenimiento alcantarillado*, $ 5.000) y hay un recargo por mora configurable. No maneja estratos ni subsidios.
 - **Pagos solo en la oficina:** el administrador los registra en *Facturación → Registrar pagos*, por Nequi, Daviplata o transferencia (efectivo opcional), con número de comprobante. No hay pagos en línea y el lector no recibe dinero.
 - **App del lector que funciona sin señal:** el lector descarga su ruta con señal, registra lecturas en el barrio sin cobertura y estas se envían solas al volver la conexión (por ejemplo, con el Wi‑Fi de la oficina). Reenviar nunca duplica una lectura.
@@ -115,15 +115,25 @@ No hay contraseñas por defecto: el administrador inicial usa `INITIAL_ADMIN_PAS
 
 | # | Comando | Qué garantiza |
 |---|---|---|
-| 1 | `cd be && php artisan test` | Backend: 85 tests (SQLite en memoria) |
+| 1 | `cd be && php artisan test` | Backend: 97 tests (SQLite en memoria) |
 | 2 | `cd fe && npm run build && npm run lint` | Tipos TypeScript y compilación; el lint no debe sumar avisos nuevos |
 | 3 | `python3 scripts/check_i18n.py` | Ningún texto visible en indonesio (debe dar 0) |
 | 4 | Prueba de humo en navegador ([HARNESS.md §3](HARNESS.md#3-prueba-de-humo-en-navegador)) | Obligatoria si el cambio toca pantallas; revise las capturas |
 
 El CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) ejecuta las tres primeras. Las pruebas de punta a punta (pago en oficina y lectura sin conexión) y las del instalador en Linux (`instalacion/pruebas/probar_todo.sh`) se describen en [HARNESS.md §3 y §8.4](HARNESS.md#84-pruebas-en-linux-los-mismos-scripts-de-powershell-con-powershell-7). Allí están también las reglas del proyecto y las trampas conocidas.
 
+### Publicar una versión nueva
+
+```bash
+instalacion/construir_instalador.sh ~/UndreoCol-instaladores   # arma UndreoCol-Instalador.exe (~100 MB)
+scripts/publicar_version.sh v2026.12.15                         # lo publica en Releases (pide el token de GitHub)
+```
+
+La página pública descarga siempre la versión más reciente. Las licencias de cada acueducto se emiten con el gestor de licencias (`scripts/licencias/gestor-licencias.sh`, ícono en el escritorio del proveedor).
+
 ## Documentos del proyecto
 
+- [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md): mapa técnico del sistema (módulos, flujos, datos).
 - [CONTINUIDAD.md](CONTINUIDAD.md): estado actual, hoja de ruta, pendientes y cómo retomar el trabajo (léalo primero).
 - [HARNESS.md](HARNESS.md): entorno, puertas de calidad, reglas del proyecto, trampas conocidas y detalles técnicos del instalador.
 - [CHANGELOG.md](CHANGELOG.md): registro de cambios.
