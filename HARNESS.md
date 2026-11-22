@@ -375,3 +375,28 @@ instalacion/construir_instalador.sh [salida]   # paquete + PHP/Caddy/restic/VC++
 - **Android real:** instalar la CA y abrir sin señal solo se probó en Chromium de escritorio con la CA validada por huella; en celulares reales (Android 11+, marcas distintas) falta.
 - `php-cgi` en Windows atiende una petición por proceso: con 4 procesos alcanza para la oficina; no se midió la carga. Tampoco se probó el reintento de Caddy mientras un php‑cgi se reinicia (Anexo A).
 - `Servidor-Probar` (T30) ya se ejecuta en las pruebas de Linux, pero allí corre la rama de PowerShell 7; la rama de 5.1 (`HttpWebRequest`) solo se probará en Windows.
+
+---
+
+## 9. Cierre de cada sesión y publicación
+
+Lo que cada chat deja al usuario al terminar está en [CLAUDE.md](CLAUDE.md) (se lee solo al empezar). Resumen:
+
+1. CONTINUIDAD y CHANGELOG al día, con commit.
+2. Si cambió algo del instalador: `instalacion/construir_instalador.sh ~/UndreoCol-instaladores`.
+3. El mensaje final termina con el bloque **«Lo que le toca»**: el comando de `git push` y, si hay instalador nuevo, el de `scripts/publicar_version.sh vAAAA.MM.DD`. Se escribe igual siempre, con la plantilla de CLAUDE.md.
+4. Cuando el usuario avisa, se comprueba:
+   ```bash
+   git fetch origin && echo "local $(git rev-parse --short HEAD) · github $(git rev-parse --short origin/acueducto-colombia)"
+   curl -s https://api.github.com/repos/digita1web/Undreocol/releases/latest | python3 -c 'import sys,json; r=json.load(sys.stdin); print(r["tag_name"], [(a["name"], a.get("digest")) for a in r["assets"]])'
+   cat ~/UndreoCol-instaladores/UndreoCol-Instalador.exe.sha256      # debe ser la misma huella
+   curl -sL https://github.com/digita1web/Undreocol/releases/latest/download/UndreoCol-Instalador.exe.sha256
+   ```
+
+**`scripts/publicar_version.sh`** es seguro ante cortes:
+- crea o pasa la versión a **borrador**;
+- sube los archivos con 5 intentos;
+- comprueba la huella SHA-256 que guarda GitHub;
+- **solo entonces publica**.
+
+Si falla, la versión queda en borrador y la página sigue bajando la anterior; basta volver a ejecutar el mismo comando. (T37: la versión anterior del script creaba la versión publicada **antes** de subir el archivo. El 2026-11-22 una subida cortada por el proxy dejó publicada la `v2026.11.22` vacía, y el botón de descarga dio «Not Found».)

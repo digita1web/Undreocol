@@ -7,6 +7,8 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **`CLAUDE.md`**: instrucciones que todo chat lee al empezar. Incluye responder en español, las reglas del proyecto y el **cierre de sesión igual siempre** (bloque «Lo que le toca» con los comandos de subir y publicar).
+- `publicar_version.sh` seguro ante cortes: crea la versión como borrador, sube con reintentos, comprueba la huella y solo entonces publica.
 - **Conectar un celular con código QR:** pantalla nueva en *Registros → Conectar un celular*, con un QR para imprimir.
   - El lector lo escanea con la cámara y se abre una guía en su celular: descargar el certificado, instalarlo (con pasos por marca y el botón «Comprobar», que confirma si quedó bien) y abrir UndreoCol.
   - Botón **«Instalar app»** en la app del lector.

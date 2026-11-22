@@ -164,9 +164,9 @@ cd .. && python3 scripts/check_i18n.py    # debe dar 0
 ```
 
 Luego:
-1. Leer §2 (hoja de ruta) y tomar el primer punto marcado ⏭️.
+1. Leer [CLAUDE.md](CLAUDE.md) y §2 (hoja de ruta); tomar el primer punto pendiente.
 2. Seguir [HARNESS.md](HARNESS.md): puertas de calidad antes de cada commit y prueba en navegador si se tocan pantallas.
-3. **Al terminar:** actualizar este archivo (fecha, §2, §3, §5) y [CHANGELOG.md](CHANGELOG.md), hacer commit y `git push`.
+3. **Al terminar:** seguir [CLAUDE.md](CLAUDE.md), sección «Al terminar cada sesión»: actualizar este archivo (fecha, §2, §3, §5) y [CHANGELOG.md](CHANGELOG.md), hacer commit, armar el instalador si cambió algo de él y dejar al usuario el bloque **«Lo que le toca»** (push y publicación) igual siempre. Cuando el usuario avise, comprobarlo (HARNESS §9).
 
 ---
 

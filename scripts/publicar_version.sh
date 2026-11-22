@@ -2,10 +2,17 @@
 # Publica una versión de UndreoCol en GitHub (Releases) y sube el instalador, sin usar la página.
 #
 #   scripts/publicar_version.sh [etiqueta] [carpeta]
-#   ej.: scripts/publicar_version.sh v2026.11.21 ~/UndreoCol-instaladores
+#   ej.: scripts/publicar_version.sh v2026.11.22 ~/UndreoCol-instaladores
 #
-# Pide un token de GitHub (el mismo "ghp_..." que usa para git push sirve si tiene permiso
-# "repo"). El token NO se guarda en ningún lado. Si la versión ya existe, reemplaza los archivos.
+# Pide un token de GitHub (el mismo "ghp_..." de git push sirve si tiene permiso "repo").
+# El token NO se guarda en ningún lado.
+#
+# Seguro ante cortes (lección del 2026-11-22: una subida fallida dejó publicada una versión
+# vacía y el botón de descarga de la página dio "Not Found"):
+#   1. La versión se crea (o se vuelve) BORRADOR: invisible, la página sigue bajando la anterior.
+#   2. Se suben los archivos con reintentos.
+#   3. Se comprueba que la huella SHA-256 en GitHub sea la del archivo local.
+#   4. Solo entonces se PUBLICA. Si algo falla, basta volver a ejecutar el mismo comando.
 set -euo pipefail
 
 REPO="digita1web/Undreocol"
@@ -13,20 +20,23 @@ RAMA="acueducto-colombia"
 ETIQUETA="${1:-v$(date +%Y.%m.%d)}"
 CARPETA="${2:-$HOME/UndreoCol-instaladores}"
 ARCHIVOS=("UndreoCol-Instalador.exe" "UndreoCol-Instalador.exe.sha256")
+API="https://api.github.com/repos/$REPO"
 
 for f in "${ARCHIVOS[@]}"; do
   [ -f "$CARPETA/$f" ] || { echo "No encuentro $CARPETA/$f. Primero arme el instalador: instalacion/construir_instalador.sh $CARPETA"; exit 1; }
 done
 command -v python3 >/dev/null || { echo "Falta python3"; exit 1; }
+HUELLA_LOCAL="$(sha256sum "$CARPETA/UndreoCol-Instalador.exe" | cut -d' ' -f1)"
+grep -q "$HUELLA_LOCAL" "$CARPETA/UndreoCol-Instalador.exe.sha256" || { echo "El .sha256 no corresponde al .exe de $CARPETA. Vuelva a armar el instalador."; exit 1; }
 
 read -rsp "Pegue su token de GitHub (no se verá al escribir) y presione Enter: " TOKEN; echo
 [ -n "$TOKEN" ] || { echo "No escribió el token."; exit 1; }
 
-api() { curl -fsS -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" "$@"; }
-campo() { python3 -c "import sys,json; print(json.load(sys.stdin).get('$1',''))"; }
+api() { curl -fsS --retry 3 --retry-delay 3 -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" "$@"; }
+json() { python3 -c "import sys,json; d=json.load(sys.stdin); print($1)"; }
 
 echo "== Comprobando el acceso a $REPO..."
-api "https://api.github.com/repos/$REPO" >/dev/null || { echo "El token no tiene acceso al repositorio (necesita permiso «repo» o «Contents: Read and write»)."; exit 1; }
+api "$API" >/dev/null || { echo "El token no tiene acceso al repositorio (necesita permiso «repo» o «Contents: Read and write»)."; exit 1; }
 
 NOTAS="$(cat <<EOF
 Instalador de UndreoCol para Windows 10 y 11 (64 bits).
@@ -38,33 +48,51 @@ Cómo instalar:
 
 Si Windows muestra «Windows protegió su PC», haga clic en «Más información» y luego en «Ejecutar de todas formas».
 
-Huella SHA-256 del instalador: $(cut -d' ' -f1 "$CARPETA/UndreoCol-Instalador.exe.sha256")
+Huella SHA-256 del instalador: $HUELLA_LOCAL
 EOF
 )"
-CUERPO="$(ETIQUETA="$ETIQUETA" RAMA="$RAMA" NOTAS="$NOTAS" python3 -c 'import json,os; print(json.dumps({"tag_name": os.environ["ETIQUETA"], "target_commitish": os.environ["RAMA"], "name": "UndreoCol " + os.environ["ETIQUETA"].lstrip("v"), "body": os.environ["NOTAS"], "make_latest": "true"}))')"
 
-echo "== Creando la versión $ETIQUETA..."
-if RESP="$(api -X POST "https://api.github.com/repos/$REPO/releases" -d "$CUERPO" 2>/dev/null)"; then
-  echo "   Versión creada."
+# 1. Buscar la versión (incluye borradores) o crearla como borrador.
+ID="$(api "$API/releases?per_page=100" | ETIQUETA="$ETIQUETA" python3 -c 'import sys,json,os; print(next((str(r["id"]) for r in json.load(sys.stdin) if r["tag_name"]==os.environ["ETIQUETA"]), ""))')"
+if [ -n "$ID" ]; then
+  echo "== La versión $ETIQUETA ya existe: se pasa a borrador mientras se suben los archivos."
+  api -X PATCH "$API/releases/$ID" -d '{"draft": true}' >/dev/null
 else
-  RESP="$(api "https://api.github.com/repos/$REPO/releases/tags/$ETIQUETA")" || { echo "No se pudo crear ni encontrar la versión $ETIQUETA."; exit 1; }
-  echo "   La versión ya existía: se reemplazan sus archivos."
+  echo "== Creando la versión $ETIQUETA (borrador)..."
+  CUERPO="$(ETIQUETA="$ETIQUETA" RAMA="$RAMA" NOTAS="$NOTAS" python3 -c 'import json,os; print(json.dumps({"tag_name": os.environ["ETIQUETA"], "target_commitish": os.environ["RAMA"], "name": "UndreoCol " + os.environ["ETIQUETA"].lstrip("v"), "body": os.environ["NOTAS"], "draft": True}))')"
+  ID="$(api -X POST "$API/releases" -d "$CUERPO" | json 'd["id"]')"
 fi
-ID="$(printf '%s' "$RESP" | campo id)"
-URL_PAGINA="$(printf '%s' "$RESP" | campo html_url)"
 
+# 2. Subir (reemplazando lo que hubiera con el mismo nombre).
 for f in "${ARCHIVOS[@]}"; do
-  # Si ya hay un archivo con ese nombre en la versión, se borra antes de subir el nuevo.
-  VIEJO="$(api "https://api.github.com/repos/$REPO/releases/$ID/assets" | NOMBRE="$f" python3 -c 'import sys,json,os; print(next((str(a["id"]) for a in json.load(sys.stdin) if a["name"]==os.environ["NOMBRE"]), ""))')"
-  [ -n "$VIEJO" ] && api -X DELETE "https://api.github.com/repos/$REPO/releases/assets/$VIEJO" >/dev/null
-  echo "== Subiendo $f ($(du -h "$CARPETA/$f" | cut -f1))..."
-  curl -f --progress-bar -o /dev/null \
-    -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/octet-stream" \
-    --data-binary @"$CARPETA/$f" \
-    "https://uploads.github.com/repos/$REPO/releases/$ID/assets?name=$f" \
-    || { echo "Falló la subida de $f. Vuelva a ejecutar el comando: reemplaza lo que haya."; exit 1; }
+  VIEJO="$(api "$API/releases/$ID/assets" | NOMBRE="$f" python3 -c 'import sys,json,os; print(next((str(a["id"]) for a in json.load(sys.stdin) if a["name"]==os.environ["NOMBRE"]), ""))')"
+  [ -n "$VIEJO" ] && api -X DELETE "$API/releases/assets/$VIEJO" >/dev/null
+  subido=""
+  for intento in 1 2 3 4 5; do
+    echo "== Subiendo $f ($(du -h "$CARPETA/$f" | cut -f1)), intento $intento de 5..."
+    if curl -f --progress-bar -o /dev/null --connect-timeout 30 \
+        -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/octet-stream" \
+        --data-binary @"$CARPETA/$f" \
+        "https://uploads.github.com/repos/$REPO/releases/$ID/assets?name=$f"; then
+      subido=1; break
+    fi
+    # Un intento cortado puede dejar un archivo a medias con ese nombre: se borra antes de reintentar.
+    MEDIO="$(api "$API/releases/$ID/assets" | NOMBRE="$f" python3 -c 'import sys,json,os; print(next((str(a["id"]) for a in json.load(sys.stdin) if a["name"]==os.environ["NOMBRE"]), ""))')"
+    [ -n "$MEDIO" ] && api -X DELETE "$API/releases/assets/$MEDIO" >/dev/null || true
+    sleep 10
+  done
+  [ -n "$subido" ] || { echo; echo "No se pudo subir $f después de 5 intentos. La versión quedó como BORRADOR (la página sigue descargando la anterior). Revise la conexión y vuelva a ejecutar el mismo comando."; exit 1; }
 done
 
+# 3. Comprobar la huella en GitHub.
+HUELLA_GITHUB="$(api "$API/releases/$ID/assets" | python3 -c 'import sys,json; print(next((a.get("digest","") for a in json.load(sys.stdin) if a["name"]=="UndreoCol-Instalador.exe"), "").replace("sha256:",""))')"
+if [ -n "$HUELLA_GITHUB" ] && [ "$HUELLA_GITHUB" != "$HUELLA_LOCAL" ]; then
+  echo "La huella en GitHub ($HUELLA_GITHUB) no coincide con la local ($HUELLA_LOCAL). La versión quedó como BORRADOR. Vuelva a ejecutar el comando."; exit 1
+fi
+
+# 4. Publicar.
+URL_PAGINA="$(api -X PATCH "$API/releases/$ID" -d '{"draft": false, "make_latest": "true"}' | json 'd["html_url"]')"
 echo
 echo "LISTO. Versión publicada: $URL_PAGINA"
+echo "Huella SHA-256 comprobada: $HUELLA_LOCAL"
 echo "Descarga directa: https://github.com/$REPO/releases/latest/download/UndreoCol-Instalador.exe"
