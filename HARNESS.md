@@ -407,7 +407,9 @@ Lo que cada chat deja al usuario al terminar está en [CLAUDE.md](CLAUDE.md) (se
    curl -s https://api.github.com/repos/digita1web/Undreocol/releases/latest | python3 -c 'import sys,json; r=json.load(sys.stdin); print(r["tag_name"], [(a["name"], a.get("digest")) for a in r["assets"]])'
    cat ~/UndreoCol-instaladores/UndreoCol-Instalador.exe.sha256      # debe ser la misma huella
    curl -sL https://github.com/digita1web/Undreocol/releases/latest/download/UndreoCol-Instalador.exe.sha256
+   sha256sum ~/UndreoCol-instaladores/UndreoCol-Actualizacion.zip     # = digest de UndreoCol-Actualizacion.zip en la versión
    ```
+   La versión debe tener **4 archivos**: el instalador, su `.sha256`, `UndreoCol-Actualizacion.zip` y `UndreoCol-Actualizacion.json` (§8.9).
 
 **`scripts/publicar_version.sh`** es seguro ante cortes:
 - crea o pasa la versión a **borrador**;
