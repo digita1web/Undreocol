@@ -67,7 +67,8 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | `7b9a4df` | Servidor de licencias en línea con panel del proveedor (`servidor-licencias/`) |
 | `5c2d688` | El sistema se activa con correo y contraseña y renueva solo (`LicenseOnlineService`, comandos, rutas) |
 | `5abd92e`, `405560f` | Ajustes → Licencia con «Activar este PC», instalador con correo y contraseña, renovación en la copia diaria, `desplegar.sh` y documentación |
-| (este cierre) | Servidor de licencias publicado en Cloudflare; su dirección queda en `be/config/licencia.php` |
+| `0ee6e95` | Servidor de licencias publicado en Cloudflare; su dirección queda en `be/config/licencia.php` |
+| `7195825`, `7447079` | «¿Olvidó su contraseña?» con la cuenta del acueducto, «Mi contraseña» en el panel, contraseñas de un solo uso; migraciones del servidor en el repositorio |
 
 **Verificación al cierre de `a1bca1b`:** 60 tests de backend ✅ · compilación y lint ✅ · `check_i18n` = 0 ✅ · prueba de humo de 19 pantallas ✅ · prueba de punta a punta del pago en navegador ✅ ($41.000 a la caja Nequi).
 
