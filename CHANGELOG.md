@@ -7,6 +7,7 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Cambiado
+- **La copia en la nube (Cloudflare R2) es opcional:** «Configurar copias de seguridad» pregunta si se quiere; respondiendo *n*, las copias van solo a la USB. Antes pedía siempre los datos de R2 y fallaba si se dejaban vacíos. La guía lo explica y recomienda una segunda USB fuera de la oficina.
 - Documentación, página pública, aviso legal y licencia al día con la activación por correo y contraseña (antes hablaban solo de «clave de licencia») y con la versión v2026.11.22-2.
 
 ### Agregado

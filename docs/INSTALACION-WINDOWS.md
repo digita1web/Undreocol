@@ -6,7 +6,7 @@ Guía para el encargado del acueducto. No necesita saber de computadores: siga l
 
 - El sistema corre en **un PC de la oficina** (el "servidor") y arranca solo cuando se enciende.
 - Los lectores usan sus celulares Android. En el barrio leen **sin señal**; al llegar al Wi‑Fi de la oficina, las lecturas se envían solas.
-- Cada día se hace una **copia de seguridad cifrada** a una memoria USB y a internet (Cloudflare R2, gratis).
+- Cada día se hace una **copia de seguridad cifrada** a una memoria USB y, si el acueducto quiere, también a internet (Cloudflare R2, gratis).
 - Si el PC se daña, todo se recupera en otro PC con la copia y la **hoja de claves** (papel).
 
 ---
@@ -89,14 +89,18 @@ Guarde el instalador `.exe` por si hay que reinstalar.
 
 ## 5. Copias de seguridad (no se salte este paso)
 
-Sin copias, si el PC se daña o lo roban **se pierde todo**. Se necesitan dos destinos: la USB y Cloudflare R2.
+Sin copias, si el PC se daña o lo roban **se pierde todo**. La **USB es obligatoria**. **Cloudflare R2 (la nube) es opcional pero recomendada**: protege también si se roban el PC y la USB juntos, o si hay un incendio. Si el acueducto no tiene cuenta (por ejemplo, porque Cloudflare pide una tarjeta), salte la sección 5.2 y responda **n** cuando la configuración pregunte por la nube. Se puede agregar después, ejecutando de nuevo *Configurar copias de seguridad*.
+
+> En ese caso, lleve **una segunda USB** cada semana a la casa de un miembro de la junta (copie en ella la carpeta de la USB `UNDREOCOL`). Así hay una copia fuera de la oficina.
 
 ### 5.1 Preparar la memoria USB
 
 1. Conéctela. En el Explorador de archivos, clic derecho sobre la USB → *Cambiar nombre* → escriba exactamente **UNDREOCOL**.
 2. Déjela conectada. (Si algún día la quita, la copia a internet sigue funcionando, pero la de USB se salta ese día.)
 
-### 5.2 Crear la cuenta y el "bucket" de Cloudflare R2 (gratis)
+### 5.2 Crear la cuenta y el "bucket" de Cloudflare R2 (gratis, opcional)
+
+La cuenta es **del acueducto** (con su correo), no la del proveedor: las copias son suyas. Van cifradas, así que nadie en Cloudflare puede leerlas.
 
 El plan gratuito da 10 GB, de sobra para un acueducto pequeño. Cloudflare puede pedir una tarjeta para activar R2; mientras no pase de 10 GB no cobra.
 
@@ -113,8 +117,8 @@ El plan gratuito da 10 GB, de sobra para un acueducto pequeño. Cloudflare puede
 ### 5.3 Configurar en el PC
 
 1. Doble clic en **CONFIGURAR-COPIAS.bat** (permiso de administrador: Sí).
-2. Responda: nombre de la USB (Enter si es `UNDREOCOL`), Account ID, nombre del bucket (Enter si es `undreocol-copias`), Access Key ID y Secret Access Key (el secreto no se ve al escribirlo).
-3. El programa prueba los dos destinos (debe decir *Funciona* en ambos).
+2. Responda: nombre de la USB (Enter si es `UNDREOCOL`) y si quiere **copia en la nube** (*s* o *n*). Si responde *s*: Account ID, nombre del bucket (Enter si es `undreocol-copias`), Access Key ID y Secret Access Key (el secreto no se ve al escribirlo).
+3. El programa prueba los destinos (debe decir *Funciona* en cada uno).
 4. Muestra una **clave de cifrado de 24 caracteres**: **escríbala en papel en ese momento**. Con ella se abren las copias; sin ella **nadie** puede recuperarlas, ni siquiera el desarrollador.
 5. Quedan programadas **dos copias todos los días: a la 1:00 p. m. y a las 4:30 p. m.** (antes del cierre de la oficina, para no perder las lecturas de la tarde). Si el PC está apagado a esa hora, la copia se hace al encenderlo.
 

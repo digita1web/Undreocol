@@ -28,6 +28,10 @@ pkill -f "rclone serve s3.*$S3" 2>/dev/null || true
 rm -rf "$S3" "$USB" "$TRAB/B" "$TRAB/C"; mkdir -p "$S3/undreocol-copias" "$USB"
 rclone serve s3 --addr 127.0.0.1:19000 --auth-key AKPRUEBA,SKPRUEBA "$S3" >"$TRAB/s3.log" 2>&1 &
 S3PID=$!; trap 'kill $S3PID 2>/dev/null || true' EXIT; sleep 2
+# Con ventana (como el encargado): responde «n» a la nube → solo USB, sin error.
+printf 'UNDREOCOL\nn\n\n\n\n' | pwsh -NoProfile -File "$A/scripts/configurar-copias.ps1" -Raiz "$A" -HerramientasDelSistema -UsbRuta "$USB" > "$TRAB/config-sin-nube.out" 2>&1 \
+  && python3 -c 'import json,sys; c=json.load(open(sys.argv[1],encoding="utf-8-sig")); sys.exit(0 if c["usar_usb"] and not c["usar_r2"] else 1)' "$A/datos/config/copias.json" \
+  && grep -q "Sin nube" "$TRAB/config-sin-nube.out" && ok "la nube es opcional: respondiendo «n», las copias quedan solo en la USB" || { tail -20 "$TRAB/config-sin-nube.out"; bad "no se pudo configurar sin nube"; }
 pwsh -NoProfile -File "$A/scripts/configurar-copias.ps1" -Raiz "$A" -HerramientasDelSistema -NoPreguntar \
   -UsbRuta "$USB" -R2Cuenta prueba -R2Bucket undreocol-copias -R2Endpoint http://127.0.0.1:19000 \
   -R2AccessKey AKPRUEBA -R2SecretKey SKPRUEBA | tee "$TRAB/config-copias.out" | grep -E "Funciona|FALLÓ|No disponible|CLAVE" || true

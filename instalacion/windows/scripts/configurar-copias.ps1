@@ -67,6 +67,17 @@ if ($cfg.usar_usb) {
     $cfg.usb_etiqueta = Preguntar 'Nombre (etiqueta) de la memoria USB de las copias' $(if ($UsbEtiqueta) { $UsbEtiqueta } else { 'UNDREOCOL' })
     if ($UsbRuta) { $cfg.usb_ruta = $UsbRuta }
 }
+# La nube es OPCIONAL: sin cuenta de Cloudflare R2 las copias van solo a la USB.
+if ($cfg.usar_r2 -and $preguntar -and -not $R2Cuenta) {
+    $previa = Leer-JsonConfig 'copias.json'   # $null si es la primera vez
+    $antes = [bool]($previa -and $previa.PSObject.Properties['usar_r2'] -and $previa.usar_r2)
+    Write-Host ''
+    Write-Host 'Copia en la nube (Cloudflare R2): es opcional. Necesita la cuenta y los datos de la guía, sección 5.2.'
+    $d = if ($antes) { 'S/n' } else { 's/N' }
+    $r = Read-Host "¿Guardar también una copia en Cloudflare R2? ($d)"
+    $cfg.usar_r2 = if ([string]::IsNullOrWhiteSpace($r)) { $antes } else { $r.Trim().ToLower() -in @('s', 'si', 'sí', 'y', 'yes') }
+    if (-not $cfg.usar_r2) { Write-Host '  Sin nube: las copias irán solo a la memoria USB. Puede agregar la nube después, ejecutando esto de nuevo.' }
+}
 if ($cfg.usar_r2) {
     Write-Host ''
     Write-Host 'Cloudflare R2 (plan gratis). Los datos están en el panel de Cloudflare → R2 (ver la guía).'
