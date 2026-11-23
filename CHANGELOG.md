@@ -6,6 +6,9 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 
 ## [Sin publicar]
 
+### Cambiado
+- Documentación, página pública, aviso legal y licencia al día con la activación por correo y contraseña (antes hablaban solo de «clave de licencia») y con la versión v2026.11.22-2.
+
 ### Agregado
 - **«¿Olvidó su contraseña?» que sí funciona:** el administrador del acueducto le pide a Mateo una contraseña nueva (botón «Contraseña nueva» del panel, con el mensaje listo para WhatsApp) y la escribe junto con el correo en la pantalla de entrada. El sistema la comprueba con el servidor de licencias y le pide crear una propia. Antes mandaba un código por correo que nunca llegaba, porque los PC no tienen correo configurado.
 - *Mi cuenta* cambia la contraseña pidiendo la actual (también usaba ese código por correo).

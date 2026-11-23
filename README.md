@@ -115,7 +115,7 @@ No hay contraseñas por defecto: el administrador inicial usa `INITIAL_ADMIN_PAS
 
 | # | Comando | Qué garantiza |
 |---|---|---|
-| 1 | `cd be && php artisan test` | Backend: 97 tests (SQLite en memoria) |
+| 1 | `cd be && php artisan test` | Backend: 107 tests (SQLite en memoria) |
 | 2 | `cd fe && npm run build && npm run lint` | Tipos TypeScript y compilación; el lint no debe sumar avisos nuevos |
 | 3 | `python3 scripts/check_i18n.py` | Ningún texto visible en indonesio (debe dar 0) |
 | 4 | Prueba de humo en navegador ([HARNESS.md §3](HARNESS.md#3-prueba-de-humo-en-navegador)) | Obligatoria si el cambio toca pantallas; revise las capturas |
@@ -141,7 +141,7 @@ La página pública descarga siempre la versión más reciente. Las cuentas de c
 
 ## Licencia y créditos
 
-© 2026 **Mateo Castro**. Todos los derechos reservados. UndreoCol es **software propietario**: su uso requiere una suscripción vigente y una clave de licencia; está prohibido copiarlo, distribuirlo o modificarlo sin autorización escrita ([LICENSE](LICENSE)).
+© 2026 **Mateo Castro**. Todos los derechos reservados. UndreoCol es **software propietario**: su uso requiere una suscripción vigente y una licencia emitida por Mateo Castro; está prohibido copiarlo, distribuirlo o modificarlo sin autorización escrita ([LICENSE](LICENSE)).
 
 **Componentes de terceros:** UndreoCol se construyó a partir de [PAMSIMAS](https://github.com/luminariadev/pamsimas) (© 2026 Rizkia Nuari Fujiana, luminariadev), bajo licencia MIT, cuyo aviso se conserva. Las bibliotecas que generan los PDF (dompdf) son LGPL, y el usuario conserva sus derechos sobre ellas. Todo el detalle está en [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). El README original de PAMSIMAS está en [docs/legacy/README-PAMSIMAS.md](docs/legacy/README-PAMSIMAS.md).
 

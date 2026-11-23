@@ -12,7 +12,7 @@ Este repositorio es **público solo para que se pueda consultar**. Que el códig
 - **Eludir, desactivar, alterar o quitar el control de licencias**, o usar claves de licencia que no hayan sido emitidas por Mateo Castro para ese acueducto.
 - Quitar o alterar este aviso o los avisos de derechos de autor.
 
-Para usar UndreoCol, el acueducto debe **contratar una suscripción con Mateo Castro** y recibir su clave de licencia. Los términos completos están en [LICENSE](LICENSE).
+Para usar UndreoCol, el acueducto debe **contratar una suscripción con Mateo Castro** y recibir sus datos de acceso (correo y contraseña) o su clave de licencia. Los términos completos están en [LICENSE](LICENSE).
 
 ## Protección legal
 

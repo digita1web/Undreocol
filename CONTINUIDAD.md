@@ -10,7 +10,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 
 - **UndreoCol** es el sistema para acueductos comunitarios de Colombia, **software propietario de Mateo Castro**, de uso por suscripción (el acueducto activa su PC con un correo y una contraseña que entrega Mateo), construido sobre la base de PAMSIMAS (MIT; su aviso se conserva en THIRD-PARTY-NOTICES.md).
 - **Ya funciona:** interfaz en español, factura editable (1, 2 o 4 por hoja carta, con el logo, los datos y el color de cada acueducto), **pago en la oficina** (Nequi, Daviplata, transferencia), app del lector **sin señal** con **foto obligatoria y OCR**, **licencia por suscripción**, **instalador `.exe`** para Windows con copias cifradas, y **página pública** con descarga y contacto.
-- **Publicado:** versión **v2026.11.21** en [Releases](https://github.com/digita1web/Undreocol/releases) (huella SHA-256 `77d3c0a7…`) y página en <https://digita1web.github.io/Undreocol/>.
+- **Publicado:** versión **v2026.11.22-2** en [Releases](https://github.com/digita1web/Undreocol/releases) (huella SHA-256 `29e7b5dd…`), página en <https://digita1web.github.io/Undreocol/> y **panel de licencias** en <https://undreocol-licencias.undreocol-servidor-licencias.workers.dev/panel>.
 - **Lo siguiente:** probar el instalador en un **PC Windows real** y en **celulares Android reales** (Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md)). Todo está probado en Linux y Wine, no en Windows.
 - **Respaldo:** el código está en GitHub y el CI pasa en verde (ver §5.1).
 
@@ -27,7 +27,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | 4 | Foto obligatoria + OCR offline (Tesseract.js) ajustado al medidor **Rain Meter LXSG‑13D1** (solo rodillos negros = m³; rodillo dudoso resaltado); el lector confirma | ✅ Hecho (probado sin red en navegador real; falta medir precisión con fotos reales, §5.2) |
 | 5 | Instalación en el **PC Windows** de la oficina: paquete + `INSTALAR.bat`, arranque automático, **HTTPS local** con CA propia (Caddy), copias **cifradas** a USB y Cloudflare R2, restauración y actualización | 🟡 **Hecho y probado en Linux**; falta la verificación manual en Windows real, con Android real y con R2 real (HARNESS §8.5) |
 | 8a | **Comercial:** licencia propietaria y clave de suscripción (aviso, gracia, solo consulta) | ✅ Hecho (2026-11-21) |
-| 8b | **Instalador `.exe`** como un programa común (asistente, clave de licencia, accesos directos, actualizar, desinstalar conservando datos) | 🟡 Publicado (v2026.11.21) y verificado en Linux/Wine; **falta probarlo en un Windows real** (Anexo A) |
+| 8b | **Instalador `.exe`** como un programa común (asistente, correo y contraseña del acueducto o clave, accesos directos, actualizar, desinstalar conservando datos) | 🟡 Publicado (v2026.11.22-2) y verificado en Linux/Wine; **falta probarlo en un Windows real** (Anexo A) |
 | 8c | **Página pública** con GitHub Pages: descarga del instalador y contacto por WhatsApp y correo. El repositorio de código sigue **público** con [AVISO-LEGAL.md](AVISO-LEGAL.md) (decisión del usuario) | ✅ Publicada en <https://digita1web.github.io/Undreocol/> (falta el formulario: ID de Formspree) |
 | 8d | Factura V2 (1, 2 o 4 por hoja carta, color por acueducto) y gestor de licencias con ventanas | ✅ Hecho (2026-11-21) |
 | 8e | **Conectar celulares fácil, camino A:** código QR en *Conectar un celular*, guía en el celular con «Comprobar» y botón «Instalar app» | ✅ Hecho (2026-11-22); falta probarlo en Android real |
@@ -129,7 +129,7 @@ Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
 - **Cuenta real de Cloudflare R2** (bucket `undreocol-copias`, token Object Read & Write) y primera copia real; comprobar el repositorio en el bucket.
 - **Quién guarda la hoja de claves** (Anexo B del documento): decidirlo y hacerlo antes de usar el sistema con datos reales.
 - **Valores por defecto usados sin preguntar:** Windows 10/11 de 64 bits con 4 GB y 5 GB libres; sin cuenta de Cloudflare todavía; reserva de IP en el router (con IP fija de Windows como alternativa); encargado del acueducto guarda las claves; copia diaria a la 1:00 p. m.; 7 diarias y 4 semanales; USB con etiqueta `UNDREOCOL`.
-- **Publicar una versión nueva:** `instalacion/construir_instalador.sh ~/UndreoCol-instaladores` y luego `scripts/publicar_version.sh vAAAA.MM.DD` (pide el token de GitHub). La v2026.11.21 ya está publicada.
+- **Publicar una versión nueva:** `instalacion/construir_instalador.sh ~/UndreoCol-instaladores` y luego `scripts/publicar_version.sh vAAAA.MM.DD` (pide el token de GitHub). La última publicada es la v2026.11.22-2.
 - Prueba de restauración **anual** y al cambiar de PC (guía §5.5).
 
 ### 5.5 Pendientes del negocio (los hace el usuario)
