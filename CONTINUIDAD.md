@@ -69,6 +69,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | `5abd92e`, `405560f` | Ajustes → Licencia con «Activar este PC», instalador con correo y contraseña, renovación en la copia diaria, `desplegar.sh` y documentación |
 | `0ee6e95` | Servidor de licencias publicado en Cloudflare; su dirección queda en `be/config/licencia.php` |
 | `7195825`, `7447079` | «¿Olvidó su contraseña?» con la cuenta del acueducto, «Mi contraseña» en el panel, contraseñas de un solo uso; migraciones del servidor en el repositorio |
+| `4f7c413`, `a16f150` | Documentación al día con la activación por correo; la copia en la nube (R2) pasa a ser opcional |
 
 **Verificación al cierre de `a1bca1b`:** 60 tests de backend ✅ · compilación y lint ✅ · `check_i18n` = 0 ✅ · prueba de humo de 19 pantallas ✅ · prueba de punta a punta del pago en navegador ✅ ($41.000 a la caja Nequi).
 
@@ -126,7 +127,7 @@ Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
   Las 3 pruebas de Linux pasan con estas correcciones. El Anexo A suma 2 verificaciones nuevas para Windows.
 - **Copias diarias a la 1:00 p. m. y a las 4:30 p. m.** (decisión del usuario, 2026-11-21: la oficina cierra entre las 5 y las 6 p. m.).
 - **Ejecutar el Anexo A en un PC Windows real** y en 2 celulares Android de gama baja; nada de Windows se ha ejecutado aún (HARNESS §8.5): `php-cgi` por FastCGI, tareas programadas, firewall, USB por etiqueta, `certutil`.
-- **Cuenta real de Cloudflare R2** (bucket `undreocol-copias`, token Object Read & Write) y primera copia real; comprobar el repositorio en el bucket.
+- **Cuenta real de Cloudflare R2** del acueducto (opcional desde 2026-11-22; bucket `undreocol-copias`, token Object Read & Write) y primera copia real; comprobar el repositorio en el bucket. Sin R2: solo USB, más una segunda USB fuera de la oficina.
 - **Quién guarda la hoja de claves** (Anexo B del documento): decidirlo y hacerlo antes de usar el sistema con datos reales.
 - **Valores por defecto usados sin preguntar:** Windows 10/11 de 64 bits con 4 GB y 5 GB libres; sin cuenta de Cloudflare todavía; reserva de IP en el router (con IP fija de Windows como alternativa); encargado del acueducto guarda las claves; copia diaria a la 1:00 p. m.; 7 diarias y 4 semanales; USB con etiqueta `UNDREOCOL`.
 - **Publicar una versión nueva:** `instalacion/construir_instalador.sh ~/UndreoCol-instaladores` y luego `scripts/publicar_version.sh vAAAA.MM.DD` (pide el token de GitHub). La última publicada es la v2026.11.22-2.
