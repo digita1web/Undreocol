@@ -6,6 +6,15 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 
 ## [Sin publicar]
 
+### Agregado
+- **Actualizaciones automáticas (sin instalador):** en *Ajustes → Actualizaciones* el sistema avisa «Hay una versión nueva» y el botón **«Actualizar ahora»** la instala en pocos minutos, con el mismo proceso del instalador: copia de seguridad antes y vuelta atrás sola si algo falla. Opcional: **actualizar sola de noche** (1:00–4:59 a. m.).
+  - Solo se instala lo que está **firmado con la llave maestra** de Mateo Castro y con la huella correcta. Un paquete alterado se descarta.
+  - Nunca vuelve a una versión vieja. Gratis: los archivos los sirve GitHub.
+  - Cada versión publicada trae, además del instalador, `UndreoCol-Actualizacion.zip` y su manifiesto firmado.
+
+### Corregido
+- **HTTPS en Windows:** el PHP de Windows no trae certificados raíz, así que la activación de la licencia por internet habría fallado en un PC real. Ahora usa los certificados del propio Windows.
+
 ### Cambiado
 - **La copia en la nube (Cloudflare R2) es opcional:** «Configurar copias de seguridad» pregunta si se quiere; respondiendo *n*, las copias van solo a la USB. Antes pedía siempre los datos de R2 y fallaba si se dejaban vacíos. La guía lo explica y recomienda una segunda USB fuera de la oficina.
 - Documentación, página pública, aviso legal y licencia al día con la activación por correo y contraseña (antes hablaban solo de «clave de licencia») y con la versión v2026.11.22-2.

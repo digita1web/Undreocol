@@ -330,6 +330,7 @@ function Identificador-Equipo {
 # ---------------------------------------------------------------------------
 $script:TareaServidor = 'UndreoCol - Servidor'
 $script:TareaCopia    = 'UndreoCol - Copia diaria'
+$script:TareaActualizacion = 'UndreoCol - Actualizaciones'
 
 function Detener-Servidor {
     if (-not $script:EsWindows) {
@@ -376,6 +377,23 @@ function Registrar-TareaServidor {
     $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
     Register-ScheduledTask -TaskName $script:TareaServidor -Action $accion -Trigger $gatillo -Settings $ajustes -Principal $principal `
         -Description 'Servidor web HTTPS y PHP de UndreoCol. Arranca con Windows.' -Force | Out-Null
+    Registrar-TareaActualizacion
+}
+
+function Registrar-TareaActualizacion {
+    # Cada 10 minutos pregunta al sistema si debe actualizarse (pedido del administrador en
+    # Ajustes, o modo automático de noche). Casi siempre responde «nada» en un instante; la
+    # consulta a internet la limita el propio sistema (cada 6 horas).
+    if (-not $script:EsWindows) { return }
+    $guion = Join-Path $script:Raiz 'scripts\actualizar-en-linea.ps1'
+    $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$guion`" -Raiz `"$($script:Raiz)`""
+    $accion = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arg
+    $gatillo = New-ScheduledTaskTrigger -Once -At (Get-Date).Date.AddMinutes(5) -RepetitionInterval (New-TimeSpan -Minutes 10)
+    $ajustes = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
+        -ExecutionTimeLimit (New-TimeSpan -Hours 3) -MultipleInstances IgnoreNew
+    $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+    Register-ScheduledTask -TaskName $script:TareaActualizacion -Action $accion -Trigger $gatillo -Settings $ajustes -Principal $principal `
+        -Description 'Aplica las actualizaciones de UndreoCol firmadas por el proveedor (cuando el administrador lo pide o de noche si está activado).' -Force | Out-Null
 }
 
 function Registrar-TareaCopia {

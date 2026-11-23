@@ -50,6 +50,10 @@ cp "$RAIZ/THIRD-PARTY-NOTICES.md" "$PAQ/AVISOS-DE-TERCEROS.md"
 cp "$RAIZ/AVISO-LEGAL.md" "$PAQ/AVISO-LEGAL.md"
 cp "$RAIZ/docs/INSTALACION-WINDOWS.md" "$PAQ/docs/" 2>/dev/null || echo "   (aún no existe docs/INSTALACION-WINDOWS.md)"
 printf '%s\n' "$VERSION" > "$PAQ/VERSION.txt"
+# Versión del código para las actualizaciones automáticas: «orden» = fecha del commit (sube
+# siempre); sin commit, la hora actual. La lee App\Support\UpdateVersion.
+ORDEN="$(git -C "$RAIZ" log -1 --format=%ct)"; [[ "$VERSION" == *-sin-commit ]] && ORDEN="$(date +%s)"
+printf '{"version":"%s","orden":%s}\n' "$VERSION" "$ORDEN" > "$PAQ/app/be/VERSION.json"
 
 ( cd "$SALIDA" && rm -f "$NOMBRE.zip" && zip -qr "$NOMBRE.zip" "$NOMBRE" && sha256sum "$NOMBRE.zip" > "$NOMBRE.zip.sha256" )
 echo "== Listo: $SALIDA/$NOMBRE.zip ($(du -h "$SALIDA/$NOMBRE.zip" | cut -f1))"

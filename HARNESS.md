@@ -41,7 +41,7 @@ Las cuatro deben pasar. El CI ([.github/workflows/ci.yml](.github/workflows/ci.y
 
 | # | Comando | Qué garantiza |
 |---|---|---|
-| 1 | `cd be && php artisan test` | Backend: 107 tests (SQLite en memoria) |
+| 1 | `cd be && php artisan test` | Backend: 117 tests (SQLite en memoria) |
 | 2 | `cd fe && npm run build && npm run lint` | Tipos TypeScript + bundle; el lint no debe sumar avisos nuevos |
 | 3 | `python3 scripts/check_i18n.py` | Ningún texto visible en indonesio (sale con 1 si encuentra) |
 | 4 | Prueba de humo en navegador (sección 3) | La app real carga, inicia sesión y no muestra errores ni indonesio |
@@ -375,12 +375,21 @@ instalacion/construir_instalador.sh [salida]   # paquete + PHP/Caddy/restic/VC++
   - Comprobar después: `curl -L .../releases/latest/download/UndreoCol-Instalador.exe.sha256` debe dar la misma huella que la del archivo local.
 - Trampa: GitHub ofrece una plantilla «Static HTML» al activar Pages, que publica **todo** el repositorio (404 por falta de `index.html` en la raíz). No se usa; el flujo correcto es `pagina.yml`. `deploy-pages@v5` va con `upload-pages-artifact@v4`.
 
+### 8.9 Actualizaciones automáticas (OTA)
+
+- **Qué se publica:** cada versión lleva, además del instalador, `UndreoCol-Actualizacion.zip` (el mismo paquete de `construir_paquete.sh`, sin PHP/Caddy/restic: si cambian de versión, `instalar.ps1 -SoloHerramientas` los descarga con su SHA-256) y `UndreoCol-Actualizacion.json`, el **manifiesto firmado** con la llave maestra (`licencia.php firmar-actualizacion`; prefijo `UNDREOCOLACT1`, distinto al de las licencias). `construir_instalador.sh` los arma y `publicar_version.sh` los sube y comprueba que el manifiesto describa ese zip. Gratis: los sirve GitHub Releases (`releases/latest/download/`).
+- **Versión:** `construir_paquete.sh` escribe `be/VERSION.json` con la etiqueta y el **orden** (fecha del commit en segundos). Solo se ofrece una versión con orden **mayor**: nunca se vuelve a una vieja.
+- **En el PC:** [UpdateService](be/app/Services/UpdateService.php) revisa el manifiesto cada 6 h (al abrir *Ajustes* o con la tarea), verifica la firma con `licencia.claves_publicas`, el tamaño (máx. 300 MB) y luego la huella del zip descargado. La tarea **«UndreoCol - Actualizaciones»** (cada 10 min, SYSTEM) ejecuta `scripts/actualizar-en-linea.ps1`: `undreocol:actualizacion --preparar` decide (pedido del administrador con «Actualizar ahora», o modo automático **de noche, 1:00–4:59 a. m.**, desactivado por defecto; si falló la noche anterior no se reintenta sola), descarga y verifica. Después descomprime y ejecuta el **actualizar.ps1 del paquete** (copia previa, migraciones, comprobación y vuelta atrás sola), e informa con `--terminar`. Soporte: `undreocol:actualizacion --buscar | --pedir`.
+- **HTTPS en Windows:** el PHP oficial de Windows no trae certificados raíz. [HttpSalida](be/app/Support/HttpSalida.php) usa el almacén de Windows (`CURLSSLOPT_NATIVE_CA`) para el servidor de licencias y las actualizaciones; `UNDREOCOL_CERTIFICADOS` permite un PEM propio. **Probar en Windows real** (Anexo A).
+- Pruebas: `UpdateTest` (10) y la prueba 3 del instalador, secciones D (OTA completa servida por HTTP, firmada con la llave real si está en el PC) y E (zip alterado después de firmar: se descarta).
+
 ### 8.5 Qué NO se ha probado (lista de verificación manual: Anexo A del documento)
 
 - **Nada se ha ejecutado en Windows real.** Los `.ps1` solo se probaron en PowerShell 7 sobre Linux (el 5.1 de Windows es otro intérprete) y su sintaxis se validó con el analizador de PowerShell. Sin probar: descarga/extracción de los zip de Windows y `php.ini` generado, instalador de Visual C++, **`php-cgi` por FastCGI** (en Linux se usó `php -S` detrás de `reverse_proxy`; el `Caddyfile` de FastCGI solo se validó con `caddy validate`), tareas programadas y arranque sin sesión, regla de firewall y perfil de red, `certutil`, `icacls`, `robocopy`, búsqueda de la USB por etiqueta, `powercfg`, rutas `C:\` con espacios.
 - **Cloudflare R2 real:** solo se probó el cliente S3 de restic contra `rclone serve s3` (por eso la API es compatible, pero la cuenta, el token y los permisos reales faltan).
 - **Android real:** instalar la CA y abrir sin señal solo se probó en Chromium de escritorio con la CA validada por huella; en celulares reales (Android 11+, marcas distintas) falta.
 - `php-cgi` en Windows atiende una petición por proceso: con 4 procesos alcanza para la oficina; no se midió la carga. Tampoco se probó el reintento de Caddy mientras un php‑cgi se reinicia (Anexo A).
+- **Actualización automática en Windows real:** la tarea programada cada 10 minutos como SYSTEM, la descarga por HTTPS con los certificados de Windows (`CURLSSLOPT_NATIVE_CA`) y `Expand-Archive` de PowerShell 5.1.
 - `Servidor-Probar` (T30) ya se ejecuta en las pruebas de Linux, pero allí corre la rama de PowerShell 7; la rama de 5.1 (`HttpWebRequest`) solo se probará en Windows.
 
 ---

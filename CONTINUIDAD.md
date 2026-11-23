@@ -32,6 +32,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | 8d | Factura V2 (1, 2 o 4 por hoja carta, color por acueducto) y gestor de licencias con ventanas | ✅ Hecho (2026-11-21) |
 | 8e | **Conectar celulares fácil, camino A:** código QR en *Conectar un celular*, guía en el celular con «Comprobar» y botón «Instalar app» | ✅ Hecho (2026-11-22); falta probarlo en Android real |
 | 8f | **Licencias con correo y contraseña:** panel de licencias en línea (Cloudflare Workers + D1, gratis), activación en el instalador y en Ajustes, renovación automática, licencia atada al PC | ✅ Publicado (2026-11-22): panel en <https://undreocol-licencias.undreocol-servidor-licencias.workers.dev/panel> (usuario `mateo`), probado de punta a punta con la llave real; falta probarlo en un PC Windows real |
+| 8g | **Actualizaciones automáticas (OTA):** aviso y «Actualizar ahora» en Ajustes, opción de noche, paquete firmado con la llave maestra y servido gratis por GitHub; HTTPS de PHP con los certificados de Windows | 🟡 Hecho y probado en Linux (2026-11-22); falta probar en Windows real. Funciona desde la primera versión que lo trae: los PC instalados antes se actualizan una última vez con el instalador |
 | 6 | **Camino B** (decisión del usuario: después de A): dominio propio (~USD 10/año) + Cloudflare Tunnel por acueducto. Sin certificado que instalar; sincroniza desde cualquier lugar con internet | ⏳ Cuando el usuario compre el dominio |
 | 7 | Medidores digitales; eventualmente todo en Cloudflare (Workers + D1, que es SQLite) | ⏳ Futuro |
 
@@ -168,7 +169,7 @@ Se necesitan para el punto 3 y para el despliegue:
 ```bash
 cd ~/proyectos/acueducto && git checkout acueducto-colombia && git pull && git status
 export PATH=~/.local/bin:$PATH
-cd be && php artisan test                 # debe dar 107 pasando
+cd be && php artisan test                 # debe dar 117 pasando
 cd ../fe && npm run build && npm run lint
 cd .. && python3 scripts/check_i18n.py    # debe dar 0
 ```

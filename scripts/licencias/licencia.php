@@ -111,6 +111,35 @@ if ($accion === 'emitir') {
     exit(0);
 }
 
+if ($accion === 'firmar-actualizacion') {
+    // Manifiesto de una actualización automática (lo usa construir_instalador.sh):
+    //   php scripts/licencias/licencia.php firmar-actualizacion <paquete.zip> --version V --orden N [--notas "..."]
+    // Prefijo distinto al de las licencias: una firma nunca sirve para lo otro.
+    $zip = $argv[2] ?? '';
+    $ruta = ruta_privada();
+    if (! is_file($zip)) {
+        salir("No existe el paquete: $zip");
+    }
+    if (! is_file($ruta)) {
+        salir("No está la llave privada en $ruta: no se puede firmar la actualización.");
+    }
+    $version = (string) opcion($argv, 'version', '');
+    $orden = (int) opcion($argv, 'orden', '0');
+    if ($version === '' || $orden < 1) {
+        salir('Faltan --version y --orden.');
+    }
+    $privada = de_b64u(trim((string) file_get_contents($ruta)));
+    $datos = [
+        'v' => 1, 'version' => $version, 'orden' => $orden, 'archivo' => 'UndreoCol-Actualizacion.zip',
+        'sha256' => hash_file('sha256', $zip), 'tamano' => filesize($zip),
+        'fecha' => (new DateTimeImmutable('now', new DateTimeZone('America/Bogota')))->format('Y-m-d'),
+        'notas' => (string) opcion($argv, 'notas', 'Mejoras y correcciones.'),
+    ];
+    $cuerpo = 'UNDREOCOLACT1.'.b64u(json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    echo $cuerpo.'.'.b64u(sodium_crypto_sign_detached($cuerpo, $privada)).PHP_EOL;
+    exit(0);
+}
+
 if ($accion === 'ver') {
     $clave = trim($argv[2] ?? '');
     $partes = explode('.', $clave);
@@ -133,4 +162,4 @@ if ($accion === 'ver') {
     exit($ok ? 0 : 1);
 }
 
-salir("Uso:\n  php scripts/licencias/licencia.php crear-llaves\n  php scripts/licencias/licencia.php emitir --acueducto \"Nombre\" --meses 12 [--desde AAAA-MM-DD] [--nit N]\n  php scripts/licencias/licencia.php ver <clave>");
+salir("Uso:\n  php scripts/licencias/licencia.php crear-llaves\n  php scripts/licencias/licencia.php emitir --acueducto \"Nombre\" --meses 12 [--desde AAAA-MM-DD] [--nit N]\n  php scripts/licencias/licencia.php ver <clave>\n  php scripts/licencias/licencia.php firmar-actualizacion <paquete.zip> --version V --orden N [--notas \"...\"]");

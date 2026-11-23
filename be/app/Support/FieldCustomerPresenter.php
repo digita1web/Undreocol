@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use App\Models\Bill;
 use App\Models\Customer;
+use App\Models\Payment;
 use App\Models\Setting;
 
 final class FieldCustomerPresenter
@@ -95,7 +97,7 @@ final class FieldCustomerPresenter
         ];
     }
 
-    private static function statusFor(?\App\Models\Bill $bill, ?\App\Models\Payment $payment): string
+    private static function statusFor(?Bill $bill, ?Payment $payment): string
     {
         return match (true) {
             ! $bill => 'Belum Ada Tagihan',

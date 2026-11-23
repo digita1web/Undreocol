@@ -19,7 +19,8 @@ REPO="digita1web/Undreocol"
 RAMA="acueducto-colombia"
 ETIQUETA="${1:-v$(date +%Y.%m.%d)}"
 CARPETA="${2:-$HOME/UndreoCol-instaladores}"
-ARCHIVOS=("UndreoCol-Instalador.exe" "UndreoCol-Instalador.exe.sha256")
+# Instalador + actualización automática (paquete y manifiesto firmado; ver UpdateService).
+ARCHIVOS=("UndreoCol-Instalador.exe" "UndreoCol-Instalador.exe.sha256" "UndreoCol-Actualizacion.zip" "UndreoCol-Actualizacion.json")
 API="https://api.github.com/repos/$REPO"
 
 for f in "${ARCHIVOS[@]}"; do
@@ -28,6 +29,15 @@ done
 command -v python3 >/dev/null || { echo "Falta python3"; exit 1; }
 HUELLA_LOCAL="$(sha256sum "$CARPETA/UndreoCol-Instalador.exe" | cut -d' ' -f1)"
 grep -q "$HUELLA_LOCAL" "$CARPETA/UndreoCol-Instalador.exe.sha256" || { echo "El .sha256 no corresponde al .exe de $CARPETA. Vuelva a armar el instalador."; exit 1; }
+# El manifiesto debe describir ESTE paquete (si no, los PC descartarían la actualización).
+HUELLA_ZIP="$(sha256sum "$CARPETA/UndreoCol-Actualizacion.zip" | cut -d' ' -f1)"
+python3 - "$CARPETA/UndreoCol-Actualizacion.json" "$HUELLA_ZIP" <<'PY' || { echo "El manifiesto no corresponde al paquete de $CARPETA. Vuelva a armar el instalador."; exit 1; }
+import base64, json, sys
+partes = open(sys.argv[1]).read().strip().split('.')
+d = json.loads(base64.urlsafe_b64decode(partes[1] + '=' * (-len(partes[1]) % 4)))
+assert partes[0] == 'UNDREOCOLACT1' and d['sha256'] == sys.argv[2], 'distinto'
+print('== Actualización automática: versión', d['version'])
+PY
 
 read -rsp "Pegue su token de GitHub (no se verá al escribir) y presione Enter: " TOKEN; echo
 [ -n "$TOKEN" ] || { echo "No escribió el token."; exit 1; }
@@ -97,6 +107,10 @@ done
 HUELLA_GITHUB="$(api "$API/releases/$ID/assets" | python3 -c 'import sys,json; print(next((a.get("digest","") for a in json.load(sys.stdin) if a["name"]=="UndreoCol-Instalador.exe"), "").replace("sha256:",""))')"
 if [ -n "$HUELLA_GITHUB" ] && [ "$HUELLA_GITHUB" != "$HUELLA_LOCAL" ]; then
   echo "La huella en GitHub ($HUELLA_GITHUB) no coincide con la local ($HUELLA_LOCAL). La versión quedó como BORRADOR. Vuelva a ejecutar el comando."; exit 1
+fi
+HUELLA_ZIP_GITHUB="$(api "$API/releases/$ID/assets" | python3 -c 'import sys,json; print(next((a.get("digest","") for a in json.load(sys.stdin) if a["name"]=="UndreoCol-Actualizacion.zip"), "").replace("sha256:",""))')"
+if [ -n "$HUELLA_ZIP_GITHUB" ] && [ "$HUELLA_ZIP_GITHUB" != "$HUELLA_ZIP" ]; then
+  echo "El paquete de actualización en GitHub no coincide con el local. La versión quedó como BORRADOR. Vuelva a ejecutar el comando."; exit 1
 fi
 
 # 4. Publicar.

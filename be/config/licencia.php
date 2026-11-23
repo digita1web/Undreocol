@@ -28,6 +28,10 @@ return [
     // Junto con el identificador de la instalación ata la licencia a ESTE PC.
     'equipo' => (string) env('UNDREOCOL_EQUIPO', ''),
 
+    // Archivo de certificados raíz (PEM) para HTTPS. Vacío = en Windows se usan los de
+    // Windows (App\Support\HttpSalida); en Linux, los del sistema.
+    'certificados' => (string) env('UNDREOCOL_CERTIFICADOS', ''),
+
     // Contacto del proveedor que se muestra en los avisos.
     'contacto' => env('LICENCIA_CONTACTO', 'Mateo Castro, proveedor de UndreoCol'),
 ];

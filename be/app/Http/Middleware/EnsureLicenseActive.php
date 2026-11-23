@@ -20,6 +20,8 @@ class EnsureLicenseActive
     private const PERMITIDAS = [
         'admin/license',                      // instalar la clave de renovación
         'admin/license/*',                    // activar en línea / actualizar
+        'admin/actualizaciones',              // actualizar el programa (también sin licencia)
+        'admin/actualizaciones/*',
         'admin/account',                      // datos y contraseña propios
         'admin/receipts/batch-print',         // imprimir facturas ya generadas
         'admin/receipts/batches',

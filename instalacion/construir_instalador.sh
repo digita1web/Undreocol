@@ -71,5 +71,15 @@ rm -f "$LIC"
 # Copia con nombre FIJO para "Releases": la página enlaza .../releases/latest/download/UndreoCol-Instalador.exe
 cp "$EXE" "$SALIDA/UndreoCol-Instalador.exe"
 ( cd "$SALIDA" && sha256sum "$(basename "$EXE")" > "$(basename "$EXE").sha256" && sha256sum UndreoCol-Instalador.exe > UndreoCol-Instalador.exe.sha256 )
+# Actualización automática: el paquete (sin PHP/Caddy/restic, que se descargan solo si
+# cambian de versión) y su manifiesto FIRMADO con la llave maestra. Nombres fijos para
+# .../releases/latest/download/ (los busca App\Services\UpdateService).
+ZIPPAQ="$SALIDA/$(basename "$PAQ").zip"
+cp "$ZIPPAQ" "$SALIDA/UndreoCol-Actualizacion.zip"
+ORDEN="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["orden"])' "$PAQ/app/be/VERSION.json")"
+php "$RAIZ/scripts/licencias/licencia.php" firmar-actualizacion "$SALIDA/UndreoCol-Actualizacion.zip" \
+  --version "$VERSION" --orden "$ORDEN" --notas "${NOTAS_VERSION:-Mejoras y correcciones.}" > "$SALIDA/UndreoCol-Actualizacion.json.tmp"
+mv "$SALIDA/UndreoCol-Actualizacion.json.tmp" "$SALIDA/UndreoCol-Actualizacion.json"
+echo "== Actualización automática: UndreoCol-Actualizacion.zip ($(du -h "$SALIDA/UndreoCol-Actualizacion.zip" | cut -f1)) y su manifiesto firmado"
 echo "== Listo: $EXE ($(du -h "$EXE" | cut -f1))"
 cat "$EXE.sha256"

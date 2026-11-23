@@ -14,7 +14,7 @@ Titulo 'Desinstalando UndreoCol'
 
 Detener-Servidor
 if ($script:EsWindows) {
-    foreach ($t in @($script:TareaServidor, $script:TareaCopia)) {
+    foreach ($t in @($script:TareaServidor, $script:TareaCopia, $script:TareaActualizacion)) {
         Unregister-ScheduledTask -TaskName $t -Confirm:$false -ErrorAction SilentlyContinue
     }
     Get-NetFirewallRule -DisplayName 'UndreoCol HTTPS (red privada)' -ErrorAction SilentlyContinue | Remove-NetFirewallRule

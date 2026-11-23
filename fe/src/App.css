@@ -5373,3 +5373,44 @@ button[disabled] {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Ajustes → Actualizaciones */
+.update-available {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--tone-success-bg, #e7f6ef);
+}
+
+.update-available p {
+  margin: 0 0 4px;
+}
+
+.update-progress {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.update-auto {
+  display: flex !important;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.setting-card .update-auto input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin-top: 2px;
+  padding: 0;
+}

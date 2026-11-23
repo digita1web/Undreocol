@@ -55,6 +55,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/license', [LicenseController::class, 'update'])->middleware('throttle:10,1');
         Route::post('/license/activar', [LicenseController::class, 'activate'])->middleware('throttle:10,1');
         Route::post('/license/renovar', [LicenseController::class, 'renew'])->middleware('throttle:10,1');
+        Route::get('/actualizaciones', [\App\Http\Controllers\Api\Admin\UpdateController::class, 'show']);
+        Route::post('/actualizaciones/buscar', [\App\Http\Controllers\Api\Admin\UpdateController::class, 'search'])->middleware('throttle:10,1');
+        Route::post('/actualizaciones/aplicar', [\App\Http\Controllers\Api\Admin\UpdateController::class, 'apply'])->middleware('throttle:10,1');
+        Route::put('/actualizaciones', [\App\Http\Controllers\Api\Admin\UpdateController::class, 'update']);
         Route::get('/account', [AccountController::class, 'show']);
         Route::patch('/account', [AccountController::class, 'update']);
         Route::get('/dashboard', DashboardController::class);

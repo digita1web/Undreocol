@@ -3,10 +3,10 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\HttpSalida;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
 
 /**
  * Activación y renovación con el servidor de licencias en línea (servidor-licencias/).
@@ -32,7 +32,7 @@ class LicenseOnlineService
         $this->asegurarServidor();
         $correo = mb_strtolower(trim($correo));
         try {
-            $respuesta = Http::acceptJson()->timeout(20)->post(config('licencia.servidor').'/api/activar', [
+            $respuesta = HttpSalida::cliente(20)->acceptJson()->post(config('licencia.servidor').'/api/activar', [
                 'correo' => $correo,
                 'contrasena' => $contrasena,
                 'instalacion' => $this->licencias->installationId(),
@@ -84,7 +84,7 @@ class LicenseOnlineService
         }
         $this->licencias->mergeExtra(['ultimo_intento' => now()->toIso8601String()]);
         try {
-            $respuesta = Http::acceptJson()->timeout(15)->post(config('licencia.servidor').'/api/renovar', [
+            $respuesta = HttpSalida::cliente(15)->acceptJson()->post(config('licencia.servidor').'/api/renovar', [
                 'instalacion' => $this->licencias->installationId(),
                 'secreto' => Crypt::decryptString((string) $extra['secreto']),
             ]);

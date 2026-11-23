@@ -18,6 +18,7 @@ import {
 } from '../services/adminApi'
 import { MONTH_NAMES_ES } from '../../../utils/locale'
 import { LicenseCard } from '../components/LicenseCard'
+import { UpdatesCard } from '../components/UpdatesCard'
 
 
 function getDefaultSystemSettings(): SystemSettings {
@@ -157,6 +158,7 @@ export function SystemSettingsPage({ notify }: { notify: (message: string) => vo
           <button className="primary small" disabled={isSaving} onClick={() => void saveSettings('Medidor')}>Guardar medidor</button>
         </article>
         <LicenseCard notify={notify} />
+        <UpdatesCard notify={notify} />
         <article className="panel setting-card">
           <span className="stat-icon"><Icon name="wallet" /></span>
           <h3>Medios de pago</h3>

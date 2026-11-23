@@ -185,6 +185,17 @@ Cada celular debe hacer esto **una sola vez**, **conectado al Wi‑Fi de la ofic
 
 ## 8. Actualizar a una versión nueva (sin perder datos)
 
+### 8.1 Desde el sistema (lo normal, sin descargar nada)
+
+1. Cuando Mateo Castro publica una versión nueva, en **Ajustes → Actualizaciones** aparece *«Hay una versión nueva»* con lo que trae. El sistema revisa solo cada 6 horas, o al pulsar *Buscar ahora*.
+2. Avise a los lectores que no envíen lecturas por unos minutos y pulse **«Actualizar ahora»**. Empieza en los próximos 10 minutos; el sistema puede quedar sin servicio unos minutos mientras tanto.
+3. Se hace exactamente lo mismo que con el instalador (puntos 2 a 4 de abajo): copia previa, cambio del programa y comprobación de los datos; **si algo falla, vuelve solo a la versión anterior**. El resultado queda escrito en la misma pantalla.
+4. Opcional: marque **«Actualizar sola de noche»** para que se instale entre la 1:00 y las 4:59 a. m., si el PC está encendido. Si una actualización nocturna falla, no se reintenta sola: lo verá en Ajustes.
+
+Solo se instalan versiones **firmadas por Mateo Castro**: si alguien alterara el archivo, el sistema lo descarta. Necesita internet solo para descargar (unos 30 MB).
+
+### 8.2 Con el instalador (si el PC no tiene internet, o versiones anteriores a la de las actualizaciones automáticas)
+
 1. Descargue el **`UndreoCol-Instalador.exe` nuevo** y ábralo. El asistente detecta que UndreoCol ya está instalado y dice que lo va a **actualizar**: *Siguiente* → *Instalar*. (Con el paquete `.zip`, el equivalente es **ACTUALIZAR.bat**.)
 2. El programa, solo: hace una **copia cifrada previa**, hace otra copia local de la base, cambia el programa (sin tocar `datos`), aplica los cambios a la base y comprueba que los datos son los mismos.
 3. Si algo falla, **vuelve a la versión anterior solo** y se lo dice. Si la copia previa no se puede hacer, **no actualiza**.
@@ -280,6 +291,8 @@ Los scripts de Windows se revisaron y se probaron en Linux con los mismos pasos 
 - [ ] La carpeta `datos\copia-temporal` **no** existe después de la copia.
 - [ ] En otro PC (o una máquina virtual con Windows): **restaurar** (sección 10); cifras iguales; el administrador entra con su contraseña; se abre una foto vieja; el celular entra **sin reinstalar el certificado**.
 - [ ] **Actualizar** (sección 8) con un paquete de la misma versión: termina "ACTUALIZACIÓN TERMINADA" y los datos siguen.
+- [ ] **Actualización automática** (sección 8.1): en *Ajustes → Actualizaciones* aparece la versión nueva; «Actualizar ahora» la instala en menos de 15 minutos; el resultado dice que quedó bien y los datos siguen. En el *Programador de tareas* existe «UndreoCol - Actualizaciones» (cada 10 minutos, cuenta SYSTEM).
+- [ ] **HTTPS desde PHP en Windows:** activar la licencia con correo y contraseña y *Buscar ahora* en Actualizaciones funcionan (si fallaran con «SSL certificate», revisar `HttpSalida` y los certificados de Windows).
 
 ---
 
