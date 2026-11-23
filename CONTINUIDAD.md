@@ -2,7 +2,7 @@
 
 Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
-**Última actualización:** 2026-11-22 (versión v2026.11.22-3 publicada: actualizaciones automáticas, R2 opcional, licencias con correo y contraseña) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
+**Última actualización:** 2026-11-23 (OCR mejorado con fotos reales; falta publicar v2026.11.23, la primera que llega por actualización automática) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
 
 ---
 
@@ -72,6 +72,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | `7195825`, `7447079` | «¿Olvidó su contraseña?» con la cuenta del acueducto, «Mi contraseña» en el panel, contraseñas de un solo uso; migraciones del servidor en el repositorio |
 | `4f7c413`, `a16f150` | Documentación al día con la activación por correo; la copia en la nube (R2) pasa a ser opcional |
 | `3dd08ea` | Actualizaciones automáticas firmadas (OTA) y HTTPS de PHP con los certificados de Windows |
+| `e601624` | OCR mejorado con 9 fotos reales: Girar/Enderezar, iluminación, ubicación de rodillos, plantillas 0–9, reglas con la lectura anterior; banco `scripts/banco_ocr.mjs` |
 
 **Verificación al cierre de `a1bca1b`:** 60 tests de backend ✅ · compilación y lint ✅ · `check_i18n` = 0 ✅ · prueba de humo de 19 pantallas ✅ · prueba de punta a punta del pago en navegador ✅ ($41.000 a la caja Nequi).
 
@@ -186,6 +187,7 @@ Luego:
 
 1. ✅ Servidor de licencias actualizado y versión **v2026.11.22-2** publicada (2026-11-22; huella del instalador `29e7b5dd…f313a53`, verificada en GitHub).
 1. ✅ **v2026.11.22-3** publicada y verificada (2026-11-22): R2 opcional y **actualizaciones automáticas** (la primera versión que las trae; los PC instalados antes se actualizan esta vez con el instalador). Huellas: instalador `1e73ffb2…`, paquete de actualización `cb5c26c0…`; el aviso firmado se verificó descargándolo de GitHub con `undreocol:actualizacion --buscar`.
+1. Publicar **v2026.11.23** (OCR mejorado). Es la primera versión que los PC con la v2026.11.22-3 reciben por *Ajustes → Actualizaciones*: buena prueba real de la actualización automática.
 2. Volver a publicar el servidor cuando cambie `servidor-licencias/` (`servidor-licencias/desplegar.sh`, se puede repetir).
 3. Crear en el panel un acueducto de prueba y **probar el instalador en un PC Windows real** con ese correo y esa contraseña, siguiendo el Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md). Los registros están en `C:\UndreoCol\datos\logs`.
 4. Repetir con **2 celulares Android**: código QR, certificado, lecturas con foto sin señal y sincronización.
