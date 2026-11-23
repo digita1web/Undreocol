@@ -2,7 +2,7 @@
 
 Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
-**Última actualización:** 2026-11-22 (versión v2026.11.22-2 publicada: licencias con correo y contraseña, servidor en Cloudflare) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
+**Última actualización:** 2026-11-22 (versión v2026.11.22-3 publicada: actualizaciones automáticas, R2 opcional, licencias con correo y contraseña) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
 
 ---
 
@@ -10,7 +10,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 
 - **UndreoCol** es el sistema para acueductos comunitarios de Colombia, **software propietario de Mateo Castro**, de uso por suscripción (el acueducto activa su PC con un correo y una contraseña que entrega Mateo), construido sobre la base de PAMSIMAS (MIT; su aviso se conserva en THIRD-PARTY-NOTICES.md).
 - **Ya funciona:** interfaz en español, factura editable (1, 2 o 4 por hoja carta, con el logo, los datos y el color de cada acueducto), **pago en la oficina** (Nequi, Daviplata, transferencia), app del lector **sin señal** con **foto obligatoria y OCR**, **licencia por suscripción**, **instalador `.exe`** para Windows con copias cifradas, y **página pública** con descarga y contacto.
-- **Publicado:** versión **v2026.11.22-2** en [Releases](https://github.com/digita1web/Undreocol/releases) (huella SHA-256 `29e7b5dd…`), página en <https://digita1web.github.io/Undreocol/> y **panel de licencias** en <https://undreocol-licencias.undreocol-servidor-licencias.workers.dev/panel>.
+- **Publicado:** versión **v2026.11.22-3** en [Releases](https://github.com/digita1web/Undreocol/releases) (huella SHA-256 `1e73ffb2…`, con actualizaciones automáticas), página en <https://digita1web.github.io/Undreocol/> y **panel de licencias** en <https://undreocol-licencias.undreocol-servidor-licencias.workers.dev/panel>.
 - **Lo siguiente:** probar el instalador en un **PC Windows real** y en **celulares Android reales** (Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md)). Todo está probado en Linux y Wine, no en Windows.
 - **Respaldo:** el código está en GitHub y el CI pasa en verde (ver §5.1).
 
@@ -185,7 +185,7 @@ Luego:
 ## 8. Próximo paso concreto
 
 1. ✅ Servidor de licencias actualizado y versión **v2026.11.22-2** publicada (2026-11-22; huella del instalador `29e7b5dd…f313a53`, verificada en GitHub).
-1. Publicar **v2026.11.22-3**: R2 opcional y **actualizaciones automáticas** (la primera versión que las trae; los PC instalados antes se actualizan esta vez con el instalador).
+1. ✅ **v2026.11.22-3** publicada y verificada (2026-11-22): R2 opcional y **actualizaciones automáticas** (la primera versión que las trae; los PC instalados antes se actualizan esta vez con el instalador). Huellas: instalador `1e73ffb2…`, paquete de actualización `cb5c26c0…`; el aviso firmado se verificó descargándolo de GitHub con `undreocol:actualizacion --buscar`.
 2. Volver a publicar el servidor cuando cambie `servidor-licencias/` (`servidor-licencias/desplegar.sh`, se puede repetir).
 3. Crear en el panel un acueducto de prueba y **probar el instalador en un PC Windows real** con ese correo y esa contraseña, siguiendo el Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md). Los registros están en `C:\UndreoCol\datos\logs`.
 4. Repetir con **2 celulares Android**: código QR, certificado, lecturas con foto sin señal y sincronización.
