@@ -1,5 +1,7 @@
 import type { Worker as TesseractWorker } from 'tesseract.js'
-import { bestCandidate, prepareDrumCell, suggestReading, THRESHOLD_OFFSETS, toGray, type DrumReading, type MeterSuggestion } from './meterImage'
+import { DIGIT_TEMPLATES } from './digitTemplateData'
+import { extractGlyph, matchGlyph, templateConfidence } from './digitTemplates'
+import { bestCandidate, combineReadings, findDrumCenters, normalizeBackground, prepareDrumCell, suggestReading, THRESHOLD_OFFSETS, type DrumReading, type Gray, type MeterSuggestion } from './meterImage'
 
 /**
  * Offline OCR of odometer water meters, in the phone.
@@ -61,19 +63,54 @@ export function warmUpOcr() {
   void getOcrWorker().catch(() => undefined)
 }
 
-function cellCanvas(source: CanvasImageSource, sx: number, sy: number, sw: number, sh: number): HTMLCanvasElement {
-  // Normalise the cell height to 80 px (good size for Tesseract).
-  const scale = 80 / sh
+/** Alto de trabajo del recuadro (px): suficiente para Tesseract y rápido en el celular. */
+const WORK_HEIGHT = 96
+
+/**
+ * Recorta el recuadro (con un margen, porque el lector nunca lo dibuja exacto) a un alto
+ * fijo y lo pasa a gris. Los píxeles rojos (rodillos de decimales) se vuelven blancos:
+ * los rodillos negros nunca son rojos.
+ */
+function cropGray(source: CanvasImageSource, sx: number, sy: number, sw: number, sh: number): Gray {
+  const scale = WORK_HEIGHT / sh
   const canvas = document.createElement('canvas')
-  canvas.width = Math.max(8, Math.round(sw * scale))
-  canvas.height = 80
+  canvas.width = Math.max(16, Math.round(sw * scale))
+  canvas.height = WORK_HEIGHT
   const context = canvas.getContext('2d', { willReadFrequently: true })!
+  context.fillStyle = '#fff'
+  context.fillRect(0, 0, canvas.width, canvas.height)
   context.imageSmoothingQuality = 'high'
   context.drawImage(source, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
-  return canvas
+  const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data
+  const data = new Uint8ClampedArray(canvas.width * canvas.height)
+  for (let i = 0, p = 0; i < data.length; i++, p += 4) {
+    const r = rgba[p], g = rgba[p + 1], b = rgba[p + 2]
+    data[i] = r > g + 45 && r > b + 45 ? 255 : (r * 299 + g * 587 + b * 114) / 1000
+  }
+  return { data, height: canvas.height, width: canvas.width }
 }
 
-function grayToCanvas(gray: { data: Uint8ClampedArray; height: number; width: number }): HTMLCanvasElement {
+function sliceGray(gray: Gray, x0: number, x1: number): Gray {
+  const a = Math.max(0, Math.round(x0))
+  const b = Math.min(gray.width, Math.round(x1))
+  const width = Math.max(4, b - a)
+  const data = new Uint8ClampedArray(width * gray.height).fill(255)
+  for (let y = 0; y < gray.height; y++) {
+    for (let x = 0; x < width && a + x < gray.width; x++) data[y * width + x] = gray.data[y * gray.width + a + x]
+  }
+  return { data, height: gray.height, width }
+}
+
+/** Gris con margen blanco (Tesseract lee mejor un carácter con aire alrededor). */
+function padGray(gray: Gray, margin: number): Gray {
+  const width = gray.width + margin * 2
+  const height = gray.height + margin * 2
+  const data = new Uint8ClampedArray(width * height).fill(255)
+  for (let y = 0; y < gray.height; y++) data.set(gray.data.subarray(y * gray.width, (y + 1) * gray.width), (y + margin) * width + margin)
+  return { data, height, width }
+}
+
+export function grayToCanvas(gray: { data: Uint8ClampedArray; height: number; width: number }): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   canvas.width = gray.width
   canvas.height = gray.height
@@ -88,35 +125,56 @@ function grayToCanvas(gray: { data: Uint8ClampedArray; height: number; width: nu
 }
 
 /**
+ * Prepara una celda (gris, iluminación compensada) por rodillo: recorta el recuadro con
+ * margen, compensa sombras/reflejos y ubica cada rodillo (o divide en partes iguales).
+ */
+export function prepareCells(image: ImageBitmap | HTMLImageElement | HTMLCanvasElement, box: CropBox, drums: number): Gray[] {
+  const width = 'naturalWidth' in image ? image.naturalWidth : image.width
+  const height = 'naturalHeight' in image ? image.naturalHeight : image.height
+  const marginX = box.width * width * 0.06
+  const marginY = box.height * height * 0.1
+  const left = Math.max(0, box.x * width - marginX)
+  const top = Math.max(0, box.y * height - marginY)
+  const right = Math.min(width, (box.x + box.width) * width + marginX)
+  const bottom = Math.min(height, (box.y + box.height) * height + marginY)
+  const region = normalizeBackground(cropGray(image, left, top, right - left, bottom - top))
+  const found = findDrumCenters(region, drums)
+  const scale = region.width / (right - left)
+  const innerLeft = (box.x * width - left) * scale
+  const nominal = (box.width * width * scale) / drums
+  const centers = found?.centers ?? Array.from({ length: drums }, (_, k) => innerLeft + nominal * (k + 0.5))
+  const pitch = found?.pitch ?? nominal
+  return centers.map((center) => sliceGray(region, center - pitch * 0.42, center + pitch * 0.42))
+}
+
+/**
  * Reads the black drums inside `box` of the image.
  * @param drums number of integer (black) drums of the meter model
  * @param previous previous reading (completes unreadable drums), if any
+ *
+ * 1. Recorta el recuadro con margen y compensa la iluminación (sombras, reflejos).
+ * 2. Busca dónde está cada rodillo (si no se puede, divide el recuadro en partes iguales).
+ * 3. Cada rodillo se lee como un solo dígito con varias versiones de la imagen (gris
+ *    compensado y blanco/negro con 3 umbrales) y gana la de mayor confianza.
  */
 export async function readMeter(image: ImageBitmap | HTMLImageElement | HTMLCanvasElement, box: CropBox, drums: number, previous: number | null): Promise<OcrResult> {
   const started = performance.now()
   const worker = await getOcrWorker()
-  const width = 'naturalWidth' in image ? image.naturalWidth : image.width
-  const height = 'naturalHeight' in image ? image.naturalHeight : image.height
-  const left = box.x * width
-  const top = box.y * height
-  const boxWidth = box.width * width
-  const boxHeight = box.height * height
-  const cellWidth = boxWidth / drums
-  const inset = cellWidth * 0.15
-
+  const cells = prepareCells(image, box, drums)
   const readings: DrumReading[] = []
-  for (let index = 0; index < drums; index++) {
-    const canvas = cellCanvas(image, left + index * cellWidth + inset, top, Math.max(2, cellWidth - 2 * inset), boxHeight)
-    const pixels = canvas.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, canvas.width, canvas.height)
-    const gray = toGray(pixels.data, canvas.width, canvas.height)
+  for (const cell of cells) {
+    const variants = [padGray(cell, Math.round(cell.height * 0.2)), ...THRESHOLD_OFFSETS.map((offset) => prepareDrumCell(cell, offset))]
     const candidates: DrumReading[] = []
-    for (const offset of THRESHOLD_OFFSETS) {
-      const { data } = await worker.recognize(grayToCanvas(prepareDrumCell(gray, offset)))
+    for (const variant of variants) {
+      const { data } = await worker.recognize(grayToCanvas(variant))
       const text = data.text.trim()
       candidates.push({ confidence: data.confidence, digit: /^\d$/.test(text) ? text : null })
-      if (candidates.at(-1)!.confidence >= 90) break // confident enough: skip the other variants
+      if (candidates.at(-1)!.digit !== null && candidates.at(-1)!.confidence >= 90) break // confident enough: skip the other variants
     }
-    readings.push(bestCandidate(candidates))
+    // Segunda opinión: comparación de formas con las plantillas de 0–9.
+    const glyph = extractGlyph(cell)
+    const shape = glyph ? matchGlyph(glyph, DIGIT_TEMPLATES()) : null
+    readings.push(combineReadings(bestCandidate(candidates), shape ? { confidence: templateConfidence(shape.score, shape.margin), digit: shape.digit } : null))
   }
 
   return { drums: readings, elapsedMs: Math.round(performance.now() - started), suggestion: suggestReading(readings, previous) }

@@ -52,6 +52,7 @@ SOFTWARE.
 | React, Vite y dependencias JavaScript (npm) | MIT y compatibles (ver `fe/package-lock.json`) |
 | Tesseract.js y tesseract.js-core (OCR) | Apache-2.0 |
 | Datos de idioma de Tesseract (`@tesseract.js-data/eng`) | MIT |
+| Plantillas de los dígitos 0–9 del OCR (`fe/src/app/ocr/digitTemplateData.ts`): dígitos rasterizados a 16×26 desde las tipografías DejaVu (licencia Bitstream Vera / dominio público de los cambios de DejaVu) y Liberation (SIL Open Font License 1.1). No se incluyen las tipografías. | Bitstream Vera · OFL-1.1 |
 
 **Bibliotecas LGPL (dompdf):** se distribuyen como código PHP sin modificar en `be/vendor/dompdf/`, con su texto de licencia. El usuario puede reemplazarlas o modificarlas; la licencia de UndreoCol no lo impide (punto 5 de [LICENSE](LICENSE)).
 

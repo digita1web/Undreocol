@@ -5414,3 +5414,31 @@ button[disabled] {
   margin-top: 2px;
   padding: 0;
 }
+
+/* Lector: girar y enderezar la foto del medidor */
+.meter-rotate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 6px 0;
+}
+
+.meter-rotate label {
+  display: flex;
+  flex: 1 1 200px;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.meter-rotate input[type='range'] {
+  flex: 1;
+  min-width: 100px;
+}
+
+.meter-rotate span {
+  min-width: 36px;
+  text-align: right;
+}

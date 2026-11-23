@@ -7,6 +7,12 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **Lectura automática del medidor mejorada con fotos reales de campo:**
+  - Botones **«Girar»** y **«Enderezar»** en la foto del medidor: en campo, 5 de 9 fotos salieron de lado, al revés o inclinadas.
+  - Compensa sombras y reflejos, ubica cada rodillo aunque el recuadro no quede exacto, descarta los números rojos y lee cada rodillo dos veces: Tesseract y comparación de formas con plantillas 0–9.
+  - Reglas de sentido común con la lectura anterior: el medidor no retrocede y los rodillos de la izquierda suben a lo sumo uno al mes.
+  - Medido con 9 fotos reales: **87 % de rodillos bien leídos** (antes 47 %) y **ninguna sugerencia equivocada sin aviso de duda**. El lector siempre confirma.
+  - Banco de prueba con fotos reales: `scripts/banco_ocr.mjs`. Las fotos quedan fuera del repositorio.
 - **Actualizaciones automáticas (sin instalador):** en *Ajustes → Actualizaciones* el sistema avisa «Hay una versión nueva» y el botón **«Actualizar ahora»** la instala en pocos minutos, con el mismo proceso del instalador: copia de seguridad antes y vuelta atrás sola si algo falla. Opcional: **actualizar sola de noche** (1:00–4:59 a. m.).
   - Solo se instala lo que está **firmado con la llave maestra** de Mateo Castro y con la huella correcta. Un paquete alterado se descarta.
   - Nunca vuelve a una versión vieja. Gratis: los archivos los sirve GitHub.

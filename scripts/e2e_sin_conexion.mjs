@@ -138,6 +138,14 @@ async function attachPhoto() {
   if (!nodeId) fail('No aparece el botón de la foto del medidor')
   await send('DOM.setFileInputFiles', { nodeId, files: [PHOTO] })
   await waitFor('!!document.querySelector("[data-testid=meter-crop-box]")', 'vista previa de la foto con el recuadro')
+  // «Girar» (fotos tomadas de lado o al revés): un giro muestra la foto girada y cuatro
+  // giros la devuelven tal cual (la que se lee y se recorta). «Enderezar» existe.
+  const src = 'document.querySelector("[data-testid=meter-crop-box]").parentElement.querySelector("img").src'
+  if (!(await ev('!!document.querySelector("[data-testid=meter-tilt]")'))) fail('Falta la barra «Enderezar»')
+  await ev('document.querySelector("[data-testid=meter-rotate]").click()')
+  await waitFor(`${src}.startsWith('data:image/jpeg')`, 'la foto girada un cuarto de vuelta')
+  for (let i = 0; i < 3; i++) { await ev('document.querySelector("[data-testid=meter-rotate]").click()'); await sleep(50) }
+  await waitFor(`${src}.startsWith('blob:')`, 'la foto vuelve a su posición tras cuatro giros')
 }
 const mouse = (type, x, y) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 })
 async function drag(from, to) {

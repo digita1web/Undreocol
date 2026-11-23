@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { compressPhoto } from '../../../app/ocr/photo'
 import { readMeter, type CropBox, type OcrResult } from '../../../app/ocr/meterOcr'
+import { rotateImage } from '../../../app/ocr/rotate'
 
 type Props = {
   drums: number
@@ -16,6 +17,10 @@ const MIN_SIZE = 0.02
  * Mandatory meter photo + offline OCR assistance. The reader frames ONLY the
  * black drums (integer m³) with the box; the OCR suggests a number; the
  * reader always confirms it.
+ *
+ * El medidor está en un hueco y se fotografía como se pueda: «Girar» da un cuarto de
+ * vuelta y «Enderezar» corrige la inclinación, para que los números queden horizontales.
+ * La foto que se guarda es la ORIGINAL (evidencia); el giro solo se usa para leer.
  */
 export function MeterPhotoCapture({ drums, onPhoto, onUseSuggestion, previousMeter }: Props) {
   const [preview, setPreview] = useState<string | null>(null)
@@ -24,10 +29,26 @@ export function MeterPhotoCapture({ drums, onPhoto, onUseSuggestion, previousMet
   const [error, setError] = useState('')
   const [isReading, setIsReading] = useState(false)
   const [result, setResult] = useState<OcrResult | null>(null)
+  const [quarter, setQuarter] = useState(0)        // cuartos de vuelta (en el sentido del reloj)
+  const [tilt, setTilt] = useState(0)              // inclinación fina, grados
+  const [rotatedState, setRotated] = useState<{ canvas: HTMLCanvasElement; degrees: number; url: string } | null>(null)
+  const degrees = -(quarter * 90) - tilt
+  // Solo vale la imagen girada que corresponde al giro actual (sin giro: la foto tal cual).
+  const rotated = rotatedState && rotatedState.degrees === degrees && degrees % 360 !== 0 ? rotatedState : null
   const frameRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{ mode: 'move' | 'resize'; startX: number; startY: number; start: CropBox } | null>(null)
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
+
+  // Imagen girada para encerrar y leer (se recalcula un instante después de mover la barra).
+  useEffect(() => {
+    if (!bitmap || degrees % 360 === 0) return
+    const timer = window.setTimeout(() => {
+      const canvas = rotateImage(bitmap, degrees)
+      setRotated({ canvas, degrees, url: canvas.toDataURL('image/jpeg', 0.85) })
+    }, 120)
+    return () => window.clearTimeout(timer)
+  }, [bitmap, degrees])
 
   async function takePhoto(file: File | undefined) {
     if (!file) return
@@ -37,6 +58,8 @@ export function MeterPhotoCapture({ drums, onPhoto, onUseSuggestion, previousMet
       const compressed = await compressPhoto(file)
       setPreview(URL.createObjectURL(compressed.blob))
       setBitmap(compressed.bitmap)
+      setQuarter(0)
+      setTilt(0)
       onPhoto(compressed.blob)
     } catch (photoError) {
       setError(photoError instanceof Error ? photoError.message : 'No se pudo usar la foto.')
@@ -70,7 +93,7 @@ export function MeterPhotoCapture({ drums, onPhoto, onUseSuggestion, previousMet
     setIsReading(true)
     setError('')
     try {
-      setResult(await readMeter(bitmap, box, drums, previousMeter))
+      setResult(await readMeter(rotated?.canvas ?? bitmap, box, drums, previousMeter))
     } catch {
       setError('El lector automático no está disponible en este celular (se descarga la primera vez que hay conexión). Escriba el número.')
     } finally {
@@ -89,7 +112,15 @@ export function MeterPhotoCapture({ drums, onPhoto, onUseSuggestion, previousMet
 
       {preview && (
         <>
-          <p className="helper">Mueva el recuadro para encerrar <strong>solo los {drums} números negros</strong> (m³). Ignore los rojos. Use la esquina verde para cambiar el tamaño.</p>
+          <p className="helper">Si los números no quedan derechos, use <strong>Girar</strong> y <strong>Enderezar</strong>. Después mueva el recuadro para encerrar <strong>solo los {drums} números negros</strong> (m³). Ignore los rojos. Use la esquina verde para cambiar el tamaño.</p>
+          <div className="meter-rotate">
+            <button className="ghost small" data-testid="meter-rotate" onClick={() => { setQuarter((q) => (q + 1) % 4); setResult(null) }} type="button">Girar ⟳</button>
+            <label>
+              Enderezar
+              <input aria-label="Enderezar la foto" data-testid="meter-tilt" max={45} min={-45} onChange={(event) => { setTilt(Number(event.target.value)); setResult(null) }} step={1} type="range" value={tilt} />
+              <span>{tilt > 0 ? `+${tilt}` : tilt}°</span>
+            </label>
+          </div>
           <div
             onPointerCancel={() => { dragRef.current = null }}
             onPointerMove={onDrag}
@@ -97,7 +128,7 @@ export function MeterPhotoCapture({ drums, onPhoto, onUseSuggestion, previousMet
             ref={frameRef}
             style={{ maxWidth: 520, overflow: 'hidden', position: 'relative', touchAction: 'none', userSelect: 'none' }}
           >
-            <img alt="Foto del medidor" src={preview} style={{ display: 'block', width: '100%' }} />
+            <img alt="Foto del medidor" src={rotated?.url ?? preview} style={{ display: 'block', width: '100%' }} />
             <div
               aria-label="Recuadro de los números negros"
               data-testid="meter-crop-box"

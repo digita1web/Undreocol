@@ -115,7 +115,7 @@ Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
 - `docs/` sigue en indonesio; `docker-compose.yml` sin adaptar (no se usa Docker).
 - Anclas del sitio público en indonesio (`/sitio#peta-air`).
 - El frontend no tiene ejecutor de tests unitarios (el OCR se prueba con la e2e en navegador).
-- **Precisión del OCR sin medir en campo:** solo se probó con una foto de catálogo del Rain Meter (rodillos en 00000). Hace falta un lote de **fotos reales** (10–20, con luz, reflejos y ángulos distintos) y un celular de gama baja. La comparación de `ocr_value` con la lectura confirmada da la tasa de acierto.
+- **OCR medido con 9 fotos reales (2026-11-23):** 87 % de rodillos bien leídos (antes 47 %), 5 de 9 lecturas exactas con la lectura anterior y **0 errores sin aviso**. Para seguir mejorando el último rodillo (6↔8 con reflejo): **20–50 fotos más**, en `~/UndreoCol-fotos-ocr` con su línea en `cajas.json` (HARNESS R11), y probar en un celular de gama baja.
 - ~~HTTPS en la red local~~ ✅ resuelto en el punto 5 con CA propia de Caddy (probado en Chromium; falta en Android real).
 - La primera vez con señal, cada celular descarga ~8,5 MB del motor OCR; conviene hacerlo con el Wi‑Fi de la oficina.
 
