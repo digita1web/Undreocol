@@ -6,6 +6,9 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 
 ## [Sin publicar]
 
+### Corregido
+- `publicar_version.sh` ya no se cae cuando GitHub responde con error (502/408) durante una conexión inestable: espera y reintenta las consultas, y si aun así no puede, deja la versión en borrador con un mensaje claro para volver a ejecutar el mismo comando.
+
 ### Agregado
 - **Lectura automática del medidor mejorada con fotos reales de campo:**
   - Botones **«Girar»** y **«Enderezar»** en la foto del medidor: en campo, 5 de 9 fotos salieron de lado, al revés o inclinadas.

@@ -44,6 +44,19 @@ read -rsp "Pegue su token de GitHub (no se verá al escribir) y presione Enter: 
 
 api() { curl -fsS --retry 3 --retry-delay 3 -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" "$@"; }
 json() { python3 -c "import sys,json; d=json.load(sys.stdin); print($1)"; }
+# Consultas a GitHub con paciencia: con un proxy o una conexión inestable GitHub responde a
+# veces 502/408. Se reintenta 6 veces (10 s entre cada una) antes de rendirse.
+consultar() {
+  local i out
+  for i in 1 2 3 4 5 6; do
+    if out="$(api "$1" 2>/dev/null)" && [ -n "$out" ]; then printf '%s' "$out"; return 0; fi
+    sleep 10
+  done
+  return 1
+}
+sin_conexion() {
+  echo; echo "GitHub no responde (conexión inestable). La versión quedó como BORRADOR y la página sigue descargando la anterior. Espere unos minutos y vuelva a ejecutar el MISMO comando: retoma donde quedó."; exit 1
+}
 
 echo "== Comprobando el acceso a $REPO..."
 api "$API" >/dev/null || { echo "El token no tiene acceso al repositorio (necesita permiso «repo» o «Contents: Read and write»)."; exit 1; }
@@ -65,7 +78,7 @@ EOF
 # 1. Buscar la versión (incluye borradores) o crearla como borrador.
 # También por nombre: al pasar una versión publicada a borrador, GitHub puede cambiarle la
 # etiqueta por «untagged-…» (T38); se reconoce por su nombre «UndreoCol AAAA.MM.DD».
-LISTA="$(api "$API/releases?per_page=100")"
+LISTA="$(consultar "$API/releases?per_page=100")" || sin_conexion
 ID="$(printf '%s' "$LISTA" | ETIQUETA="$ETIQUETA" python3 -c 'import sys,json,os; e=os.environ["ETIQUETA"]; print(next((str(r["id"]) for r in json.load(sys.stdin) if r["tag_name"]==e or r["name"]=="UndreoCol "+e.lstrip("v")), ""))')"
 ETIQUETA_VIEJA="$(printf '%s' "$LISTA" | ID="$ID" python3 -c 'import sys,json,os; print(next((r["tag_name"] for r in json.load(sys.stdin) if str(r["id"])==os.environ["ID"]), ""))')"
 if [ -n "$ID" ]; then
@@ -80,7 +93,8 @@ fi
 # 2. Subir (reemplazando lo que hubiera con el mismo nombre).
 for f in "${ARCHIVOS[@]}"; do
   HUELLA_F="$(sha256sum "$CARPETA/$f" | cut -d' ' -f1)"
-  read -r VIEJO DIGEST_VIEJO <<< "$(api "$API/releases/$ID/assets" | NOMBRE="$f" python3 -c 'import sys,json,os; a=next((a for a in json.load(sys.stdin) if a["name"]==os.environ["NOMBRE"]), None); print((str(a["id"])+" "+(a.get("digest") or "-")) if a else "")')"
+  ACTUALES="$(consultar "$API/releases/$ID/assets")" || sin_conexion
+  read -r VIEJO DIGEST_VIEJO <<< "$(printf '%s' "$ACTUALES" | NOMBRE="$f" python3 -c 'import sys,json,os; a=next((a for a in json.load(sys.stdin) if a["name"]==os.environ["NOMBRE"]), None); print((str(a["id"])+" "+(a.get("digest") or "-")) if a else "")')"
   if [ -n "${VIEJO:-}" ] && [ "${DIGEST_VIEJO:-}" = "sha256:$HUELLA_F" ]; then
     echo "== $f ya está subido y es idéntico: no se vuelve a subir."
     continue
@@ -96,19 +110,21 @@ for f in "${ARCHIVOS[@]}"; do
       subido=1; break
     fi
     # Un intento cortado puede dejar un archivo a medias con ese nombre: se borra antes de reintentar.
-    MEDIO="$(api "$API/releases/$ID/assets" | NOMBRE="$f" python3 -c 'import sys,json,os; print(next((str(a["id"]) for a in json.load(sys.stdin) if a["name"]==os.environ["NOMBRE"]), ""))')"
-    [ -n "$MEDIO" ] && api -X DELETE "$API/releases/assets/$MEDIO" >/dev/null || true
+    # Si GitHub no responde ahora, no importa: en el próximo intento se revisa de nuevo.
     sleep 10
+    MEDIO="$(consultar "$API/releases/$ID/assets" | NOMBRE="$f" python3 -c 'import sys,json,os; print(next((str(a["id"]) for a in json.load(sys.stdin) if a["name"]==os.environ["NOMBRE"]), ""))' 2>/dev/null || true)"
+    if [ -n "$MEDIO" ]; then api -X DELETE "$API/releases/assets/$MEDIO" >/dev/null 2>&1 || true; fi
   done
   [ -n "$subido" ] || { echo; echo "No se pudo subir $f después de 5 intentos. La versión quedó como BORRADOR (la página sigue descargando la anterior). Revise la conexión y vuelva a ejecutar el mismo comando."; exit 1; }
 done
 
 # 3. Comprobar la huella en GitHub.
-HUELLA_GITHUB="$(api "$API/releases/$ID/assets" | python3 -c 'import sys,json; print(next((a.get("digest","") for a in json.load(sys.stdin) if a["name"]=="UndreoCol-Instalador.exe"), "").replace("sha256:",""))')"
+FINALES="$(consultar "$API/releases/$ID/assets")" || sin_conexion
+HUELLA_GITHUB="$(printf '%s' "$FINALES" | python3 -c 'import sys,json; print(next((a.get("digest","") for a in json.load(sys.stdin) if a["name"]=="UndreoCol-Instalador.exe"), "").replace("sha256:",""))')"
 if [ -n "$HUELLA_GITHUB" ] && [ "$HUELLA_GITHUB" != "$HUELLA_LOCAL" ]; then
   echo "La huella en GitHub ($HUELLA_GITHUB) no coincide con la local ($HUELLA_LOCAL). La versión quedó como BORRADOR. Vuelva a ejecutar el comando."; exit 1
 fi
-HUELLA_ZIP_GITHUB="$(api "$API/releases/$ID/assets" | python3 -c 'import sys,json; print(next((a.get("digest","") for a in json.load(sys.stdin) if a["name"]=="UndreoCol-Actualizacion.zip"), "").replace("sha256:",""))')"
+HUELLA_ZIP_GITHUB="$(printf '%s' "$FINALES" | python3 -c 'import sys,json; print(next((a.get("digest","") for a in json.load(sys.stdin) if a["name"]=="UndreoCol-Actualizacion.zip"), "").replace("sha256:",""))')"
 if [ -n "$HUELLA_ZIP_GITHUB" ] && [ "$HUELLA_ZIP_GITHUB" != "$HUELLA_ZIP" ]; then
   echo "El paquete de actualización en GitHub no coincide con el local. La versión quedó como BORRADOR. Vuelva a ejecutar el comando."; exit 1
 fi
