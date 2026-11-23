@@ -63,6 +63,7 @@ coverage/
 *.7z
 *.rar
 *.sql
+!servidor-licencias/migrations/*.sql
 *.sql.gz
 *.log
 *.tmp
