@@ -3,7 +3,7 @@ import { PageHeader } from '../../../components/PageHeader'
 import { PasswordInput } from '../../../components/PasswordInput'
 import { PhotoCropModal } from '../../../components/PhotoCropModal'
 import { getAdminAccount, saveAdminAccount } from '../services/adminApi'
-import { requestOtp, resetPasswordWithOtp } from '../../../app/services/authService'
+import { changePassword } from '../../../app/services/authService'
 import { statusLabel } from '../../../utils/locale'
 
 export function AdminAccountPage({ notify }: { notify: (message: string) => void }) {
@@ -15,12 +15,10 @@ export function AdminAccountPage({ notify }: { notify: (message: string) => void
   const [avatar, setAvatar] = useState(storedAccount.avatar)
   const [photo, setPhoto] = useState(storedAccount.photo)
   const [isPasswordPanelOpen, setIsPasswordPanelOpen] = useState(false)
-  const [otpStep, setOtpStep] = useState<'request' | 'reset'>('request')
-  const [otpCode, setOtpCode] = useState('')
+  const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [passwordConfirmation, setPasswordConfirmation] = useState('')
-  const [isOtpBusy, setIsOtpBusy] = useState(false)
-  const [otpInfo, setOtpInfo] = useState('')
+  const [isPasswordBusy, setIsPasswordBusy] = useState(false)
   const [photoDraftUrl, setPhotoDraftUrl] = useState<string | null>(null)
   const avatarOptions = ['AU', 'ADM', 'OPS', 'AIR']
   const notifyAccount = useEffectEvent(notify)
@@ -58,52 +56,28 @@ export function AdminAccountPage({ notify }: { notify: (message: string) => void
 
   function openPasswordPanel() {
     setIsPasswordPanelOpen(true)
-    setOtpStep('request')
-    setOtpCode('')
+    setCurrentPassword('')
     setNewPassword('')
     setPasswordConfirmation('')
-    setOtpInfo('')
   }
 
-  async function sendPasswordOtp() {
-    if (!email.trim()) {
-      notify('Primero registre el correo de la cuenta para poder cambiar la contraseña.')
-      return
-    }
-    setIsOtpBusy(true)
-    try {
-      const message = await requestOtp(email.trim())
-      setOtpInfo(message)
-      setOtpStep('reset')
-    } catch (error) {
-      notify(error instanceof Error ? error.message : 'No se pudo enviar el código.')
-    } finally {
-      setIsOtpBusy(false)
-    }
-  }
-
-  async function submitPasswordOtp() {
-    if (newPassword.length < 8) {
-      notify('La nueva contraseña debe tener al menos 8 caracteres.')
-      return
-    }
+  async function submitPasswordChange() {
     if (newPassword !== passwordConfirmation) {
       notify('La confirmación de la nueva contraseña no coincide.')
       return
     }
-    setIsOtpBusy(true)
+    setIsPasswordBusy(true)
     try {
-      const message = await resetPasswordWithOtp(email.trim(), otpCode.trim(), newPassword, passwordConfirmation)
-      notify(message)
+      await changePassword(currentPassword, newPassword, passwordConfirmation)
+      notify('Contraseña cambiada.')
       setIsPasswordPanelOpen(false)
-      setOtpCode('')
+      setCurrentPassword('')
       setNewPassword('')
       setPasswordConfirmation('')
-      setOtpInfo('')
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'No se pudo actualizar la contraseña.')
+      notify(error instanceof Error ? error.message : 'No se pudo cambiar la contraseña.')
     } finally {
-      setIsOtpBusy(false)
+      setIsPasswordBusy(false)
     }
   }
 
@@ -154,26 +128,15 @@ export function AdminAccountPage({ notify }: { notify: (message: string) => void
           </div>
           <button className="primary" onClick={() => void saveAccount()} type="button">Guardar cuenta</button>
           {!isPasswordPanelOpen ? (
-            <button className="ghost" onClick={openPasswordPanel} type="button">Cambiar contraseña con código por correo</button>
+            <button className="ghost" onClick={openPasswordPanel} type="button">Cambiar contraseña</button>
           ) : (
             <>
-              <p className="muted">El código se enviará a <strong>{email || 'el correo de esta cuenta'}</strong>.</p>
-              {otpStep === 'request' ? (
-                <button className="primary" disabled={isOtpBusy} onClick={() => void sendPasswordOtp()} type="button">
-                  {isOtpBusy ? 'Enviando...' : 'Enviar código'}
-                </button>
-              ) : (
-                <>
-                  {otpInfo && <p className="muted">{otpInfo}</p>}
-                  <label>Código recibido<input maxLength={6} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))} placeholder="123456" value={otpCode} /></label>
-                  <label>Nueva contraseña<PasswordInput onChange={setNewPassword} placeholder="Mínimo 8 caracteres" value={newPassword} /></label>
-                  <label>Confirmar contraseña<PasswordInput onChange={setPasswordConfirmation} placeholder="Repita la nueva contraseña" value={passwordConfirmation} /></label>
-                  <button className="ghost" disabled={isOtpBusy} onClick={() => void sendPasswordOtp()} type="button">Reenviar código</button>
-                  <button className="primary" disabled={isOtpBusy} onClick={() => void submitPasswordOtp()} type="button">
-                    {isOtpBusy ? 'Guardando...' : 'Guardar nueva contraseña'}
-                  </button>
-                </>
-              )}
+              <label>Contraseña actual<PasswordInput onChange={setCurrentPassword} placeholder="La que usa para entrar" value={currentPassword} /></label>
+              <label>Nueva contraseña<PasswordInput onChange={setNewPassword} placeholder="Mínimo 8 caracteres, con letras y números" value={newPassword} /></label>
+              <label>Confirmar contraseña<PasswordInput onChange={setPasswordConfirmation} placeholder="Repita la nueva contraseña" value={passwordConfirmation} /></label>
+              <button className="primary" disabled={isPasswordBusy || !currentPassword || newPassword.length < 8} onClick={() => void submitPasswordChange()} type="button">
+                {isPasswordBusy ? 'Guardando...' : 'Guardar nueva contraseña'}
+              </button>
               <button className="ghost" onClick={() => setIsPasswordPanelOpen(false)} type="button">Cancelar</button>
             </>
           )}

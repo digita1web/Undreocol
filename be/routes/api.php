@@ -33,6 +33,7 @@ Route::get('/health', HealthController::class);
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 Route::post('/auth/otp/request', [OtpController::class, 'requestCode'])->middleware('throttle:10,1');
 Route::post('/auth/otp/reset', [OtpController::class, 'resetPassword'])->middleware('throttle:10,1');
+Route::post('/auth/recuperar', [\App\Http\Controllers\Api\AccountRecoveryController::class, 'recover'])->middleware('throttle:5,15');
 
 Route::prefix('publik')->group(function () {
     Route::get('/summary', [ContentController::class, 'summary']);

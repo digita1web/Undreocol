@@ -47,37 +47,19 @@ export async function login(email: string, password: string): Promise<AuthSessio
   return session
 }
 
-export async function requestOtp(email: string): Promise<string> {
-  if (appEnvironment.useMockApi) {
-    return 'Modo de prueba: use el código 123456 para continuar.'
-  }
+/** «¿Olvidó su contraseña?» del administrador (correo de la cuenta + contraseña nueva del proveedor). */
+export async function recoverAccount(correo: string, contrasena: string): Promise<string> {
+  if (appEnvironment.useMockApi) return 'Modo de prueba: no se cambió nada.'
 
-  const response = await fetch(`${appEnvironment.apiBaseUrl}/auth/otp/request`, {
-    body: JSON.stringify({ email }),
+  const response = await fetch(`${appEnvironment.apiBaseUrl}/auth/recuperar`, {
+    body: JSON.stringify({ contrasena, correo }),
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     method: 'POST',
   })
-  const payload = await response.json().catch(() => ({})) as { message?: string }
-  if (!response.ok) throw new Error(payload.message ?? 'No se pudo enviar el código.')
-  return payload.message ?? 'Si el correo está registrado, se envió el código.'
-}
-
-export async function resetPasswordWithOtp(email: string, code: string, password: string, passwordConfirmation: string): Promise<string> {
-  if (appEnvironment.useMockApi) {
-    if (code !== '123456') throw new Error('El código no es correcto. (Modo de prueba: use 123456)')
-    if (password.length < 8) throw new Error('La nueva contraseña debe tener al menos 8 caracteres.')
-    if (password !== passwordConfirmation) throw new Error('La confirmación de la nueva contraseña no coincide.')
-    return 'Contraseña actualizada. Inicie sesión con la nueva contraseña.'
-  }
-
-  const response = await fetch(`${appEnvironment.apiBaseUrl}/auth/otp/reset`, {
-    body: JSON.stringify({ code, email, password, password_confirmation: passwordConfirmation }),
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-    method: 'POST',
-  })
-  const payload = await response.json().catch(() => ({})) as { message?: string }
-  if (!response.ok) throw new Error(payload.message ?? 'No se pudo actualizar la contraseña.')
-  return payload.message ?? 'Contraseña actualizada.'
+  const payload = await response.json().catch(() => ({})) as { errors?: Record<string, string[]>, message?: string }
+  if (response.status === 429) throw new Error('Demasiados intentos. Espere 15 minutos y vuelva a intentar.')
+  if (!response.ok) throw new Error(payload.errors?.correo?.[0] ?? payload.message ?? 'No se pudo recuperar el acceso.')
+  return payload.message ?? 'Listo. Entre con ese correo y esa contraseña.'
 }
 
 function findMockOfficer(login: string): Officer | null {

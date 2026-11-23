@@ -6,7 +6,7 @@
 //    GET  /api/salud
 //  Para el proveedor (panel web en /panel, con usuario y contraseña).
 import { aleatorio, b64u, claveTemporal, firmarLicencia, hashClave, sha256Hex, verificarClave } from './cripto.js'
-import { paginaAcueducto, paginaCredenciales, paginaEntrar, paginaLista, paginaNuevo } from './panel.js'
+import { paginaAcueducto, paginaCredenciales, paginaEntrar, paginaLista, paginaMiClave, paginaNuevo } from './panel.js'
 
 const ZONA = 'America/Bogota'
 const DIAS_SESION_HORAS = 12
@@ -112,6 +112,12 @@ async function activar(request, env) {
   if (!acueducto || !(await verificarClave(String(contrasena), acueducto.clave_hash))) {
     return json({ mensaje: 'El correo o la contraseña no son correctos.' }, 401)
   }
+  // La contraseña sirve hasta 24 horas después de su primer uso (reintentos de instalación).
+  // Así, un mensaje viejo de WhatsApp no sirve para entrar ni para cambiar la contraseña del sistema.
+  if (acueducto.clave_usada && Date.parse(acueducto.clave_usada.replace(' ', 'T') + 'Z') < Date.now() - 24 * 3600 * 1000) {
+    await evento(env, acueducto.id, 'activacion-rechazada', 'contraseña ya usada')
+    return json({ mensaje: 'Esa contraseña ya se usó. Pídale una contraseña nueva a Mateo Castro.' }, 401)
+  }
   if (acueducto.estado !== 'activo') {
     await evento(env, acueducto.id, 'activacion-rechazada', 'cuenta suspendida')
     return json({ mensaje: 'La cuenta de este acueducto está suspendida. Comuníquese con Mateo Castro.' }, 403)
@@ -131,6 +137,7 @@ async function activar(request, env) {
     }
     await env.DB.prepare("INSERT INTO instalaciones (acueducto_id, instalacion_hash, secreto_hash, equipo, ultima_conexion) VALUES (?, ?, ?, ?, datetime('now'))").bind(acueducto.id, instHash, secretoHash, String(equipo || '').slice(0, 80)).run()
   }
+  if (!acueducto.clave_usada) await env.DB.prepare("UPDATE acueductos SET clave_usada = datetime('now') WHERE id = ?").bind(acueducto.id).run()
   await evento(env, acueducto.id, 'activacion', String(equipo || ''))
   return json({
     licencia: await licenciaPara(env, acueducto, instHash),
@@ -158,9 +165,12 @@ async function renovar(request, env) {
 
 // ---------------------------------------------------------------- panel del proveedor
 
+function tokenSesion(request) {
+  return /(?:^|;\s*)sesion=([A-Za-z0-9_-]+)/.exec(request.headers.get('cookie') || '')?.[1]
+}
+
 async function adminActual(request, env) {
-  const galleta = request.headers.get('cookie') || ''
-  const token = /(?:^|;\s*)sesion=([A-Za-z0-9_-]+)/.exec(galleta)?.[1]
+  const token = tokenSesion(request)
   if (!token) return null
   const fila = await env.DB.prepare("SELECT a.id, a.usuario FROM sesiones s JOIN administradores a ON a.id = s.admin_id WHERE s.token_hash = ? AND s.vence > datetime('now')").bind(await sha256Hex(token)).first()
   return fila || null
@@ -204,6 +214,21 @@ async function panel(request, env, url) {
     const token = /(?:^|;\s*)sesion=([A-Za-z0-9_-]+)/.exec(request.headers.get('cookie') || '')?.[1]
     if (token) await env.DB.prepare('DELETE FROM sesiones WHERE token_hash = ?').bind(await sha256Hex(token)).run()
     return new Response(null, { status: 303, headers: { location: '/panel', 'set-cookie': `sesion=; Path=/panel; HttpOnly; SameSite=Strict; Max-Age=0${segura ? '; Secure' : ''}` } })
+  }
+
+  if (url.pathname === '/panel/mi-clave') {
+    if (request.method === 'GET') return html(paginaMiClave())
+    const f = await formulario(request)
+    const fila = await env.DB.prepare('SELECT * FROM administradores WHERE id = ?').bind(admin.id).first()
+    if (await demasiadosIntentos(env, 'mi-clave:' + admin.id, 5)) return html(paginaMiClave('Demasiados intentos. Espere 15 minutos.'), 429)
+    if (!(await verificarClave(f.actual || '', fila.clave_hash))) return html(paginaMiClave('La contraseña actual no es correcta.'), 422)
+    if ((f.nueva || '').length < 12) return html(paginaMiClave('La contraseña nueva debe tener al menos 12 caracteres.'), 422)
+    if (f.nueva !== f.repetir) return html(paginaMiClave('La contraseña nueva y su repetición no coinciden.'), 422)
+    if (f.nueva === f.actual) return html(paginaMiClave('La contraseña nueva debe ser distinta de la actual.'), 422)
+    await env.DB.prepare('UPDATE administradores SET clave_hash = ? WHERE id = ?').bind(await hashClave(f.nueva), admin.id).run()
+    // Se cierran las demás sesiones abiertas (otros navegadores); esta sigue.
+    await env.DB.prepare('DELETE FROM sesiones WHERE admin_id = ? AND token_hash <> ?').bind(admin.id, await sha256Hex(tokenSesion(request) || '')).run()
+    return new Response(null, { status: 303, headers: { location: '/panel?aviso=' + encodeURIComponent('Contraseña cambiada. Las demás sesiones abiertas se cerraron.') } })
   }
 
   if (url.pathname === '/panel' && request.method === 'GET') {
@@ -259,9 +284,9 @@ async function panel(request, env, url) {
     }
     if (m[2] === 'clave') {
       const clave = claveTemporal()
-      await env.DB.prepare("UPDATE acueductos SET clave_hash = ?, clave_temporal = 1, actualizado = datetime('now') WHERE id = ?").bind(await hashClave(clave), id).run()
+      await env.DB.prepare("UPDATE acueductos SET clave_hash = ?, clave_temporal = 1, clave_usada = NULL, actualizado = datetime('now') WHERE id = ?").bind(await hashClave(clave), id).run()
       await evento(env, id, 'clave-restablecida', admin.usuario)
-      return html(paginaCredenciales(acueducto, clave, 'Contraseña nueva'))
+      return html(paginaCredenciales(acueducto, clave, 'Contraseña nueva', true))
     }
     if (m[2] === 'liberar') {
       await env.DB.prepare('UPDATE instalaciones SET activa = 0 WHERE acueducto_id = ?').bind(id).run()

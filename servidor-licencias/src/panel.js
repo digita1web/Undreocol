@@ -41,7 +41,7 @@ label{display:grid;gap:6px;font-weight:600;font-size:.92rem;color:var(--tinta);m
 function plantilla(titulo, cuerpo, conSesion = true) {
   return `<!doctype html><html lang="es-CO"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>${e(titulo)} · Licencias UndreoCol</title><style>${CSS}</style></head><body>
-<header class="barra"><div class="ancho"><a class="marca" href="/panel">Undreo<b>Col</b> · Licencias</a>${conSesion ? '<form method="post" action="/panel/salir"><button class="boton claro chico" type="submit">Salir</button></form>' : ''}</div></header>
+<header class="barra"><div class="ancho"><a class="marca" href="/panel">Undreo<b>Col</b> · Licencias</a>${conSesion ? '<nav style="display:flex;gap:8px;align-items:center"><a class="boton claro chico" href="/panel/mi-clave">Mi contraseña</a><form method="post" action="/panel/salir" style="margin:0"><button class="boton claro chico" type="submit">Salir</button></form></nav>' : ''}</div></header>
 <main><div class="ancho">${cuerpo}</div></main></body></html>`
 }
 
@@ -104,8 +104,32 @@ export function paginaNuevo(error = '', v = {}) {
 </div>`)
 }
 
-export function paginaCredenciales(a, clave, titulo) {
-  const mensaje = `Hola. Estos son los datos para instalar UndreoCol en el PC de ${a.nombre}:
+export function paginaMiClave(error = '') {
+  return plantilla('Mi contraseña', `
+<p><a href="/panel">← Acueductos</a></p>
+<div class="caja" style="max-width:460px">
+  <h1>Cambiar mi contraseña</h1><p class="sub">La del panel de licencias. Mínimo 12 caracteres; las demás sesiones abiertas se cierran.</p>
+  ${error ? `<div class="mensaje mal">${e(error)}</div>` : ''}
+  <form method="post" action="/panel/mi-clave">
+    <label>Contraseña actual<input name="actual" type="password" autocomplete="current-password" required></label>
+    <label>Contraseña nueva<input name="nueva" type="password" autocomplete="new-password" minlength="12" required></label>
+    <label>Repita la contraseña nueva<input name="repetir" type="password" autocomplete="new-password" minlength="12" required></label>
+    <button class="boton" type="submit">Guardar</button>
+  </form>
+  <p class="peq" style="margin-top:14px">¿La olvidó? En su PC: <code>cd ~/proyectos/acueducto/servidor-licencias && node crear-admin.mjs --remote mateo</code></p>
+</div>`)
+}
+
+export function paginaCredenciales(a, clave, titulo, recuperar = false) {
+  const mensaje = recuperar ? `Hola. Esta es la contraseña nueva de UndreoCol para ${a.nombre}:
+
+Correo: ${a.correo}
+Contraseña nueva: ${clave}
+
+Si olvidó su contraseña: en la pantalla de entrada de UndreoCol pulse «¿Olvidó su contraseña?» y escriba este correo y esta contraseña. El sistema le pedirá crear una propia.
+Si va a instalar en un PC nuevo: escríbalos en el instalador.
+
+Esta contraseña sirve durante 24 horas después de usarla por primera vez.` : `Hola. Estos son los datos para instalar UndreoCol en el PC de ${a.nombre}:
 
 Correo: ${a.correo}
 Contraseña temporal: ${clave}
@@ -122,6 +146,7 @@ Licencia vigente hasta el ${fechaLarga(a.vence)}.`
   <p class="sub">Entréguele estos dos datos al acueducto. <b>La contraseña no se vuelve a mostrar</b>: si se pierde, cree una nueva desde la ficha del acueducto.</p>
   <p>Correo:<br><span class="credencial">${e(a.correo)}</span></p>
   <p>Contraseña temporal:<br><span class="credencial">${e(clave)}</span></p>
+  <p class="peq">Sirve para instalar (o para «¿Olvidó su contraseña?» en el sistema) y vence 24 horas después de usarla por primera vez.</p>
   <p class="peq">Licencia vigente hasta el ${fechaLarga(a.vence)}.</p>
   <h2 style="margin-top:22px">Mensaje listo para WhatsApp o correo</h2>
   <p class="peq">Selecciónelo con el mouse (o Ctrl+A dentro del cuadro) y cópielo con Ctrl+C.</p>
@@ -144,18 +169,18 @@ export function paginaAcueducto(a, instalaciones, eventos, hoy) {
       <label>Renovar<select name="meses">${[1, 3, 6, 12, 24].map((n) => `<option value="${n}" ${n === 12 ? 'selected' : ''}>${n} ${n === 1 ? 'mes' : 'meses'}</option>`).join('')}</select></label>
       <button class="boton" type="submit">Renovar</button>
     </form>
-    <form method="post" action="/panel/acueducto/${a.id}/clave"><button class="boton claro" type="submit">Contraseña nueva</button></form>
+    <form method="post" action="/panel/acueducto/${a.id}/clave"><button class="boton claro" type="submit" title="Para «¿Olvidó su contraseña?» o para instalar en un PC nuevo">Contraseña nueva</button></form>
     ${a.estado === 'activo'
       ? `<form method="post" action="/panel/acueducto/${a.id}/estado"><input type="hidden" name="estado" value="suspendido"><button class="boton peligro" type="submit">Suspender</button></form>`
       : `<form method="post" action="/panel/acueducto/${a.id}/estado"><input type="hidden" name="estado" value="activo"><button class="boton" type="submit">Reactivar</button></form>`}
   </div>
-  <p class="peq" style="margin-top:10px">Renovar suma los meses desde el vencimiento actual (no pierde días). El PC del acueducto toma la fecha nueva solo, la próxima vez que tenga internet. Suspender impide renovar y activar; el sistema queda en solo consulta cuando vence lo que ya tenía.</p>
+  <p class="peq" style="margin-top:10px">${a.clave_usada ? `La contraseña actual se usó el ${e(a.clave_usada.slice(0, 16))}. ` : 'La contraseña actual todavía no se ha usado. '}«Contraseña nueva» sirve si el acueducto olvidó la suya («¿Olvidó su contraseña?» en el sistema) o va a instalar en un PC nuevo. Renovar suma los meses desde el vencimiento actual (no pierde días). El PC del acueducto toma la fecha nueva solo, la próxima vez que tenga internet. Suspender impide renovar y activar; el sistema queda en solo consulta cuando vence lo que ya tenía.</p>
 </div>
 <div class="caja">
   <h2>PC donde está activada</h2>
   ${activa ? `<p><b>${e(activa.equipo || 'PC sin nombre')}</b> · activada el ${e((activa.activada || '').slice(0, 10))} · última conexión ${e((activa.ultima_conexion || '').slice(0, 16))}</p>
   <form method="post" action="/panel/acueducto/${a.id}/liberar"><button class="boton claro" type="submit">Pasar a un PC nuevo</button></form>
-  <p class="peq">Úselo si el PC se dañó o lo cambiaron: después, en el PC nuevo, se activa con el mismo correo y contraseña. El PC viejo ya no podrá renovar.</p>`
+  <p class="peq">Úselo si el PC se dañó o lo cambiaron. Después genere una «Contraseña nueva» y entréguesela: con ella se activa el PC nuevo. El PC viejo ya no podrá renovar.</p>`
     : '<p class="peq">Todavía no se ha activado en ningún PC. Se activa al instalar, con el correo y la contraseña.</p>'}
 </div>
 <div class="caja">

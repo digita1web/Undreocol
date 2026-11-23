@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { BrandName, BrandSymbol } from '../../../components/BrandMark'
 import { Icon } from '../../../components/Icon'
-import { login, requestOtp, resetPasswordWithOtp, type AppRole } from '../../../app/services/authService'
+import { login, recoverAccount, type AppRole } from '../../../app/services/authService'
 
 type LoginPageProps = {
   onLogin: (role: AppRole) => void
@@ -116,145 +116,62 @@ export function LoginPage({ onLogin }: LoginPageProps) {
   )
 }
 
+/**
+ * «¿Olvidó su contraseña?»: el administrador recupera el acceso con el correo de la cuenta
+ * del acueducto y una contraseña NUEVA que le entrega Mateo Castro (panel de licencias).
+ * Los lectores le piden al administrador que les asigne una contraseña nueva.
+ */
 function ForgotPasswordModal({ onClose }: { onClose: () => void }) {
-  const [step, setStep] = useState<'request' | 'reset'>('request')
-  const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmation, setConfirmation] = useState('')
+  const [correo, setCorreo] = useState('')
+  const [contrasena, setContrasena] = useState('')
   const [info, setInfo] = useState('')
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isPasswordVisible, setIsPasswordVisible] = useState(false)
 
-  async function sendCode() {
-    if (!email.trim()) {
-      setError('Escriba el correo registrado de la cuenta.')
-      return
-    }
+  async function submit() {
     setIsSubmitting(true)
     setError('')
     try {
-      const message = await requestOtp(email.trim())
-      setInfo(message)
-      setStep('reset')
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'No se pudo enviar el código.')
+      setInfo(await recoverAccount(correo.trim(), contrasena))
+      setContrasena('')
+    } catch (recoverError) {
+      setError(recoverError instanceof Error ? recoverError.message : 'No se pudo recuperar el acceso.')
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  async function submitReset() {
-    if (newPassword.length < 8) {
-      setError('La nueva contraseña debe tener al menos 8 caracteres.')
-      return
-    }
-    if (newPassword !== confirmation) {
-      setError('La confirmación de la nueva contraseña no coincide.')
-      return
-    }
-    setIsSubmitting(true)
-    setError('')
-    try {
-      const message = await resetPasswordWithOtp(email.trim(), code.trim(), newPassword, confirmation)
-      setInfo(message)
-      setStep('request')
-      setCode('')
-      setNewPassword('')
-      setConfirmation('')
-    } catch (resetError) {
-      setError(resetError instanceof Error ? resetError.message : 'No se pudo actualizar la contraseña.')
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
+  const campo = 'h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium text-slate-800 outline-none focus:border-[#007A55]'
   return (
     <div className="modal-backdrop" role="presentation">
       <div className="modal compact-modal">
         <div className="modal-head">
           <div>
             <h2>Recuperar contraseña</h2>
-            <p>{step === 'request' ? 'Escriba el correo de la cuenta para recibir un código.' : 'Escriba el código recibido y su nueva contraseña.'}</p>
+            <p>Administrador: pídale a Mateo Castro una <b>contraseña nueva</b> y escríbala aquí con el correo del acueducto. El PC necesita internet.</p>
           </div>
           <button className="icon-btn" onClick={onClose} type="button"><Icon name="close" /></button>
         </div>
-        <div className="modal-body grid gap-4">
+        <form className="modal-body grid gap-4" onSubmit={(event) => { event.preventDefault(); void submit() }}>
           <label className="grid gap-2 text-sm font-bold text-slate-700">
-            Correo
-            <input
-              className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium text-slate-800 outline-none focus:border-[#007A55] disabled:bg-slate-100"
-              disabled={step === 'reset'}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="nombre@acueducto.local"
-              type="email"
-              value={email}
-            />
+            Correo del acueducto
+            <input autoComplete="username" className={campo} onChange={(event) => setCorreo(event.target.value)} type="email" value={correo} />
           </label>
-
-          {step === 'reset' && (
-            <>
-              <label className="grid gap-2 text-sm font-bold text-slate-700">
-                Código recibido
-                <input
-                  className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium tracking-[0.3em] text-slate-800 outline-none focus:border-[#007A55]"
-                  inputMode="numeric"
-                  maxLength={6}
-                  onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
-                  placeholder="123456"
-                  value={code}
-                />
-              </label>
-              <label className="grid gap-2 text-sm font-bold text-slate-700">
-                Nueva contraseña
-                <div className="relative">
-                  <input
-                    className="h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 pr-11 text-sm font-medium text-slate-800 outline-none focus:border-[#007A55]"
-                    onChange={(event) => setNewPassword(event.target.value)}
-                    placeholder="Mínimo 8 caracteres"
-                    type={isPasswordVisible ? 'text' : 'password'}
-                    value={newPassword}
-                  />
-                  <button
-                    aria-label={isPasswordVisible ? 'Ocultar contraseña' : 'Ver contraseña'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                    onClick={() => setIsPasswordVisible((current) => !current)}
-                    tabIndex={-1}
-                    type="button"
-                  >
-                    <Icon name={isPasswordVisible ? 'eye-off' : 'eye'} />
-                  </button>
-                </div>
-              </label>
-              <label className="grid gap-2 text-sm font-bold text-slate-700">
-                Confirmar contraseña
-                <input
-                  className="h-11 rounded-[var(--radius-sm)] border border-[var(--border)] bg-white px-4 text-sm font-medium text-slate-800 outline-none focus:border-[#007A55]"
-                  onChange={(event) => setConfirmation(event.target.value)}
-                  placeholder="Repita la nueva contraseña"
-                  type={isPasswordVisible ? 'text' : 'password'}
-                  value={confirmation}
-                />
-              </label>
-              <button className="text-xs font-bold text-[#007A55] hover:underline" disabled={isSubmitting} onClick={() => void sendCode()} type="button">
-                Reenviar código
-              </button>
-            </>
-          )}
-
+          <label className="grid gap-2 text-sm font-bold text-slate-700">
+            Contraseña nueva que le entregó Mateo Castro
+            <input autoComplete="one-time-code" className={campo} onChange={(event) => setContrasena(event.target.value)} placeholder="xxxx-xxxx-xxxx" type="text" value={contrasena} />
+          </label>
           {info && <p className="rounded-[var(--radius-sm)] bg-[var(--tone-success-bg)] px-4 py-3 text-sm font-semibold text-[var(--tone-success-fg)]">{info}</p>}
           {error && <p className="rounded-[var(--radius-sm)] bg-[var(--tone-danger-bg)] px-4 py-3 text-sm font-semibold text-[var(--tone-danger-fg)]">{error}</p>}
-
           <button
             className="mt-1 inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[#007A55] px-6 text-sm font-bold text-white transition-colors hover:bg-[#005e8c] disabled:opacity-70"
-            disabled={isSubmitting}
-            onClick={() => void (step === 'request' ? sendCode() : submitReset())}
-            type="button"
+            disabled={isSubmitting || !correo.includes('@') || contrasena.trim().length < 4}
+            type="submit"
           >
-            {step === 'request' ? 'Enviar código' : 'Guardar nueva contraseña'}
+            {isSubmitting ? 'Verificando...' : 'Recuperar acceso'}
           </button>
-        </div>
+          <p className="text-xs font-medium text-slate-500">¿Es lector? Pídale al administrador que le asigne una contraseña nueva.</p>
+        </form>
       </div>
     </div>
   )

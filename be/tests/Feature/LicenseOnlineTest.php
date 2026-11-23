@@ -157,4 +157,27 @@ class LicenseOnlineTest extends TestCase
         $servicio->renewIfDue();   // el segundo no llama (menos de 6 horas)
         Http::assertSentCount(2);  // activar + una renovación
     }
+
+    public function test_forgot_password_resets_the_admin_with_a_new_password_from_the_panel(): void
+    {
+        $this->servidor();
+        app(LicenseOnlineService::class)->activate('roble@ejemplo.co', 'Kp7m-Lx3q-Wr9t');
+        $this->admin->fresh()->forceFill(['password' => Hash::make('Propia-2026'), 'must_change_password' => false])->save();
+
+        $this->postJson('/api/auth/recuperar', ['correo' => 'roble@ejemplo.co', 'contrasena' => 'mala'])
+            ->assertUnprocessable()->assertJsonPath('errors.correo.0', 'Correo o contraseña incorrectos.');
+        $this->assertTrue(Hash::check('Propia-2026', $this->admin->fresh()->password));
+
+        $this->postJson('/api/auth/recuperar', ['correo' => 'Roble@ejemplo.co', 'contrasena' => 'Kp7m-Lx3q-Wr9t'])->assertOk();
+        $admin = $this->admin->fresh();
+        $this->assertTrue(Hash::check('Kp7m-Lx3q-Wr9t', $admin->password));
+        $this->assertTrue($admin->must_change_password);
+        $this->postJson('/api/auth/login', ['login' => 'roble@ejemplo.co', 'password' => 'Kp7m-Lx3q-Wr9t'])->assertOk();
+    }
+
+    public function test_forgot_password_needs_the_license_server(): void
+    {
+        config(['licencia.servidor' => '']);
+        $this->postJson('/api/auth/recuperar', ['correo' => 'roble@ejemplo.co', 'contrasena' => 'x'])->assertUnprocessable();
+    }
 }

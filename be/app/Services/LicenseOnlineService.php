@@ -57,6 +57,23 @@ class LicenseOnlineService
         return $this->licencias->status();
     }
 
+    /**
+     * «¿Olvidó su contraseña?» del administrador: con el correo de la cuenta y una contraseña
+     * NUEVA generada por el proveedor en el panel. El servidor la verifica (y la reactivación
+     * del mismo PC); si es correcta, el administrador queda con esa contraseña y debe cambiarla.
+     */
+    public function recoverAdmin(string $correo, string $contrasena): void
+    {
+        $correo = mb_strtolower(trim($correo));
+        $this->activate($correo, $contrasena);
+        $admin = User::query()->where('role', 'admin')->where('email', $correo)->first();
+        if (! $admin || ! Hash::check($contrasena, $admin->password)) {
+            throw new \RuntimeException('El correo de la cuenta lo usa otro usuario de este sistema. Comuníquese con Mateo Castro.');
+        }
+        $admin->forceFill(['must_change_password' => true])->save();
+        $admin->tokens()->delete();   // cierra las sesiones abiertas con la contraseña anterior
+    }
+
     /** Pide la licencia vigente al servidor. Devuelve el estado; nunca borra lo que ya hay. */
     public function renew(): array
     {

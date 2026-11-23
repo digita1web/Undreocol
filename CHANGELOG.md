@@ -7,6 +7,10 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **«¿Olvidó su contraseña?» que sí funciona:** el administrador del acueducto le pide a Mateo una contraseña nueva (botón «Contraseña nueva» del panel, con el mensaje listo para WhatsApp) y la escribe junto con el correo en la pantalla de entrada. El sistema la comprueba con el servidor de licencias y le pide crear una propia. Antes mandaba un código por correo que nunca llegaba, porque los PC no tienen correo configurado.
+- *Mi cuenta* cambia la contraseña pidiendo la actual (también usaba ese código por correo).
+- **Panel de licencias:** botón «Mi contraseña» para que el proveedor cambie la suya; al cambiarla se cierran las demás sesiones abiertas.
+- **Contraseñas temporales de un solo uso:** sirven hasta 24 horas después de usarlas por primera vez. Un mensaje viejo de WhatsApp ya no sirve para entrar.
 - **Licencias con correo y contraseña (servidor en línea):** Mateo Castro tiene un **panel de licencias** en internet (Cloudflare, gratis) donde crea cada acueducto y obtiene un correo y una contraseña temporal para entregar, con el mensaje listo para WhatsApp.
   - El acueducto escribe ese correo y esa contraseña en el instalador (o en *Ajustes → Licencia*). Su PC queda activado, y el administrador entra con esos mismos datos (le pide cambiar la contraseña).
   - **Se renueva solo:** cuando Mateo renueva en el panel, el PC recibe la licencia nueva al abrir el sistema o en la copia diaria. Botón «Actualizar licencia ahora».

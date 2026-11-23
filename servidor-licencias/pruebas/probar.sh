@@ -21,10 +21,10 @@ echo "LLAVE_PRIVADA=$(cat "$TMP/.undreocol/licencia-privada.key")" > .dev.vars
 rm -rf .wrangler/state
 npx wrangler d1 migrations apply undreocol-licencias --local >/dev/null 2>&1 || bad "migraciones"
 UNDREOCOL_ADMIN_CLAVE='Prueba-Panel-2026' node crear-admin.mjs --local mateo >/dev/null 2>&1 || bad "crear admin"
-# Sin las variables del proxy: Wrangler las usaría también para el servidor local. Al arrancar
-# intentaría descargar datos de Cloudflare (Request.cf): sin internet directo tarda ~35 s y reinicia. Se desactiva.
+# Con el proxy (Wrangler sale a internet al arrancar; sin él se cuelga) pero SIN usarlo para
+# las direcciones locales. La descarga de datos de Cloudflare (Request.cf) se desactiva (T39).
 ss -ltn | grep -q ":$PUERTO " && bad "el puerto $PUERTO está ocupado (¿una prueba anterior?): ciérrela y repita"
-CLOUDFLARE_CF_FETCH_ENABLED=false env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY npx wrangler dev --local --port $PUERTO > "$TMP/dev.log" 2>&1 & SERVIDOR=$!
+CLOUDFLARE_CF_FETCH_ENABLED=false WRANGLER_SEND_METRICS=false NO_PROXY='localhost,127.0.0.1' no_proxy='localhost,127.0.0.1' npx wrangler dev --local --port $PUERTO > "$TMP/dev.log" 2>&1 & SERVIDOR=$!
 for i in $(seq 1 12); do curl -s --max-time 60 "$B/api/salud" | grep -q ok && break; sleep 2; done
 c "$B/api/salud" | grep -q ok && ok "servidor local arriba" || { tail -20 "$TMP/dev.log"; bad "no arrancó"; }
 
@@ -87,6 +87,26 @@ S="$(cd "$TMP" && DB_CONNECTION=sqlite DB_DATABASE="$TMP/sistema.sqlite" APP_ENV
 printf '%s\n' "$S" | grep -q '^vigente|Acueducto El Roble|roble@ejemplo.co|roble@ejemplo.co|clave_ok$' && ok "activado con correo y contraseña; el administrador entra con esos mismos datos" || bad "$S"
 printf '%s\n' "$S" | grep -q '^renovado|.*|si$' && ok "renueva solo con el secreto guardado" || bad "$S"
 printf '%s\n' "$S" | grep -q '^copiado|otro_equipo$' && ok "la base copiada a otro PC queda en solo consulta" || bad "$S"
+
+echo "== Contraseña de un solo uso y «Mi contraseña»"
+INST3="pc3-$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+R="$(c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"correo\":\"roble@ejemplo.co\",\"contrasena\":\"$CLAVE3\",\"instalacion\":\"$INST3\"}" "$B/api/activar")"
+npx wrangler d1 execute undreocol-licencias --local --command "UPDATE acueductos SET clave_usada = datetime('now', '-2 days') WHERE correo = 'roble@ejemplo.co'" >/dev/null 2>&1
+R="$(c -X POST -H 'content-type: application/json' -d "{\"correo\":\"roble@ejemplo.co\",\"contrasena\":\"$CLAVE3\",\"instalacion\":\"$INST3\"}" -w ' %{http_code}' "$B/api/activar")"
+[[ "$R" == *"ya se usó"*401 ]] && ok "la contraseña usada hace más de 24 horas ya no sirve (mensaje viejo de WhatsApp)" || bad "$R"
+ID3="$(c -b "$TMP/g" "$B/panel" | grep -o 'href="/panel/acueducto/[0-9]*"' | sort -u | tail -1 | grep -o '[0-9]*')"
+HTML="$(c -b "$TMP/g" -X POST "$B/panel/acueducto/$ID3/clave")"
+printf '%s' "$HTML" | grep -q '«¿Olvidó su contraseña?»' && ok "«Contraseña nueva» trae el mensaje para recuperar el acceso"
+CLAVE4="$(printf '%s' "$HTML" | grep -o 'Contraseña temporal:<br><span class="credencial">[^<]*' | sed 's/.*">//')"
+c -b "$TMP/g" -o /dev/null -X POST "$B/panel/acueducto/$ID3/liberar"
+c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"correo\":\"roble@ejemplo.co\",\"contrasena\":\"$CLAVE4\",\"instalacion\":\"$INST3\"}" "$B/api/activar" | grep -q 200 && ok "con la contraseña nueva vuelve a entrar" || bad "la contraseña nueva no sirvió"
+c -b "$TMP/g" "$B/panel/mi-clave" | grep -q "Cambiar mi contraseña" && ok "página «Mi contraseña»"
+c -b "$TMP/g" -o /dev/null -w '%{http_code}' -X POST -d 'actual=mala&nueva=Otra-Clave-2026x&repetir=Otra-Clave-2026x' "$B/panel/mi-clave" | grep -q 422 && ok "rechaza si la contraseña actual es incorrecta"
+c -c "$TMP/g2" -o /dev/null -X POST -d 'usuario=mateo&contrasena=Prueba-Panel-2026' "$B/panel/entrar"
+c -b "$TMP/g" -o /dev/null -w '%{http_code}' -X POST -d 'actual=Prueba-Panel-2026&nueva=Otra-Clave-2026x&repetir=Otra-Clave-2026x' "$B/panel/mi-clave" | grep -q 303 && ok "contraseña del panel cambiada"
+c -b "$TMP/g2" "$B/panel" | grep -q "Panel de licencias" && ok "la otra sesión abierta se cerró"
+c -b "$TMP/g" "$B/panel" | grep -q "Acueductos" && ok "esta sesión sigue abierta"
+c -o /dev/null -w '%{http_code}' -X POST -d 'usuario=mateo&contrasena=Otra-Clave-2026x' "$B/panel/entrar" | grep -q 303 && ok "entra con la contraseña nueva"
 
 echo "== Límite de intentos"
 for i in $(seq 1 9); do c -o /dev/null -X POST -H 'content-type: application/json' -d "{\"correo\":\"otro@sur.co\",\"contrasena\":\"x$i\",\"instalacion\":\"$INST2\"}" "$B/api/activar"; done

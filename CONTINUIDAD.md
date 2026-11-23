@@ -132,7 +132,7 @@ Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
 - Prueba de restauración **anual** y al cambiar de PC (guía §5.5).
 
 ### 5.5 Pendientes del negocio (los hace el usuario)
-- **Cambiar la contraseña del panel** de licencias (la generó el asistente el 2026-11-22): `cd ~/proyectos/acueducto/servidor-licencias && node crear-admin.mjs --remote mateo`. Y **borrar el token temporal** de Cloudflare en dash.cloudflare.com → «API Tokens».
+- **Cambiar la contraseña del panel** de licencias (la generó el asistente el 2026-11-22): en el panel, botón «Mi contraseña» (cuando esté publicado el servidor actualizado). El token temporal de Cloudflare ya fue borrado (comprobado el 2026-11-22).
 - **Copia de la llave maestra** de licencias (`~/.undreocol/licencia-privada.key`) en una USB guardada bajo llave: desde el gestor de licencias del escritorio, opción «Copia de seguridad de la llave maestra». Sin ella no se pueden emitir ni renovar licencias.
 - Registrar el software en la **Dirección Nacional de Derecho de Autor** (gratis, en línea) y preparar el **contrato de suscripción** con un abogado.
 - **Formulario de la página:** crear uno gratis en formspree.io y poner su ID en `landing/config.js` (`formspree`).
@@ -166,7 +166,7 @@ Se necesitan para el punto 3 y para el despliegue:
 ```bash
 cd ~/proyectos/acueducto && git checkout acueducto-colombia && git pull && git status
 export PATH=~/.local/bin:$PATH
-cd be && php artisan test                 # debe dar 105 pasando
+cd be && php artisan test                 # debe dar 107 pasando
 cd ../fe && npm run build && npm run lint
 cd .. && python3 scripts/check_i18n.py    # debe dar 0
 ```
@@ -180,7 +180,7 @@ Luego:
 
 ## 8. Próximo paso concreto
 
-1. Publicar la versión con el instalador nuevo (`scripts/publicar_version.sh`).
+1. **Publicar el servidor de licencias actualizado** (`servidor-licencias/desplegar.sh`: aplica la migración `0002` y sube «Mi contraseña» y las contraseñas de un solo uso) y después la versión con el instalador nuevo (`scripts/publicar_version.sh`).
 2. Volver a publicar el servidor cuando cambie `servidor-licencias/` (`servidor-licencias/desplegar.sh`, se puede repetir).
 3. Crear en el panel un acueducto de prueba y **probar el instalador en un PC Windows real** con ese correo y esa contraseña, siguiendo el Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md). Los registros están en `C:\UndreoCol\datos\logs`.
 4. Repetir con **2 celulares Android**: código QR, certificado, lecturas con foto sin señal y sincronización.

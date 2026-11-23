@@ -317,5 +317,7 @@ Revisar y actualizar cada vez que cambie una clave.
 
 - **Activar:** en la instalación, o después en *Ajustes → Licencia → Activar este PC*, con el correo y la contraseña que le entregó Mateo Castro. Se necesita internet solo en ese momento.
 - **Renovar:** no hay que hacer nada. Cuando Mateo Castro renueva la suscripción, el sistema recibe la licencia nueva solo (al abrir el sistema y en la copia diaria). Para traerla de inmediato: *Ajustes → Licencia → Actualizar licencia ahora*. Sin internet todo sigue funcionando con la licencia que ya tiene.
+- **¿Olvidó la contraseña del administrador?** Pídale a Mateo Castro una contraseña nueva. En la pantalla de entrada pulse **«¿Olvidó su contraseña?»**, escriba el correo del acueducto y esa contraseña, y pulse *Recuperar acceso*. Después entre con ellos: el sistema le pedirá crear una propia. Los **lectores** que olviden la suya se la pide al administrador.
+- **Las contraseñas que entrega Mateo** sirven hasta 24 horas después de usarlas por primera vez.
 - **Una cuenta, un PC:** la licencia queda atada a este PC. Si copia la base a otro PC, allá queda en *solo consulta* («Es de otro PC»).
-- **Cambiar de PC** (PC nuevo, Windows reinstalado o restauración desde una copia): pídale a Mateo Castro que «libere» el PC viejo en su panel y active el nuevo en *Ajustes → Licencia* con el mismo correo y contraseña.
+- **Cambiar de PC** (PC nuevo, Windows reinstalado o restauración desde una copia): pídale a Mateo Castro que «libere» el PC viejo en su panel y le entregue una contraseña nueva; con ella y el mismo correo se activa el PC nuevo (en el instalador o en *Ajustes → Licencia*).
