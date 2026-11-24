@@ -49,7 +49,17 @@ fi
 paso "2. Memoria USB"
 DESTINO="${1:-}"
 if [ -z "$DESTINO" ]; then
-  mapfile -t USBS < <(lsblk -rno RM,TRAN,MOUNTPOINT,LABEL,SIZE 2>/dev/null | awk '($1=="1" || $2=="usb") && $3!="" {print $3" ("$4", "$5")"}')
+  # JSON: los nombres con espacios («U MATEO») y los campos vacíos no se confunden.
+  mapfile -t USBS < <(lsblk -J -o NAME,RM,TRAN,SIZE,LABEL,MOUNTPOINTS 2>/dev/null | python3 -c '
+import json, sys
+def recorrer(dispositivos, usb=False):
+    for d in dispositivos:
+        es_usb = usb or d.get("rm") in (True, "1") or d.get("tran") == "usb"
+        for m in d.get("mountpoints") or []:
+            if es_usb and m and m.startswith(("/media/", "/run/media/", "/mnt/")):
+                print(m + " (" + (d.get("label") or "sin nombre") + ", " + str(d.get("size")) + ")")
+        recorrer(d.get("children") or [], es_usb)
+recorrer(json.load(sys.stdin)["blockdevices"])')
   [ ${#USBS[@]} -gt 0 ] || falla "No encuentro ninguna memoria USB conectada y abierta. Conéctela, ábrala una vez en el explorador de archivos y repita."
   if [ ${#USBS[@]} -eq 1 ]; then DESTINO="${USBS[0]%% (*}"
   else
