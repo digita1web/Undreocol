@@ -2,7 +2,7 @@
 
 Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
-**Última actualización:** 2026-11-24 (panel con dos pasos, salud y copias publicado; publicación más liviana: el instalador va aparte, en la publicación fija «instalador»; falta la v2026.11.24-2) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
+**Última actualización:** 2026-11-24 (v2026.11.24-2 publicada: solo la actualización, 26 MB; instalador en la publicación fija «instalador», huella `fec617c3…`, commit `bd9f2fa`) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
 
 ---
 
