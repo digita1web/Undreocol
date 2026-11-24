@@ -14,3 +14,12 @@ migrations_dir = "migrations"
 # Secreto (no va aquí): LLAVE_PRIVADA = la llave maestra Ed25519 del proveedor
 # (el mismo archivo ~/.undreocol/licencia-privada.key). Se carga con:
 #   npx wrangler secret put LLAVE_PRIVADA < ~/.undreocol/licencia-privada.key
+
+# Copias semanales de la base del panel (gratis: KV). desplegar.sh pone el id real.
+[[kv_namespaces]]
+binding = "RESPALDOS"
+id = "00000000000000000000000000000000"
+
+# Tarea programada: lunes 3:00 a. m. hora de Colombia (8:00 UTC).
+[triggers]
+crons = ["0 8 * * 1"]

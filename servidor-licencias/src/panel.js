@@ -10,6 +10,29 @@ export const fechaLarga = (iso) => {
 }
 const dias = (desde, hasta) => Math.round((Date.parse(hasta + 'T00:00:00Z') - Date.parse(desde + 'T00:00:00Z')) / 86400000)
 
+/** Salud de un PC: versión, última copia y disco, con color (ok / aviso / mal). */
+function saludPc(i) {
+  if (!i || !i.reportado) return { clase: 'aviso', texto: 'sin reporte todavía', detalle: [] }
+  const horasCopia = i.ultima_copia ? (Date.now() - Date.parse(i.ultima_copia.replace(' ', 'T'))) / 3600000 : null
+  const sinConexion = i.ultima_conexion ? (Date.now() - Date.parse(i.ultima_conexion.replace(' ', 'T') + 'Z')) / 86400000 : null
+  let clase = 'ok'
+  const avisos = []
+  if (horasCopia === null) { clase = 'mal'; avisos.push('sin copias') }
+  else if (horasCopia > 72) { clase = 'mal'; avisos.push(`copia hace ${Math.round(horasCopia / 24)} días`) }
+  else if (horasCopia > 36) { clase = 'aviso'; avisos.push(`copia hace ${Math.round(horasCopia)} h`) }
+  if (i.disco_gb !== null && i.disco_gb < 2) { clase = 'mal'; avisos.push(`disco: ${i.disco_gb} GB`) }
+  else if (i.disco_gb !== null && i.disco_gb < 5) { if (clase === 'ok') clase = 'aviso'; avisos.push(`disco: ${i.disco_gb} GB`) }
+  if (sinConexion !== null && sinConexion > 7) { if (clase === 'ok') clase = 'aviso'; avisos.push(`sin conexión hace ${Math.round(sinConexion)} días`) }
+  const texto = avisos.length ? avisos.join(' · ') : 'bien'
+  const detalle = [
+    `Versión: ${i.version || '-'}`,
+    `Última copia buena: ${i.ultima_copia ? i.ultima_copia.slice(0, 16).replace('T', ' ') : 'nunca'}`,
+    `Disco libre: ${i.disco_gb ?? '-'} GB`,
+    `Último reporte: ${(i.reportado || '').slice(0, 16)}`,
+  ]
+  return { clase, texto, detalle }
+}
+
 function estadoLicencia(a, hoy) {
   if (a.estado === 'suspendido') return { clase: 'mal', texto: 'Suspendida' }
   const n = dias(hoy, a.vence)
@@ -41,7 +64,7 @@ label{display:grid;gap:6px;font-weight:600;font-size:.92rem;color:var(--tinta);m
 function plantilla(titulo, cuerpo, conSesion = true) {
   return `<!doctype html><html lang="es-CO"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>${e(titulo)} · Licencias UndreoCol</title><style>${CSS}</style></head><body>
-<header class="barra"><div class="ancho"><a class="marca" href="/panel">Undreo<b>Col</b> · Licencias</a>${conSesion ? '<nav style="display:flex;gap:8px;align-items:center"><a class="boton claro chico" href="/panel/mi-clave">Mi contraseña</a><form method="post" action="/panel/salir" style="margin:0"><button class="boton claro chico" type="submit">Salir</button></form></nav>' : ''}</div></header>
+<header class="barra"><div class="ancho"><a class="marca" href="/panel">Undreo<b>Col</b> · Licencias</a>${conSesion ? '<nav style="display:flex;gap:8px;align-items:center"><a class="boton claro chico" href="/panel/seguridad">Seguridad</a><a class="boton claro chico" href="/panel/respaldos">Copias</a><a class="boton claro chico" href="/panel/mi-clave">Mi contraseña</a><form method="post" action="/panel/salir" style="margin:0"><button class="boton claro chico" type="submit">Salir</button></form></nav>' : ''}</div></header>
 <main><div class="ancho">${cuerpo}</div></main></body></html>`
 }
 
@@ -67,6 +90,7 @@ export function paginaLista(acueductos, hoy, usuario, aviso) {
       <td>${fechaLarga(a.vence)}</td>
       <td><span class="etq ${est.clase}">${est.texto}</span></td>
       <td>${a.equipo ? `${e(a.equipo)}<br><span class="peq">última conexión: ${e((a.ultima_conexion || '').slice(0, 16))}</span>` : '<span class="peq">Sin activar todavía</span>'}</td>
+      <td>${a.equipo ? (() => { const s = saludPc(a); return `<span class="etq ${s.clase}">${e(s.texto)}</span>${a.version ? `<br><span class="peq">${e(a.version)}</span>` : ''}` })() : ''}</td>
       <td><a class="boton claro chico" href="/panel/acueducto/${a.id}">Abrir</a></td></tr>`
   }).join('')
   const porVencer = acueductos.filter((a) => a.estado === 'activo' && dias(hoy, a.vence) <= 15).length
@@ -77,8 +101,8 @@ ${aviso ? `<div class="mensaje ok">${e(aviso)}</div>` : ''}
   <a class="boton" href="/panel/nuevo">+ Nuevo acueducto</a>
 </div>
 <div class="caja" style="padding:0;overflow:hidden">
-<table><thead><tr><th>Acueducto</th><th>Correo de acceso</th><th>Vence</th><th>Estado</th><th>PC activado</th><th></th></tr></thead>
-<tbody>${filas || '<tr><td colspan="6" class="vacio">Todavía no hay acueductos. Cree el primero con «Nuevo acueducto».</td></tr>'}</tbody></table>
+<table><thead><tr><th>Acueducto</th><th>Correo de acceso</th><th>Vence</th><th>Estado</th><th>PC activado</th><th>Salud</th><th></th></tr></thead>
+<tbody>${filas || '<tr><td colspan="7" class="vacio">Todavía no hay acueductos. Cree el primero con «Nuevo acueducto».</td></tr>'}</tbody></table>
 </div>`)
 }
 
@@ -180,6 +204,7 @@ export function paginaAcueducto(a, instalaciones, eventos, hoy) {
 <div class="caja">
   <h2>PC donde está activada</h2>
   ${activa ? `<p><b>${e(activa.equipo || 'PC sin nombre')}</b> · activada el ${e((activa.activada || '').slice(0, 10))} · última conexión ${e((activa.ultima_conexion || '').slice(0, 16))}</p>
+  ${(() => { const s = saludPc(activa); return `<p>Salud: <span class="etq ${s.clase}">${e(s.texto)}</span></p>${s.detalle.length ? `<p class="peq">${s.detalle.map(e).join(' · ')}</p>` : '<p class="peq">El PC reporta su salud cada vez que renueva la licencia (al menos una vez al día si las copias están configuradas).</p>'}` })()}
   <form method="post" action="/panel/acueducto/${a.id}/liberar"><button class="boton claro" type="submit">Pasar a un PC nuevo</button></form>
   <p class="peq">Úselo si el PC se dañó o lo cambiaron. Después genere una «Contraseña nueva» y entréguesela: con ella se activa el PC nuevo. El PC viejo ya no podrá renovar.</p>`
     : '<p class="peq">Todavía no se ha activado en ningún PC. Se activa al instalar, con el correo y la contraseña.</p>'}
@@ -187,5 +212,84 @@ export function paginaAcueducto(a, instalaciones, eventos, hoy) {
 <div class="caja">
   <h2>Historial</h2>
   ${eventos.length ? `<table><tbody>${eventos.map((ev) => `<tr><td class="peq" style="width:170px">${e(ev.creado)}</td><td><b>${e(ev.tipo)}</b> ${e(ev.detalle || '')}</td></tr>`).join('')}</tbody></table>` : '<p class="peq">Sin movimientos.</p>'}
+</div>`)
+}
+
+export function paginaVerificar(error = '') {
+  return plantilla('Verificación', `
+<div class="caja" style="max-width:420px;margin:40px auto">
+  <h1>Verificación en dos pasos</h1><p class="sub">Escriba el código de 6 números que muestra ahora la app del celular.</p>
+  ${error ? `<div class="mensaje mal">${e(error)}</div>` : ''}
+  <form method="post" action="/panel/verificar">
+    <label>Código<input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="9" required autofocus placeholder="123456"></label>
+    <button class="boton" type="submit">Entrar</button>
+  </form>
+  <p class="peq" style="margin-top:14px">¿Perdió el celular? Escriba uno de sus códigos de emergencia (ej. 7KQ4-M2ZD). Cada uno sirve una sola vez.</p>
+  <form method="post" action="/panel/salir"><button class="boton claro chico" type="submit">Cancelar</button></form>
+</div>`, false)
+}
+
+export function paginaSeguridad({ activo, qr = '', secreto = '', restantes = 0, error = '' }) {
+  if (!activo) {
+    return plantilla('Seguridad', `
+<p><a href="/panel">← Acueductos</a></p>
+<div class="caja" style="max-width:640px">
+  <h1>Verificación en dos pasos</h1>
+  <p class="sub">Además de la contraseña, el panel pedirá un código de 6 números de una app del celular. Aunque alguien robe su contraseña, no podrá entrar.</p>
+  ${error ? `<div class="mensaje mal">${e(error)}</div>` : ''}
+  <ol>
+    <li>Instale en el celular <b>Google Authenticator</b> o <b>Microsoft Authenticator</b> (gratis, en la tienda de apps).</li>
+    <li>En la app, toque <b>+</b> → <b>Escanear código QR</b> y apunte a este código:</li>
+  </ol>
+  <div style="width:220px;height:220px;background:#fff;padding:6px;border:1px solid #cbd5e1;border-radius:10px">${qr}</div>
+  <p class="peq">Si no puede escanear, elija «Introducir clave» y escriba: <code style="word-break:break-all">${e(secreto.replace(/(.{4})/g, '$1 ').trim())}</code></p>
+  <ol start="3"><li>Escriba el código de 6 números que aparece en la app:</li></ol>
+  <form method="post" action="/panel/seguridad" style="max-width:300px">
+    <input type="hidden" name="accion" value="activar">
+    <label>Código<input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required placeholder="123456"></label>
+    <button class="boton" type="submit">Activar</button>
+  </form>
+</div>`)
+  }
+  return plantilla('Seguridad', `
+<p><a href="/panel">← Acueductos</a></p>
+<div class="caja" style="max-width:640px">
+  <h1>Verificación en dos pasos <span class="etq ok" style="vertical-align:middle">activa</span></h1>
+  <p class="sub">El panel pide su contraseña y el código de la app del celular. Códigos de emergencia sin usar: <b>${restantes}</b> de 8.</p>
+  ${error ? `<div class="mensaje mal">${e(error)}</div>` : ''}
+  <form method="post" action="/panel/seguridad" style="max-width:360px">
+    <label>Código actual de la app<input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required placeholder="123456"></label>
+    <div class="acciones">
+      <button class="boton claro" type="submit" name="accion" value="codigos">Generar códigos de emergencia nuevos</button>
+      <button class="boton peligro" type="submit" name="accion" value="desactivar">Desactivar</button>
+    </div>
+  </form>
+  <p class="peq" style="margin-top:14px">Si pierde el celular Y los códigos de emergencia: en su PC, <code>cd ~/proyectos/acueducto/servidor-licencias && node crear-admin.mjs --remote mateo --sin-2fa</code> (cambia la contraseña y quita la verificación).</p>
+</div>`)
+}
+
+export function paginaCodigosEmergencia(codigos, recienActivada) {
+  return plantilla('Códigos de emergencia', `
+<div class="caja" style="max-width:560px">
+  <h1>${recienActivada ? 'Verificación activada' : 'Códigos nuevos'}</h1>
+  <p class="sub">Estos son sus <b>códigos de emergencia</b>: sirven para entrar si pierde el celular. Cada uno funciona <b>una sola vez</b>. ${recienActivada ? '' : 'Los anteriores ya no sirven.'}</p>
+  <div class="mensaje aviso">Escríbalos en papel AHORA y guárdelos con el papel de la frase de la llave maestra (no en el PC ni en el celular). No se vuelven a mostrar.</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0">${codigos.map((c) => `<span class="credencial" style="text-align:center">${e(c)}</span>`).join('')}</div>
+  <a class="boton" href="/panel">Ya los anoté</a>
+</div>`)
+}
+
+export function paginaRespaldos(lista) {
+  const filas = (lista || []).map((r) => `<tr><td>${e(r.clave.slice(9, 25).replace('T', ' '))}</td><td>${e(r.motivo || '')}</td><td>${e(r.acueductos ?? '')}</td><td><a class="boton claro chico" href="/panel/respaldos?descargar=${encodeURIComponent(r.clave)}">Descargar</a></td></tr>`).join('')
+  return plantilla('Copias del panel', `
+<p><a href="/panel">← Acueductos</a></p>
+<div class="caja">
+  <h1>Copias de seguridad del panel</h1>
+  <p class="sub">Cada lunes se guarda sola una copia de las cuentas, PC e historial (se conservan las últimas 12). Descargue una de vez en cuando y guárdela en su PC: si algún día se borra algo, se puede restaurar.</p>
+  ${lista === null ? '<div class="mensaje mal">El almacén de copias no está configurado: vuelva a publicar con servidor-licencias/desplegar.sh.</div>' : ''}
+  <form method="post" action="/panel/respaldos"><button class="boton" type="submit">Hacer una copia ahora</button></form>
+  <table style="margin-top:14px"><thead><tr><th>Fecha (UTC)</th><th>Motivo</th><th>Acueductos</th><th></th></tr></thead>
+  <tbody>${filas || '<tr><td colspan="4" class="vacio">Todavía no hay copias.</td></tr>'}</tbody></table>
+  <p class="peq">Restaurar (solo si hace falta): <code>node servidor-licencias/restaurar-respaldo.mjs archivo.json --remote</code></p>
 </div>`)
 }

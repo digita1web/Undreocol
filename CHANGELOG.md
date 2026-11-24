@@ -7,6 +7,10 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **Panel de licencias más seguro y más útil** (todo en el plan gratis de Cloudflare):
+  - **Verificación en dos pasos**: contraseña más el código de una app del celular (Google o Microsoft Authenticator), con 8 códigos de emergencia.
+  - **Salud de cada acueducto**: versión instalada, última copia de seguridad y espacio en disco, en colores. Así se ve un problema antes de que el cliente llame.
+  - **Copia semanal de la base del panel** (se guardan 12), con descarga y restauración.
 - **Kit del técnico en USB** (`scripts/preparar_kit.sh`): un menú para el PC del acueducto con 7 opciones:
   1. Revisar el PC antes de instalar.
   2. Instalar sin internet y sin ventanas intermedias (comprueba que el instalador esté íntegro).

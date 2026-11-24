@@ -5,8 +5,9 @@
 //    POST /api/renovar   { instalacion, secreto }                     → licencia con la fecha actual
 //    GET  /api/salud
 //  Para el proveedor (panel web en /panel, con usuario y contraseña).
-import { aleatorio, b64u, claveTemporal, firmarLicencia, hashClave, sha256Hex, verificarClave } from './cripto.js'
-import { paginaAcueducto, paginaCredenciales, paginaEntrar, paginaLista, paginaMiClave, paginaNuevo } from './panel.js'
+import QRCode from 'qrcode'
+import { aleatorio, b64u, claveTemporal, codigosEmergencia, firmarLicencia, hashClave, secretoTotp, sha256Hex, verificarClave, verificarTotp } from './cripto.js'
+import { paginaAcueducto, paginaCodigosEmergencia, paginaCredenciales, paginaEntrar, paginaLista, paginaMiClave, paginaNuevo, paginaRespaldos, paginaSeguridad, paginaVerificar } from './panel.js'
 
 const ZONA = 'America/Bogota'
 const DIAS_SESION_HORAS = 12
@@ -26,6 +27,28 @@ export default {
       return json({ mensaje: 'Error interno del servidor de licencias.' }, 500)
     }
   },
+  // Tarea programada (wrangler.toml → [triggers]): copia semanal de la base del panel.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(respaldarBase(env, 'semanal'))
+  },
+}
+
+// ---------------------------------------------------------------- copia de la base del panel
+
+const TABLAS_RESPALDO = ['administradores', 'acueductos', 'instalaciones', 'eventos']
+const RESPALDOS_A_CONSERVAR = 12
+
+/** Copia de todas las tablas (sin sesiones ni intentos) en el almacén KV RESPALDOS. */
+export async function respaldarBase(env, motivo) {
+  if (!env.RESPALDOS) return null
+  const datos = { version: 1, fecha: new Date().toISOString(), motivo, tablas: {} }
+  for (const t of TABLAS_RESPALDO) datos.tablas[t] = (await env.DB.prepare(`SELECT * FROM ${t}`).all()).results
+  const clave = `respaldo/${datos.fecha}`
+  await env.RESPALDOS.put(clave, JSON.stringify(datos), { metadata: { motivo, acueductos: datos.tablas.acueductos.length } })
+  const { keys } = await env.RESPALDOS.list({ prefix: 'respaldo/' })
+  const sobran = keys.map((k) => k.name).sort().reverse().slice(RESPALDOS_A_CONSERVAR)
+  for (const k of sobran) await env.RESPALDOS.delete(k)
+  return clave
 }
 
 // ---------------------------------------------------------------- utilidades
@@ -99,7 +122,7 @@ async function licenciaPara(env, acueducto, instalacionHash) {
 // ---------------------------------------------------------------- API de los PC
 
 async function activar(request, env) {
-  const { correo, contrasena, instalacion, equipo } = await leerJson(request)
+  const { correo, contrasena, instalacion, equipo, salud } = await leerJson(request)
   const correoN = String(correo || '').trim().toLowerCase()
   if (!correoN || !contrasena || !/^[A-Za-z0-9-]{16,80}$/.test(String(instalacion || ''))) {
     return json({ mensaje: 'Faltan el correo, la contraseña o el identificador del PC.' }, 422)
@@ -137,6 +160,8 @@ async function activar(request, env) {
     }
     await env.DB.prepare("INSERT INTO instalaciones (acueducto_id, instalacion_hash, secreto_hash, equipo, ultima_conexion) VALUES (?, ?, ?, ?, datetime('now'))").bind(acueducto.id, instHash, secretoHash, String(equipo || '').slice(0, 80)).run()
   }
+  const instFila = await env.DB.prepare('SELECT id FROM instalaciones WHERE acueducto_id = ? AND instalacion_hash = ? AND activa = 1').bind(acueducto.id, instHash).first()
+  if (instFila) await guardarSalud(env, instFila.id, salud)
   if (!acueducto.clave_usada) await env.DB.prepare("UPDATE acueductos SET clave_usada = datetime('now') WHERE id = ?").bind(acueducto.id).run()
   await evento(env, acueducto.id, 'activacion', String(equipo || ''))
   return json({
@@ -149,8 +174,38 @@ async function activar(request, env) {
   })
 }
 
+/**
+ * Salud técnica que manda el PC (versión, copias, disco). Se limpia todo: textos cortos,
+ * fechas ISO y números; nada de datos de suscriptores.
+ */
+function limpiarSalud(salud) {
+  if (!salud || typeof salud !== 'object') return null
+  const fecha = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(v) ? v.slice(0, 25) : null)
+  const copias = {}
+  if (salud.copias && typeof salud.copias === 'object') {
+    for (const [destino, c] of Object.entries(salud.copias).slice(0, 4)) {
+      if (!/^[a-z0-9]{1,10}$/.test(destino) || !c || typeof c !== 'object') continue
+      copias[destino] = { ok: Boolean(c.ok), ultimo_ok: fecha(c.ultimo_ok) }
+    }
+  }
+  const fechas = Object.values(copias).map((c) => c.ultimo_ok).filter(Boolean).sort()
+  return {
+    version: typeof salud.version === 'string' ? salud.version.slice(0, 60) : null,
+    ultima_copia: fechas.at(-1) || null,
+    copias: JSON.stringify(copias),
+    disco_gb: Number.isFinite(Number(salud.disco_gb)) ? Math.round(Number(salud.disco_gb) * 10) / 10 : null,
+  }
+}
+
+async function guardarSalud(env, instId, salud) {
+  const s = limpiarSalud(salud)
+  if (!s) return
+  await env.DB.prepare("UPDATE instalaciones SET version = ?, ultima_copia = ?, copias = ?, disco_gb = ?, reportado = datetime('now') WHERE id = ?")
+    .bind(s.version, s.ultima_copia, s.copias, s.disco_gb, instId).run()
+}
+
 async function renovar(request, env) {
-  const { instalacion, secreto } = await leerJson(request)
+  const { instalacion, secreto, salud } = await leerJson(request)
   if (!instalacion || !secreto) return json({ mensaje: 'Faltan datos.' }, 422)
   if (await demasiadosIntentos(env, 'renovar-ip:' + ip(request), 60)) return json({ mensaje: 'Demasiados intentos.' }, 429)
   const instHash = await sha256Hex(String(instalacion))
@@ -159,6 +214,7 @@ async function renovar(request, env) {
     return json({ mensaje: 'Este PC no está activado (o la licencia se pasó a otro PC). Actívelo con el correo y la contraseña del acueducto.' }, 401)
   }
   await env.DB.prepare("UPDATE instalaciones SET ultima_conexion = datetime('now') WHERE id = ?").bind(fila.inst_id).run()
+  await guardarSalud(env, fila.inst_id, salud)
   if (fila.estado !== 'activo') return json({ estado: 'suspendido', mensaje: 'La cuenta está suspendida. Comuníquese con Mateo Castro.' }, 403)
   return json({ licencia: await licenciaPara(env, fila, instHash), vence: fila.vence, acueducto: fila.nombre })
 }
@@ -172,8 +228,12 @@ function tokenSesion(request) {
 async function adminActual(request, env) {
   const token = tokenSesion(request)
   if (!token) return null
-  const fila = await env.DB.prepare("SELECT a.id, a.usuario FROM sesiones s JOIN administradores a ON a.id = s.admin_id WHERE s.token_hash = ? AND s.vence > datetime('now')").bind(await sha256Hex(token)).first()
+  const fila = await env.DB.prepare("SELECT a.id, a.usuario, a.totp_activo, s.verificada FROM sesiones s JOIN administradores a ON a.id = s.admin_id WHERE s.token_hash = ? AND s.vence > datetime('now')").bind(await sha256Hex(token)).first()
   return fila || null
+}
+
+function nombreCuenta(url, usuario) {
+  return `UndreoCol licencias (${usuario})`
 }
 
 function mismoOrigen(request, url) {
@@ -202,13 +262,103 @@ async function panel(request, env, url) {
     const admin = await env.DB.prepare('SELECT * FROM administradores WHERE usuario = ?').bind(usuario || '').first()
     if (!admin || !(await verificarClave(contrasena || '', admin.clave_hash))) return html(paginaEntrar('Usuario o contraseña incorrectos.'), 401)
     const token = b64u(aleatorio(32))
-    await env.DB.prepare(`INSERT INTO sesiones (token_hash, admin_id, vence) VALUES (?, ?, datetime('now', '+${DIAS_SESION_HORAS} hours'))`).bind(await sha256Hex(token), admin.id).run()
+    // Con la verificación en dos pasos activa, la sesión queda pendiente hasta escribir el código.
+    const pendiente = admin.totp_activo ? 1 : 0
+    const horas = pendiente ? 0.25 : DIAS_SESION_HORAS
+    await env.DB.prepare(`INSERT INTO sesiones (token_hash, admin_id, vence, verificada) VALUES (?, ?, datetime('now', '+${Math.round(horas * 60)} minutes'), ?)`).bind(await sha256Hex(token), admin.id, pendiente ? 0 : 1).run()
     await env.DB.prepare("DELETE FROM sesiones WHERE vence < datetime('now')").run()
-    return new Response(null, { status: 303, headers: { location: '/panel', 'set-cookie': `sesion=${token}; Path=/panel; HttpOnly; SameSite=Strict; Max-Age=${DIAS_SESION_HORAS * 3600}${segura ? '; Secure' : ''}` } })
+    return new Response(null, { status: 303, headers: { location: pendiente ? '/panel/verificar' : '/panel', 'set-cookie': `sesion=${token}; Path=/panel; HttpOnly; SameSite=Strict; Max-Age=${DIAS_SESION_HORAS * 3600}${segura ? '; Secure' : ''}` } })
   }
 
   const admin = await adminActual(request, env)
   if (!admin) return html(paginaEntrar(), url.pathname === '/panel' ? 200 : 401)
+
+  // Segundo paso: el código de la app del celular (o un código de emergencia).
+  if (!admin.verificada) {
+    if (url.pathname === '/panel/salir') { /* se permite salir */ }
+    else if (url.pathname !== '/panel/verificar') return Response.redirect(new URL('/panel/verificar', url), 303)
+    else if (request.method === 'GET') return html(paginaVerificar())
+    else {
+      if (await demasiadosIntentos(env, 'verificar:' + admin.id, 6)) return html(paginaVerificar('Demasiados intentos. Espere 15 minutos.'), 429)
+      const { codigo } = await formulario(request)
+      const fila = await env.DB.prepare('SELECT * FROM administradores WHERE id = ?').bind(admin.id).first()
+      let valido = false
+      const paso = await verificarTotp(fila.totp_secreto, codigo, fila.totp_ultimo)
+      if (paso !== null) {
+        await env.DB.prepare('UPDATE administradores SET totp_ultimo = ? WHERE id = ?').bind(paso, admin.id).run()
+        valido = true
+      } else if (/^[A-Z0-9]{4}-?[A-Z0-9]{4}$/i.test(codigo || '')) {
+        const limpio = codigo.toUpperCase().replace('-', '')
+        const hashes = JSON.parse(fila.codigos_emergencia || '[]')
+        const h = await sha256Hex('emergencia:' + limpio.slice(0, 4) + '-' + limpio.slice(4))
+        if (hashes.includes(h)) {
+          await env.DB.prepare('UPDATE administradores SET codigos_emergencia = ? WHERE id = ?').bind(JSON.stringify(hashes.filter((x) => x !== h)), admin.id).run()
+          valido = true
+        }
+      }
+      if (!valido) return html(paginaVerificar('Código incorrecto o vencido. Escriba el que muestra ahora la app.'), 401)
+      await env.DB.prepare(`UPDATE sesiones SET verificada = 1, vence = datetime('now', '+${DIAS_SESION_HORAS} hours') WHERE token_hash = ?`).bind(await sha256Hex(tokenSesion(request))).run()
+      return Response.redirect(new URL('/panel', url), 303)
+    }
+  }
+
+  if (url.pathname === '/panel/seguridad') {
+    const fila = await env.DB.prepare('SELECT * FROM administradores WHERE id = ?').bind(admin.id).first()
+    const f = request.method === 'POST' ? await formulario(request) : {}
+    if (request.method === 'POST' && await demasiadosIntentos(env, 'seguridad:' + admin.id, 10)) return html('Demasiados intentos. Espere 15 minutos.', 429)
+    if (!fila.totp_activo) {
+      let secreto = fila.totp_secreto
+      if (!secreto) {
+        secreto = secretoTotp()
+        await env.DB.prepare('UPDATE administradores SET totp_secreto = ? WHERE id = ?').bind(secreto, admin.id).run()
+      }
+      const uri = `otpauth://totp/${encodeURIComponent(nombreCuenta(url, admin.usuario))}?secret=${secreto}&issuer=UndreoCol&algorithm=SHA1&digits=6&period=30`
+      const qr = await QRCode.toString(uri, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' })
+      if (request.method === 'POST' && f.accion === 'activar') {
+        const paso = await verificarTotp(secreto, f.codigo, 0)
+        if (paso === null) return html(paginaSeguridad({ activo: false, qr, secreto, error: 'Ese código no coincide. Revise la hora del celular y escriba el código que muestra ahora.' }), 422)
+        const codigos = codigosEmergencia()
+        const hashes = await Promise.all(codigos.map((c) => sha256Hex('emergencia:' + c)))
+        await env.DB.prepare('UPDATE administradores SET totp_activo = 1, totp_ultimo = ?, codigos_emergencia = ? WHERE id = ?').bind(paso, JSON.stringify(hashes), admin.id).run()
+        // Las demás sesiones abiertas (sin el segundo paso) se cierran.
+        await env.DB.prepare('DELETE FROM sesiones WHERE admin_id = ? AND token_hash <> ?').bind(admin.id, await sha256Hex(tokenSesion(request))).run()
+        return html(paginaCodigosEmergencia(codigos, true))
+      }
+      return html(paginaSeguridad({ activo: false, qr, secreto }))
+    }
+    const restantes = JSON.parse(fila.codigos_emergencia || '[]').length
+    if (request.method === 'POST') {
+      const paso = await verificarTotp(fila.totp_secreto, f.codigo, fila.totp_ultimo)
+      if (paso === null) return html(paginaSeguridad({ activo: true, restantes, error: 'Código incorrecto: escriba el que muestra ahora la app.' }), 422)
+      await env.DB.prepare('UPDATE administradores SET totp_ultimo = ? WHERE id = ?').bind(paso, admin.id).run()
+      if (f.accion === 'codigos') {
+        const codigos = codigosEmergencia()
+        const hashes = await Promise.all(codigos.map((c) => sha256Hex('emergencia:' + c)))
+        await env.DB.prepare('UPDATE administradores SET codigos_emergencia = ? WHERE id = ?').bind(JSON.stringify(hashes), admin.id).run()
+        return html(paginaCodigosEmergencia(codigos, false))
+      }
+      if (f.accion === 'desactivar') {
+        await env.DB.prepare('UPDATE administradores SET totp_activo = 0, totp_secreto = NULL, codigos_emergencia = NULL WHERE id = ?').bind(admin.id).run()
+        return Response.redirect(new URL('/panel?aviso=' + encodeURIComponent('Verificación en dos pasos desactivada.'), url), 303)
+      }
+    }
+    return html(paginaSeguridad({ activo: true, restantes }))
+  }
+
+  if (url.pathname === '/panel/respaldos') {
+    if (request.method === 'POST') {
+      const clave = await respaldarBase(env, 'a mano')
+      return Response.redirect(new URL('/panel/respaldos' + (clave ? '' : '?sin=1'), url), 303)
+    }
+    const descargar = url.searchParams.get('descargar')
+    if (descargar && env.RESPALDOS && /^respaldo\/[0-9TZ:.\-]+$/.test(descargar)) {
+      const cuerpo = await env.RESPALDOS.get(descargar)
+      if (!cuerpo) return html('No existe esa copia.', 404)
+      return new Response(cuerpo, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'content-disposition': `attachment; filename="undreocol-panel-${descargar.slice(9, 19)}.json"` } })
+    }
+    const lista = env.RESPALDOS ? (await env.RESPALDOS.list({ prefix: 'respaldo/' })).keys.map((k) => ({ clave: k.name, ...(k.metadata || {}) })).sort((a, b) => (a.clave < b.clave ? 1 : -1)) : null
+    return html(paginaRespaldos(lista))
+  }
 
   if (url.pathname === '/panel/salir' && request.method === 'POST') {
     const token = /(?:^|;\s*)sesion=([A-Za-z0-9_-]+)/.exec(request.headers.get('cookie') || '')?.[1]
@@ -233,9 +383,9 @@ async function panel(request, env, url) {
 
   if (url.pathname === '/panel' && request.method === 'GET') {
     const { results } = await env.DB.prepare(`
-      SELECT a.*, (SELECT equipo FROM instalaciones i WHERE i.acueducto_id = a.id AND i.activa = 1 ORDER BY i.id DESC LIMIT 1) AS equipo,
-             (SELECT ultima_conexion FROM instalaciones i WHERE i.acueducto_id = a.id AND i.activa = 1 ORDER BY i.id DESC LIMIT 1) AS ultima_conexion
-      FROM acueductos a ORDER BY a.vence ASC`).all()
+      SELECT a.*, i.equipo, i.ultima_conexion, i.version, i.ultima_copia, i.disco_gb, i.reportado
+      FROM acueductos a LEFT JOIN instalaciones i ON i.id = (SELECT id FROM instalaciones WHERE acueducto_id = a.id AND activa = 1 ORDER BY id DESC LIMIT 1)
+      ORDER BY a.vence ASC`).all()
     return html(paginaLista(results, hoy(), admin.usuario, url.searchParams.get('aviso')))
   }
 

@@ -83,3 +83,73 @@ export async function firmarLicencia(datos, llavePrivada) {
   const firma = await crypto.subtle.sign({ name: 'Ed25519' }, llave, texto.encode(cuerpo))
   return cuerpo + '.' + b64u(firma)
 }
+
+// ---------------------------------------------------------------- verificación en dos pasos (TOTP)
+// Estándar RFC 6238 (el que usan Google Authenticator, Microsoft Authenticator, etc.):
+// código de 6 números que cambia cada 30 segundos, calculado con HMAC-SHA1.
+
+const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+
+export function base32(bytes) {
+  let bits = 0, valor = 0, salida = ''
+  for (const b of new Uint8Array(bytes)) {
+    valor = (valor << 8) | b
+    bits += 8
+    while (bits >= 5) { salida += BASE32[(valor >>> (bits - 5)) & 31]; bits -= 5 }
+  }
+  if (bits > 0) salida += BASE32[(valor << (5 - bits)) & 31]
+  return salida
+}
+
+export function deBase32(texto) {
+  const limpio = String(texto).toUpperCase().replace(/[^A-Z2-7]/g, '')
+  let bits = 0, valor = 0
+  const salida = []
+  for (const c of limpio) {
+    valor = (valor << 5) | BASE32.indexOf(c)
+    bits += 5
+    if (bits >= 8) { salida.push((valor >>> (bits - 8)) & 255); bits -= 8 }
+  }
+  return new Uint8Array(salida)
+}
+
+/** Código TOTP de 6 dígitos para un paso de 30 s. */
+export async function codigoTotp(secretoBase32, paso) {
+  const llave = await crypto.subtle.importKey('raw', deBase32(secretoBase32), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign'])
+  const contador = new Uint8Array(8)
+  let p = paso
+  for (let i = 7; i >= 0; i--) { contador[i] = p & 255; p = Math.floor(p / 256) }
+  const h = new Uint8Array(await crypto.subtle.sign('HMAC', llave, contador))
+  const o = h[19] & 15
+  const n = ((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]
+  return String(n % 1000000).padStart(6, '0')
+}
+
+/**
+ * Verifica un código (acepta el paso anterior y el siguiente por diferencias de reloj).
+ * Devuelve el paso usado (para no aceptar el mismo código dos veces) o null.
+ */
+export async function verificarTotp(secretoBase32, codigo, ultimoPaso = 0, ahora = Date.now()) {
+  const limpio = String(codigo || '').replace(/\D/g, '')
+  if (limpio.length !== 6) return null
+  const actual = Math.floor(ahora / 30000)
+  for (const p of [actual - 1, actual, actual + 1]) {
+    if (p <= ultimoPaso) continue
+    if (iguales(await codigoTotp(secretoBase32, p), limpio)) return p
+  }
+  return null
+}
+
+export function secretoTotp() {
+  return base32(aleatorio(20))   // 160 bits, lo recomendado por el estándar
+}
+
+/** 8 códigos de emergencia de un solo uso, fáciles de copiar (ej. 7KQ4-M2ZD). */
+export function codigosEmergencia() {
+  const alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  return Array.from({ length: 8 }, () => {
+    let s = ''
+    while (s.length < 8) { const b = aleatorio(1)[0]; if (b < 256 - (256 % alfabeto.length)) s += alfabeto[b % alfabeto.length] }
+    return s.slice(0, 4) + '-' + s.slice(4)
+  })
+}

@@ -43,6 +43,17 @@ else
   echo "La base de datos ya existe."
 fi
 npx wrangler d1 migrations apply undreocol-licencias --remote
+if grep -q 'id = "00000000000000000000000000000000"' wrangler.toml; then
+  # Almacén de las copias semanales del panel (KV, gratis).
+  SALIDA="$(npx wrangler kv namespace create RESPALDOS 2>&1 || true)"
+  KV="$(printf '%s' "$SALIDA" | grep -oE '[0-9a-f]{32}' | head -1)"
+  if [ -z "$KV" ]; then
+    KV="$(npx wrangler kv namespace list 2>/dev/null | python3 -c 'import sys,json; print(next((n["id"] for n in json.load(sys.stdin) if n["title"].endswith("RESPALDOS")), ""))')"
+  fi
+  [ -n "$KV" ] || { printf '%s\n' "$SALIDA"; falla "No se pudo crear el almacén de copias (KV)."; }
+  sed -i "s/id = \"00000000000000000000000000000000\"/id = \"$KV\"/" wrangler.toml
+  echo "Almacén de copias creado: $KV"
+fi
 
 paso "4. Publicar"
 SALIDA="$(npx wrangler deploy 2>&1)" || { printf '%s\n' "$SALIDA"; falla "No se pudo publicar."; }

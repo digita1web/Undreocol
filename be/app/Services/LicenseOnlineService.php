@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Support\HttpSalida;
+use App\Support\UpdateVersion;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
@@ -37,6 +38,7 @@ class LicenseOnlineService
                 'contrasena' => $contrasena,
                 'instalacion' => $this->licencias->installationId(),
                 'equipo' => mb_substr((string) gethostname(), 0, 80),
+                'salud' => $this->health(),
             ]);
         } catch (ConnectionException) {
             throw new \RuntimeException('No hay conexión con el servidor de licencias. Revise que el PC tenga internet y vuelva a intentar.');
@@ -87,6 +89,7 @@ class LicenseOnlineService
             $respuesta = HttpSalida::cliente(15)->acceptJson()->post(config('licencia.servidor').'/api/renovar', [
                 'instalacion' => $this->licencias->installationId(),
                 'secreto' => Crypt::decryptString((string) $extra['secreto']),
+                'salud' => $this->health(),
             ]);
         } catch (ConnectionException) {
             $this->licencias->mergeExtra(['ultimo_error' => 'Sin conexión con el servidor de licencias.']);
@@ -129,6 +132,32 @@ class LicenseOnlineService
                 // Sin internet o servidor caído: se reintenta en la próxima oportunidad.
             }
         }
+    }
+
+    /**
+     * Salud técnica para el panel del proveedor: versión, estado de las copias y espacio
+     * libre. NUNCA datos de suscriptores. Las copias las escribe copias.ps1 en
+     * datos/config/estado-copias.json (datos/ es la carpeta padre de storage/).
+     */
+    public function health(): array
+    {
+        $copias = [];
+        $archivo = dirname(storage_path()).DIRECTORY_SEPARATOR.'config'.DIRECTORY_SEPARATOR.'estado-copias.json';
+        if (is_file($archivo)) {
+            $datos = json_decode(preg_replace('/^\xEF\xBB\xBF/', '', (string) file_get_contents($archivo)), true);
+            foreach (is_array($datos) ? $datos : [] as $destino => $e) {
+                if (is_array($e) && preg_match('/^[a-z0-9]{1,10}$/', (string) $destino)) {
+                    $copias[$destino] = ['ok' => (bool) ($e['ok'] ?? false), 'ultimo_ok' => isset($e['ultimo_ok']) ? (string) $e['ultimo_ok'] : null];
+                }
+            }
+        }
+        $libre = @disk_free_space(storage_path());
+
+        return [
+            'version' => UpdateVersion::installed()['version'],
+            'copias' => $copias,
+            'disco_gb' => $libre === false ? null : round($libre / 1073741824, 1),
+        ];
     }
 
     private function asegurarServidor(): void

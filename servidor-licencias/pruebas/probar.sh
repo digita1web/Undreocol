@@ -24,7 +24,7 @@ UNDREOCOL_ADMIN_CLAVE='Prueba-Panel-2026' node crear-admin.mjs --local mateo >/d
 # Con el proxy (Wrangler sale a internet al arrancar; sin él se cuelga) pero SIN usarlo para
 # las direcciones locales. La descarga de datos de Cloudflare (Request.cf) se desactiva (T39).
 ss -ltn | grep -q ":$PUERTO " && bad "el puerto $PUERTO está ocupado (¿una prueba anterior?): ciérrela y repita"
-CLOUDFLARE_CF_FETCH_ENABLED=false WRANGLER_SEND_METRICS=false NO_PROXY='localhost,127.0.0.1' no_proxy='localhost,127.0.0.1' npx wrangler dev --local --port $PUERTO > "$TMP/dev.log" 2>&1 & SERVIDOR=$!
+CLOUDFLARE_CF_FETCH_ENABLED=false WRANGLER_SEND_METRICS=false NO_PROXY='localhost,127.0.0.1' no_proxy='localhost,127.0.0.1' npx wrangler dev --local --test-scheduled --port $PUERTO > "$TMP/dev.log" 2>&1 & SERVIDOR=$!
 for i in $(seq 1 12); do curl -s --max-time 60 "$B/api/salud" | grep -q ok && break; sleep 2; done
 c "$B/api/salud" | grep -q ok && ok "servidor local arriba" || { tail -20 "$TMP/dev.log"; bad "no arrancó"; }
 
@@ -115,8 +115,53 @@ V="$(php -r 'require "../be/vendor/autoload.php"; [$p,$d,$f]=explode(".",trim(fi
 [[ "$V" == "FIRMA_OK sin-internet|libre|roble@ejemplo.co" ]] && ok "firmada, por el tiempo de la cuenta y sin atar a un PC" || bad "$V"
 c -b "$TMP/g" "$B/panel/acueducto/$ID3" | grep -q 'licencia-sin-internet' && ok "queda en el historial"
 
+echo "== Salud del PC en el panel"
+R="$(c -X POST -H 'content-type: application/json' -d "{\"correo\":\"roble@ejemplo.co\",\"contrasena\":\"$CLAVE4\",\"instalacion\":\"$INST3\"}" "$B/api/activar")"
+SEC3="$(printf '%s' "$R" | python3 -c 'import sys,json; print(json.load(sys.stdin)["secreto"])')"
+AHORA="$(date -u +%Y-%m-%dT%H:%M:%S)"
+c -o /dev/null -X POST -H 'content-type: application/json' -d "{\"instalacion\":\"$INST3\",\"secreto\":\"$SEC3\",\"salud\":{\"version\":\"2026.11.24-prueba\",\"disco_gb\":1.5,\"copias\":{\"usb\":{\"ok\":true,\"ultimo_ok\":\"$AHORA\",\"mensaje\":\"<script>x</script>\"},\"MALO destino\":{\"ok\":true}},\"suscriptores\":[\"Juan\"]}}" "$B/api/renovar"
+FICHA="$(c -b "$TMP/g" "$B/panel/acueducto/$ID3")"
+printf '%s' "$FICHA" | grep -q "Versión: 2026.11.24-prueba" && ok "la ficha muestra la versión que reporta el PC" || bad "no muestra la salud"
+printf '%s' "$FICHA" | grep -q "disco: 1.5 GB" && ok "avisa el disco casi lleno (1,5 GB)" || bad "no avisó el disco"
+printf '%s' "$FICHA" | grep -qE "<script>x|MALO destino|Juan" && bad "guardó datos que no debía" || ok "descarta campos extraños y datos de suscriptores"
+c -b "$TMP/g" "$B/panel" | grep -q "<th>Salud</th>" && ok "la lista tiene la columna Salud"
+
+echo "== Verificación en dos pasos del panel"
+TOTP() { node --input-type=module -e "import { codigoTotp } from '$AQUI/src/cripto.js'; console.log(await codigoTotp(process.argv[1], Math.floor(Date.now() / 30000) + Number(process.argv[2] || 0)))" "$1" "${2:-0}"; }
+SEG="$(c -b "$TMP/g" "$B/panel/seguridad")"
+printf '%s' "$SEG" | grep -q "<svg" && ok "muestra el código QR para la app del celular" || bad "sin QR"
+SECRETO="$(printf '%s' "$SEG" | grep -o '<code style="word-break:break-all">[^<]*' | sed 's/.*">//; s/ //g')"
+[ ${#SECRETO} -eq 32 ] && ok "y la clave para escribir a mano" || bad "clave: $SECRETO"
+c -b "$TMP/g" -o /dev/null -w '%{http_code}' -X POST -d "accion=activar&codigo=000000" "$B/panel/seguridad" | grep -q 422 && ok "un código equivocado no la activa"
+CODS="$(c -b "$TMP/g" -X POST -d "accion=activar&codigo=$(TOTP "$SECRETO")" "$B/panel/seguridad")"
+EMERG="$(printf '%s' "$CODS" | grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}' | head -1)"
+[ "$(printf '%s' "$CODS" | grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}' | sort -u | wc -l)" -eq 8 ] && ok "activada: 8 códigos de emergencia ($EMERG …)" || bad "no dio los códigos"
+c -c "$TMP/g3" -D "$TMP/h3" -o /dev/null -X POST -d 'usuario=mateo&contrasena=Otra-Clave-2026x' "$B/panel/entrar"
+grep -qi "location: /panel/verificar" "$TMP/h3" && ok "con la contraseña sola pide el código" || bad "no pidió el código"
+c -b "$TMP/g3" -o /dev/null -w '%{http_code}' "$B/panel" | grep -q 303 && ok "sin el código no se ve el panel"
+c -b "$TMP/g3" -o /dev/null -w '%{http_code}' -X POST -d "codigo=111111" "$B/panel/verificar" | grep -q 401 && ok "código equivocado: rechazado"
+c -b "$TMP/g3" -o /dev/null -w '%{http_code}' -X POST -d "codigo=$(TOTP "$SECRETO" 1)" "$B/panel/verificar" | grep -q 303 && c -b "$TMP/g3" "$B/panel" | grep -q "Acueductos" && ok "con el código de la app entra" || bad "no entró con el código"
+c -c "$TMP/g4" -o /dev/null -X POST -d 'usuario=mateo&contrasena=Otra-Clave-2026x' "$B/panel/entrar"
+c -b "$TMP/g4" -o /dev/null -X POST -d "codigo=$EMERG" "$B/panel/verificar"; c -b "$TMP/g4" "$B/panel" | grep -q "Acueductos" && ok "con un código de emergencia entra" || bad "el código de emergencia no sirvió"
+c -c "$TMP/g5" -o /dev/null -X POST -d 'usuario=mateo&contrasena=Otra-Clave-2026x' "$B/panel/entrar"
+c -b "$TMP/g5" -o /dev/null -w '%{http_code}' -X POST -d "codigo=$EMERG" "$B/panel/verificar" | grep -q 401 && ok "ese código de emergencia ya no sirve (un solo uso)" || bad "reusó el código de emergencia"
+
+echo "== Copias de la base del panel"
+c -b "$TMP/g3" -o /dev/null -w '%{http_code}' -X POST "$B/panel/respaldos" | grep -q 303 && ok "copia hecha a mano"
+c -o /dev/null "$B/__scheduled?cron=0+8+*+*+1"; sleep 1
+LISTA="$(c -b "$TMP/g3" "$B/panel/respaldos")"
+printf '%s' "$LISTA" | grep -q "semanal" && printf '%s' "$LISTA" | grep -q "a mano" && ok "la tarea programada del lunes también hizo su copia" || bad "falta la copia semanal"
+DESC="$(printf '%s' "$LISTA" | grep -o 'href="/panel/respaldos?descargar=[^"]*' | head -1 | sed 's/href="//; s/&amp;/\&/g')"
+c -b "$TMP/g3" -o "$TMP/copia.json" "$B$DESC"
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["version"]==1 and len(d["tablas"]["acueductos"])>=2 and "sesiones" not in d["tablas"]' "$TMP/copia.json" && ok "se descarga la copia (cuentas, PC e historial; sin sesiones)" || bad "copia descargada inválida"
+c -b "$TMP/g3" -o /dev/null -X POST --data-urlencode 'nombre=Borrable' -d 'correo=borrable@ejemplo.co&meses=1' "$B/panel/nuevo"
+RESTAURAR_SIN_PREGUNTAR=1 node "$AQUI/restaurar-respaldo.mjs" "$TMP/copia.json" --local > "$TMP/rest.out" 2>&1 && ok "restauración local hecha" || { cat "$TMP/rest.out"; bad "no restauró"; }
+c -c "$TMP/g6" -o /dev/null -X POST -d 'usuario=mateo&contrasena=Otra-Clave-2026x' "$B/panel/entrar"; c -b "$TMP/g6" -o /dev/null -X POST -d "codigo=$(TOTP "$SECRETO" 1)" "$B/panel/verificar"
+P6="$(c -b "$TMP/g6" "$B/panel")"
+printf '%s' "$P6" | grep -q "Acueducto El Roble" && ! printf '%s' "$P6" | grep -q "Borrable" && ok "vuelve todo a como estaba en la copia (el acueducto creado después desaparece)" || bad "la restauración no dejó los datos de la copia"
+
 echo "== Límite de intentos"
 for i in $(seq 1 9); do c -o /dev/null -X POST -H 'content-type: application/json' -d "{\"correo\":\"otro@sur.co\",\"contrasena\":\"x$i\",\"instalacion\":\"$INST2\"}" "$B/api/activar"; done
 c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"correo\":\"otro@sur.co\",\"contrasena\":\"x\",\"instalacion\":\"$INST2\"}" "$B/api/activar" | grep -q 429 && ok "después de 8 intentos con un correo: 429 (espere 15 min)"
-c -b "$TMP/g" "$B/panel/acueducto/$ID" | grep -q 'pc-liberado' && ok "el historial registra lo que pasó"
+c -b "$TMP/g6" "$B/panel/acueducto/$ID" | grep -q 'pc-liberado' && ok "el historial registra lo que pasó" || bad "el historial no registró lo que pasó"
 echo "PRUEBA DEL SERVIDOR DE LICENCIAS: OK"

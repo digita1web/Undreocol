@@ -180,4 +180,34 @@ class LicenseOnlineTest extends TestCase
         config(['licencia.servidor' => '']);
         $this->postJson('/api/auth/recuperar', ['correo' => 'roble@ejemplo.co', 'contrasena' => 'x'])->assertUnprocessable();
     }
+
+    public function test_renewal_reports_technical_health_without_subscriber_data(): void
+    {
+        $this->servidor();
+        $carpeta = dirname(storage_path()).DIRECTORY_SEPARATOR.'config';
+        $archivo = $carpeta.DIRECTORY_SEPARATOR.'estado-copias.json';
+        $existia = is_file($archivo);
+        if (! $existia) {
+            @mkdir($carpeta, 0777, true);
+            file_put_contents($archivo, json_encode(['usb' => ['ok' => true, 'ultimo_ok' => '2026-11-24T13:00:00', 'mensaje' => 'x']]));
+        }
+        try {
+            app(LicenseOnlineService::class)->activate('roble@ejemplo.co', 'Kp7m-Lx3q-Wr9t');
+            app(LicenseOnlineService::class)->renew();
+        } finally {
+            if (! $existia) {
+                @unlink($archivo);
+                @rmdir($carpeta);
+            }
+        }
+        Http::assertSent(function (PeticionHttp $r) {
+            if (! str_ends_with($r->url(), '/api/renovar')) {
+                return false;
+            }
+            $s = $r['salud'];
+
+            return isset($s['version'], $s['copias']['usb']['ultimo_ok']) && is_numeric($s['disco_gb'])
+                && ! array_key_exists('mensaje', $s['copias']['usb']) && ! array_key_exists('suscriptores', $s);
+        });
+    }
 }
