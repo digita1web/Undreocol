@@ -2,7 +2,7 @@
 
 Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
-**Última actualización:** 2026-11-24 (panel con dos pasos, salud y copias listo; falta publicar el servidor con `wrangler login` y la v2026.11.24-2) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
+**Última actualización:** 2026-11-24 (panel con dos pasos, salud y copias publicado; falta la v2026.11.24-2) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
 
 ---
 
@@ -34,7 +34,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | 8f | **Licencias con correo y contraseña:** panel de licencias en línea (Cloudflare Workers + D1, gratis), activación en el instalador y en Ajustes, renovación automática, licencia atada al PC | ✅ Publicado (2026-11-22): panel en <https://undreocol-licencias.undreocol-servidor-licencias.workers.dev/panel> (usuario `mateo`), probado de punta a punta con la llave real; falta probarlo en un PC Windows real |
 | 8g | **Actualizaciones automáticas (OTA):** aviso y «Actualizar ahora» en Ajustes, opción de noche, paquete firmado con la llave maestra y servido gratis por GitHub; HTTPS de PHP con los certificados de Windows | 🟡 Hecho y probado en Linux (2026-11-22); falta probar en Windows real. Funciona desde la primera versión que lo trae: los PC instalados antes se actualizan una última vez con el instalador |
 | 8h | **Kit del técnico en USB:** instalar sin internet y sin ventanas, licencia por el tiempo contratado desde el panel, diagnosticar y reparar, acta de entrega, diagnóstico para soporte | 🟡 Hecho y probado en Linux (2026-11-24); falta probar en Windows real y publicar el servidor (`servidor-licencias/desplegar.sh`) para el botón «Licencia para instalar sin internet» |
-| 8i | **Panel de licencias:** verificación en dos pasos (app del celular), salud de cada PC (versión, copias, disco) y copia semanal de la base con restauración | 🟡 Hecho y probado en local (2026-11-24); falta publicar el servidor (`servidor-licencias/desplegar.sh`), activar la verificación en «Seguridad» y publicar la versión que reporta la salud |
+| 8i | **Panel de licencias:** verificación en dos pasos (app del celular), salud de cada PC (versión, copias, disco) y copia semanal de la base con restauración | ✅ Servidor publicado y probado en producción (2026-11-24, cuenta fija en `wrangler.toml`). Falta: que el usuario active la verificación en «Seguridad» y publicar la v2026.11.24-2 (los PC reportan la salud) |
 | 6 | **Camino B** (decisión del usuario: después de A): dominio propio (~USD 10/año) + Cloudflare Tunnel por acueducto. Sin certificado que instalar; sincroniza desde cualquier lugar con internet | ⏳ Cuando el usuario compre el dominio |
 | 7 | Medidores digitales; eventualmente todo en Cloudflare (Workers + D1, que es SQLite) | ⏳ Futuro |
 
@@ -77,7 +77,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | `e601624` | OCR mejorado con 9 fotos reales: Girar/Enderezar, iluminación, ubicación de rodillos, plantillas 0–9, reglas con la lectura anterior; banco `scripts/banco_ocr.mjs` |
 | `c3c01dc`, `a341055` | Copia cifrada y comprobada de la llave maestra en USB (`scripts/licencias/respaldar_llave.sh`) |
 | `be6d4db`, `f949cca` | Kit del técnico en USB y «Licencia para instalar sin internet» en el panel |
-| `c90af13`, `635ad57` | Panel: verificación en dos pasos, salud de cada PC y copia semanal de la base (migración 0003 ya aplicada en Cloudflare; código pendiente de publicar) |
+| `c90af13`, `635ad57` | Panel: verificación en dos pasos, salud de cada PC y copia semanal de la base (publicado el 2026-11-24; almacén KV de copias creado) |
 
 **Verificación al cierre de `a1bca1b`:** 60 tests de backend ✅ · compilación y lint ✅ · `check_i18n` = 0 ✅ · prueba de humo de 19 pantallas ✅ · prueba de punta a punta del pago en navegador ✅ ($41.000 a la caja Nequi).
 
