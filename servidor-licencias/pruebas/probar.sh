@@ -108,6 +108,13 @@ c -b "$TMP/g2" "$B/panel" | grep -q "Panel de licencias" && ok "la otra sesión 
 c -b "$TMP/g" "$B/panel" | grep -q "Acueductos" && ok "esta sesión sigue abierta"
 c -o /dev/null -w '%{http_code}' -X POST -d 'usuario=mateo&contrasena=Otra-Clave-2026x' "$B/panel/entrar" | grep -q 303 && ok "entra con la contraseña nueva"
 
+echo "== Licencia para instalar sin internet (kit USB)"
+c -b "$TMP/g" -D "$TMP/h" -o "$TMP/lic.undreocol" -X POST "$B/panel/acueducto/$ID3/archivo"
+grep -qi 'filename="licencia-acueducto-el-roble.undreocol"' "$TMP/h" && ok "descarga el archivo licencia-acueducto-el-roble.undreocol" || bad "$(cat "$TMP/h")"
+V="$(php -r 'require "../be/vendor/autoload.php"; [$p,$d,$f]=explode(".",trim(file_get_contents($argv[1]))); $b=fn($s)=>base64_decode(strtr($s,"-_","+/")); $j=json_decode($b($d),true); echo sodium_crypto_sign_verify_detached($b($f),"$p.$d",$b($argv[2]))?"FIRMA_OK ":"FIRMA_MAL "; echo ($j["tipo"]??"")."|".(isset($j["inst"])?"atada":"libre")."|".$j["correo"];' "$TMP/lic.undreocol" "$PUB")"
+[[ "$V" == "FIRMA_OK sin-internet|libre|roble@ejemplo.co" ]] && ok "firmada, por el tiempo de la cuenta y sin atar a un PC" || bad "$V"
+c -b "$TMP/g" "$B/panel/acueducto/$ID3" | grep -q 'licencia-sin-internet' && ok "queda en el historial"
+
 echo "== Límite de intentos"
 for i in $(seq 1 9); do c -o /dev/null -X POST -H 'content-type: application/json' -d "{\"correo\":\"otro@sur.co\",\"contrasena\":\"x$i\",\"instalacion\":\"$INST2\"}" "$B/api/activar"; done
 c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"correo\":\"otro@sur.co\",\"contrasena\":\"x\",\"instalacion\":\"$INST2\"}" "$B/api/activar" | grep -q 429 && ok "después de 8 intentos con un correo: 429 (espere 15 min)"

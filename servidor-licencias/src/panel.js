@@ -169,12 +169,13 @@ export function paginaAcueducto(a, instalaciones, eventos, hoy) {
       <label>Renovar<select name="meses">${[1, 3, 6, 12, 24].map((n) => `<option value="${n}" ${n === 12 ? 'selected' : ''}>${n} ${n === 1 ? 'mes' : 'meses'}</option>`).join('')}</select></label>
       <button class="boton" type="submit">Renovar</button>
     </form>
+    <form method="post" action="/panel/acueducto/${a.id}/archivo"><button class="boton claro" type="submit" title="Archivo para el kit USB: instala la licencia sin internet, por el tiempo contratado">Licencia para instalar sin internet</button></form>
     <form method="post" action="/panel/acueducto/${a.id}/clave"><button class="boton claro" type="submit" title="Para «¿Olvidó su contraseña?» o para instalar en un PC nuevo">Contraseña nueva</button></form>
     ${a.estado === 'activo'
       ? `<form method="post" action="/panel/acueducto/${a.id}/estado"><input type="hidden" name="estado" value="suspendido"><button class="boton peligro" type="submit">Suspender</button></form>`
       : `<form method="post" action="/panel/acueducto/${a.id}/estado"><input type="hidden" name="estado" value="activo"><button class="boton" type="submit">Reactivar</button></form>`}
   </div>
-  <p class="peq" style="margin-top:10px">${a.clave_usada ? `La contraseña actual se usó el ${e(a.clave_usada.slice(0, 16))}. ` : 'La contraseña actual todavía no se ha usado. '}«Contraseña nueva» sirve si el acueducto olvidó la suya («¿Olvidó su contraseña?» en el sistema) o va a instalar en un PC nuevo. Renovar suma los meses desde el vencimiento actual (no pierde días). El PC del acueducto toma la fecha nueva solo, la próxima vez que tenga internet. Suspender impide renovar y activar; el sistema queda en solo consulta cuando vence lo que ya tenía.</p>
+  <p class="peq" style="margin-top:10px">${a.clave_usada ? `La contraseña actual se usó el ${e(a.clave_usada.slice(0, 16))}. ` : 'La contraseña actual todavía no se ha usado. '}«Licencia para instalar sin internet» descarga un archivo para la carpeta <b>licencias</b> del kit USB: vale hasta el vencimiento de la cuenta y luego se ata al PC al activar con internet. «Contraseña nueva» sirve si el acueducto olvidó la suya («¿Olvidó su contraseña?» en el sistema) o va a instalar en un PC nuevo. Renovar suma los meses desde el vencimiento actual (no pierde días). El PC del acueducto toma la fecha nueva solo, la próxima vez que tenga internet. Suspender impide renovar y activar; el sistema queda en solo consulta cuando vence lo que ya tenía.</p>
 </div>
 <div class="caja">
   <h2>PC donde está activada</h2>

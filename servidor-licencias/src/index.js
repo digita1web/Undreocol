@@ -255,7 +255,7 @@ async function panel(request, env, url) {
     return html(paginaCredenciales(acueducto, clave, 'Cuenta creada'))
   }
 
-  const m = /^\/panel\/acueducto\/(\d+)(?:\/(renovar|estado|clave|liberar))?$/.exec(url.pathname)
+  const m = /^\/panel\/acueducto\/(\d+)(?:\/(renovar|estado|clave|liberar|archivo))?$/.exec(url.pathname)
   if (m) {
     const id = Number(m[1])
     const acueducto = await env.DB.prepare('SELECT * FROM acueductos WHERE id = ?').bind(id).first()
@@ -287,6 +287,24 @@ async function panel(request, env, url) {
       await env.DB.prepare("UPDATE acueductos SET clave_hash = ?, clave_temporal = 1, clave_usada = NULL, actualizado = datetime('now') WHERE id = ?").bind(await hashClave(clave), id).run()
       await evento(env, id, 'clave-restablecida', admin.usuario)
       return html(paginaCredenciales(acueducto, clave, 'Contraseña nueva', true))
+    }
+    if (m[2] === 'archivo') {
+      // Licencia para instalar SIN internet (kit USB): firmada con el vencimiento de la cuenta,
+      // sin atarla a un PC (no se conoce todavía). Cuando ese PC tenga internet, la activación
+      // con correo y contraseña la ata al equipo. Queda en el historial.
+      if (acueducto.estado !== 'activo') return html('La cuenta está suspendida: no se emite licencia.', 409)
+      if (acueducto.vence < hoy()) return html('La cuenta está vencida: renuévela antes de emitir la licencia.', 409)
+      const licencia = await firmarLicencia({
+        v: 1, id: b64u(aleatorio(6)), acueducto: acueducto.nombre, nit: acueducto.nit || null,
+        correo: acueducto.correo, emitida: hoy(), vence: acueducto.vence, tipo: 'sin-internet',
+      }, env.LLAVE_PRIVADA)
+      await evento(env, id, 'licencia-sin-internet', `vence ${acueducto.vence}, por ${admin.usuario}`)
+      const nombre = acueducto.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'acueducto'
+      return new Response(licencia + '\n', { headers: {
+        'content-type': 'text/plain; charset=utf-8',
+        'content-disposition': `attachment; filename="licencia-${nombre}.undreocol"`,
+        'cache-control': 'no-store',
+      } })
     }
     if (m[2] === 'liberar') {
       await env.DB.prepare('UPDATE instalaciones SET activa = 0 WHERE acueducto_id = ?').bind(id).run()
