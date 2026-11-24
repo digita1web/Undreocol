@@ -2,7 +2,7 @@
 
 Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
-**Última actualización:** 2026-11-24 (v2026.11.24 y servidor de licencias publicados; kit del técnico listo en la USB UNDREO-KIT) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
+**Última actualización:** 2026-11-24 (panel con dos pasos, salud y copias listo; falta publicar el servidor con `wrangler login` y la v2026.11.24-2) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
 
 ---
 
@@ -77,6 +77,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | `e601624` | OCR mejorado con 9 fotos reales: Girar/Enderezar, iluminación, ubicación de rodillos, plantillas 0–9, reglas con la lectura anterior; banco `scripts/banco_ocr.mjs` |
 | `c3c01dc`, `a341055` | Copia cifrada y comprobada de la llave maestra en USB (`scripts/licencias/respaldar_llave.sh`) |
 | `be6d4db`, `f949cca` | Kit del técnico en USB y «Licencia para instalar sin internet» en el panel |
+| `c90af13`, `635ad57` | Panel: verificación en dos pasos, salud de cada PC y copia semanal de la base (migración 0003 ya aplicada en Cloudflare; código pendiente de publicar) |
 
 **Verificación al cierre de `a1bca1b`:** 60 tests de backend ✅ · compilación y lint ✅ · `check_i18n` = 0 ✅ · prueba de humo de 19 pantallas ✅ · prueba de punta a punta del pago en navegador ✅ ($41.000 a la caja Nequi).
 
