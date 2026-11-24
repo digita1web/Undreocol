@@ -51,10 +51,10 @@ grep -q "$HUELLA" "$EXE.sha256" || falla "El instalador de $INSTALADORES no coin
 VERSION="$(for f in "$INSTALADORES"/UndreoCol-Instalador-*.exe; do [ "$(sha256sum "$f" | cut -d' ' -f1)" = "$HUELLA" ] && basename "$f" .exe | sed 's/^UndreoCol-Instalador-//' && break; done)"
 VERSION="${VERSION:-desconocida}"
 echo "Instalador $VERSION (huella ${HUELLA:0:16}…)"
-PUBLICADA="$(curl -fsSL --max-time 20 "https://github.com/$REPO/releases/latest/download/UndreoCol-Instalador.exe.sha256" 2>/dev/null | cut -d' ' -f1 || true)"
+PUBLICADA="$(curl -fsSL --max-time 20 "https://github.com/$REPO/releases/download/instalador/UndreoCol-Instalador.exe.sha256" 2>/dev/null | cut -d' ' -f1 || true)"
 if [ -z "$PUBLICADA" ]; then echo "(sin internet: no se pudo comparar con la versión publicada)"
 elif [ "$PUBLICADA" = "$HUELLA" ]; then echo "Es la versión publicada más reciente."
-else echo -e "\033[33mAVISO: este instalador NO es el publicado en la página (¿armó uno nuevo sin publicarlo?).\033[0m"; fi
+else echo "(Es más nuevo que el de la página: normal si la instalación no cambió y no se volvió a subir; el kit lleva el más reciente.)"; fi
 
 paso "3. Copiando el kit"
 mkdir -p "$DESTINO/kit/instalador" "$DESTINO/licencias" "$DESTINO/acueductos"

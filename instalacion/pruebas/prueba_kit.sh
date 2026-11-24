@@ -62,4 +62,11 @@ rm -rf "$TRAB/diag"; mkdir -p "$TRAB/diag"; unzip -q "$ZIP" -d "$TRAB/diag"
 CLAVE_COPIAS="$(tr -d '\n' < "$B/datos/config/restic.clave")"; APPKEY="$(grep '^APP_KEY=' "$B/app/be/.env" | cut -d= -f2-)"
 grep -rqF "$CLAVE_COPIAS" "$TRAB/diag" && bad "la clave de las copias aparece en el diagnóstico" || ok "la clave de las copias NO aparece"
 grep -rqF "$APPKEY" "$TRAB/diag" && bad "el APP_KEY aparece en el diagnóstico" || ok "el APP_KEY NO aparece"
+echo "== Paquete recortado: los PDF siguen saliendo bien"
+TAM="$( cd "$B/app/be" && php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$html = "<p style=\"font-family:DejaVu Sans\">Señor Muñoz: \$45.000 — acción</p><p style=\"font-family:Times\">Factura</p><p style=\"font-family:DejaVu Sans Mono\">0001</p><p style=\"font-family:DejaVu Serif\">x</p>";
+echo strlen(Barryvdh\DomPDF\Facade\Pdf::loadHTML($html)->output());' 2>&1 )"
+[[ "$TAM" =~ ^[0-9]+$ ]] && [ "$TAM" -gt 1000 ] && ok "PDF con tildes y eñes generado ($TAM bytes), incluso pidiendo una tipografía quitada" || bad "falló el PDF: $TAM"
+[ ! -d "$B/app/be/vendor/psy" ] && [ ! -f "$B/app/be/vendor/nesbot/carbon/src/Carbon/Lang/fr.php" ] && ok "sin tinker ni traducciones de fechas que no se usan" || bad "el paquete no se recortó"
+
 echo "PRUEBA KIT: OK"

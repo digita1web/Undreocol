@@ -6,6 +6,10 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 
 ## [Sin publicar]
 
+### Cambiado
+- **Publicar una versión sube unos 26 MB en vez de ~130 MB.** Cada versión lleva solo la actualización automática. El instalador (100 MB, casi todo programas de terceros) vive en una publicación fija «instalador» y solo se vuelve a subir cuando cambia algo de la instalación. La página descarga de ahí.
+- El paquete ya no lleva lo que no se usa: traducciones de fechas a otros idiomas, tipografías de PDF que ninguna factura usa y la consola de desarrollo «tinker».
+
 ### Agregado
 - **Panel de licencias más seguro y más útil** (todo en el plan gratis de Cloudflare):
   - **Verificación en dos pasos**: contraseña más el código de una app del celular (Google o Microsoft Authenticator), con 8 códigos de emergencia.

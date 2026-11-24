@@ -12,9 +12,9 @@ window.UNDREOCOL = {
   // https://formspree.io/f/XXXXXXXX. Ej.: 'xyzabcde'. Los mensajes le llegan al correo.
   formspree: '',
 
-  // Descarga del instalador: el archivo publicado en "Releases" del repositorio.
-  // Con este nombre fijo, el enlace siempre baja la versión más reciente.
-  descarga: 'https://github.com/digita1web/Undreocol/releases/latest/download/UndreoCol-Instalador.exe',
+  // Descarga del instalador: publicación fija «instalador» de Releases (scripts/publicar_version.sh
+  // lo reemplaza cuando cambia la instalación; el sistema se pone al día solo después de instalar).
+  descarga: 'https://github.com/digita1web/Undreocol/releases/download/instalador/UndreoCol-Instalador.exe',
 
   // Página con todas las versiones y sus huellas SHA-256.
   versiones: 'https://github.com/digita1web/Undreocol/releases',

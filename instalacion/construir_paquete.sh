@@ -38,6 +38,18 @@ mkdir -p "$PAQ/app/be/bootstrap/cache"
 echo "== 3/4 Dependencias de Composer (sin las de desarrollo)"
 ( cd "$PAQ/app/be" && composer install --no-dev --optimize-autoloader --no-interaction --no-scripts --prefer-dist --quiet )
 ( cd "$PAQ/app/be" && APP_KEY=base64:$(head -c32 /dev/zero | base64) php artisan package:discover --quiet )
+# Peso: fuera lo que el sistema no usa (el paquete viaja en cada actualización).
+#  - Carbon: traducciones de fechas a cientos de idiomas; se usan español e inglés.
+#  - dompdf: las facturas usan DejaVu Sans y Times; DejaVu Serif y Mono no.
+find "$PAQ/app/be/vendor/nesbot/carbon/src/Carbon/Lang" -type f ! -name 'es*' ! -name 'en*' -delete 2>/dev/null || true
+rm -f "$PAQ/app/be/vendor/dompdf/dompdf/lib/fonts/"DejaVuSerif* "$PAQ/app/be/vendor/dompdf/dompdf/lib/fonts/"DejaVuSansMono*
+python3 - "$PAQ/app/be/vendor/dompdf/dompdf/lib/fonts/installed-fonts.dist.json" <<'PY'
+import json, sys
+f = sys.argv[1]; d = json.load(open(f))
+for k in ('dejavu sans mono', 'dejavu serif'): d.pop(k, None)   # sin sus archivos: que use la tipografía por defecto
+json.dump(d, open(f, 'w'), indent=4)
+PY
+test -f "$PAQ/app/be/vendor/nesbot/carbon/src/Carbon/Lang/es.php" && test -f "$PAQ/app/be/vendor/dompdf/dompdf/lib/fonts/DejaVuSans.ttf"
 # Seguridad: nada de secretos ni pruebas dentro del paquete.
 test ! -e "$PAQ/app/be/.env"
 test ! -d "$PAQ/app/be/tests"
@@ -55,6 +67,6 @@ printf '%s\n' "$VERSION" > "$PAQ/VERSION.txt"
 ORDEN="$(git -C "$RAIZ" log -1 --format=%ct)"; [[ "$VERSION" == *-sin-commit ]] && ORDEN="$(date +%s)"
 printf '{"version":"%s","orden":%s}\n' "$VERSION" "$ORDEN" > "$PAQ/app/be/VERSION.json"
 
-( cd "$SALIDA" && rm -f "$NOMBRE.zip" && zip -qr "$NOMBRE.zip" "$NOMBRE" && sha256sum "$NOMBRE.zip" > "$NOMBRE.zip.sha256" )
+( cd "$SALIDA" && rm -f "$NOMBRE.zip" && zip -9 -qr "$NOMBRE.zip" "$NOMBRE" && sha256sum "$NOMBRE.zip" > "$NOMBRE.zip.sha256" )
 echo "== Listo: $SALIDA/$NOMBRE.zip ($(du -h "$SALIDA/$NOMBRE.zip" | cut -f1))"
 cat "$SALIDA/$NOMBRE.zip.sha256"
