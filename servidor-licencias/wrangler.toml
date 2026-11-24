@@ -20,7 +20,7 @@ migrations_dir = "migrations"
 # Copias semanales de la base del panel (gratis: KV). desplegar.sh pone el id real.
 [[kv_namespaces]]
 binding = "RESPALDOS"
-id = "00000000000000000000000000000000"
+id = "7c8c6f2597a04772a420e1a1b3645521"
 
 # Tarea programada: lunes 3:00 a. m. hora de Colombia (8:00 UTC).
 [triggers]
