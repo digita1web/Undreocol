@@ -1,6 +1,8 @@
 # Servidor de licencias de UndreoCol (Cloudflare Workers + D1, plan gratis).
 # El script desplegar.sh pone el database_id real la primera vez.
 name = "undreocol-licencias"
+# Cuenta de Cloudflare del proveedor (pragramademateo@gmail.com). Fija para no publicar nunca en otra cuenta.
+account_id = "a04e520bb6a53f3ae1235c1f92f9302d"
 main = "src/index.js"
 compatibility_date = "2025-09-01"
 workers_dev = true

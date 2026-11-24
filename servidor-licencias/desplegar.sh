@@ -32,6 +32,11 @@ for intento in 1 2 3; do
   sleep 5   # conexión inestable: se reintenta
 done
 
+CUENTA="$(grep -oE '^account_id = "[0-9a-f]{32}"' wrangler.toml | grep -oE '[0-9a-f]{32}' || true)"
+if [ -n "$CUENTA" ] && ! npx wrangler whoami 2>/dev/null | grep -q "$CUENTA"; then
+  falla "La sesión abierta es de OTRA cuenta de Cloudflare: el servidor vive en la cuenta $CUENTA (pragramademateo@gmail.com). Cierre la sesión con:  cd servidor-licencias && npx wrangler logout  y vuelva a ejecutar este script, entrando en el navegador con la cuenta correcta."
+fi
+
 paso "3. Base de datos"
 if grep -q '00000000-0000-0000-0000-000000000000' wrangler.toml; then
   SALIDA="$(npx wrangler d1 create undreocol-licencias 2>&1 || true)"
