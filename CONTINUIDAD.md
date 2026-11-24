@@ -99,7 +99,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | Infraestructura (2026-11-19) | Servidor principal = PC **Windows** de la oficina (tiene internet y Wi‑Fi). Sin costo: los lectores sincronizan por el Wi‑Fi de la oficina. Respaldo "híbrido" = copias cifradas automáticas a USB + Cloudflare R2; **no** dos servidores vivos sincronizados (riesgo de conflictos). |
 | Sin señal en campo | En partes del barrio no hay señal: la lectura debe funcionar 100 % sin conexión y sincronizar después sin duplicar ni sobrescribir. |
 | Medidor | Rain Meter LXSG‑13D1 (rodillos analógicos); digitales en el futuro. |
-| 2026-11-24 | `CLAUDE.md` (instrucciones para los chats) queda **solo en el PC del usuario**, fuera de GitHub (`.gitignore`). No subirlo sin que el usuario lo pida. |
+| `CLAUDE.md` solo local | Las instrucciones para los chats quedan **solo en el PC del usuario**, fuera de GitHub (`.gitignore`). No subirlo sin que el usuario lo pida (2026-11-24). |
 
 Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
 
