@@ -40,7 +40,7 @@ fi
 [ -d "$DESTINO" ] && [ -w "$DESTINO" ] || falla "No se puede escribir en $DESTINO."
 [ -e "$DESTINO/UndreoCol-llave-maestra" ] && falla "Esa es la USB de la LLAVE MAESTRA. El kit va en OTRA USB: la de la llave no sale de su casa."
 ETIQUETA="$(lsblk -no LABEL "$(findmnt -no SOURCE --target "$DESTINO" 2>/dev/null || echo /dev/null)" 2>/dev/null | head -1 || true)"
-[ "${ETIQUETA^^}" = "UNDREOCOL" ] && falla "La USB se llama «UNDREOCOL»: ese nombre es el de las USB de copias de los acueductos y el sistema guardaría ahí sus copias. Cámbiele el nombre (por ejemplo UNDREOCOL-KIT) y repita."
+[ "${ETIQUETA^^}" = "UNDREOCOL" ] && falla "La USB se llama «UNDREOCOL»: ese nombre es el de las USB de copias de los acueductos y el sistema guardaría ahí sus copias. Cámbiele el nombre (por ejemplo UNDREO-KIT: el formato FAT admite hasta 11 letras) y repita."
 echo "Kit en: $DESTINO${ETIQUETA:+ ($ETIQUETA)}"
 
 paso "2. Instalador"
