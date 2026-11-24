@@ -138,7 +138,7 @@ Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
 
 ### 5.5 Pendientes del negocio (los hace el usuario)
 - **Cambiar la contraseña del panel** de licencias (la generó el asistente el 2026-11-22): en el panel, botón «Mi contraseña» (cuando esté publicado el servidor actualizado). El token temporal de Cloudflare ya fue borrado (comprobado el 2026-11-22).
-- **Copia de la llave maestra en 2 USB** (cifrada, con frase en papel): conectar la USB y ejecutar `scripts/licencias/respaldar_llave.sh` (o en el gestor, «Copia de seguridad de la llave maestra»). Hacer la segunda USB respondiendo «n» a «¿Es la PRIMERA USB?». Guardar las dos USB y el papel en tres lugares separados. **Pendiente de hacer por el usuario** (procedimiento listo y probado el 2026-11-24).
+- **Copia de la llave maestra en 2 USB** (cifrada, con frase en papel): conectar la USB y ejecutar `scripts/licencias/respaldar_llave.sh` (o en el gestor, «Copia de seguridad de la llave maestra»). Hacer la segunda USB respondiendo «n» a «¿Es la PRIMERA USB?». Guardar las dos USB y el papel en tres lugares separados. ✅ **USB 1 hecha y comprobada el 2026-11-24** (USB «U MATEO», huella `722da993…`). Falta la **USB 2** (misma frase) y guardar USB 1, USB 2 y el papel en tres lugares distintos.
 - Registrar el software en la **Dirección Nacional de Derecho de Autor** (gratis, en línea) y preparar el **contrato de suscripción** con un abogado.
 - **Formulario de la página:** crear uno gratis en formspree.io y poner su ID en `landing/config.js` (`formspree`).
 - **Confirmar el correo** de la página: quedó `pragramademateo@gmail.com`, tal como lo escribió el usuario (¿«programademateo»?).
