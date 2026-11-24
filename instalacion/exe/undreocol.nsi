@@ -311,8 +311,11 @@ Section "UndreoCol" SecPrincipal
     ClearErrors
     StrCpy $0 "no-inicio"
     ; La contraseña pasa al instalador por una variable de entorno (no queda en la línea de comandos ni en los registros).
-    StrCpy $R9 $Contrasena
-    System::Call 'Kernel32::SetEnvironmentVariable(t "UNDREOCOL_CONTRASENA", t R9) i'
+    ; Si la contraseña llegó por la variable de entorno (kit USB, instalación sin ventanas) se respeta.
+    ${If} $Contrasena != ""
+      StrCpy $R9 $Contrasena
+      System::Call 'Kernel32::SetEnvironmentVariable(t "UNDREOCOL_CONTRASENA", t R9) i'
+    ${EndIf}
     ExecWait '"${POWERSHELL}" -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\paquete\scripts\instalar.ps1" -Raiz "${RAIZ}" -NoPreguntar -SinCopias -Correo "$Correo" -ClaveLicencia "$Clave" -ArchivoResumen "$Resumen"' $0
     System::Call 'Kernel32::SetEnvironmentVariable(t "UNDREOCOL_CONTRASENA", p 0) i'
     StrCpy $Contrasena ""

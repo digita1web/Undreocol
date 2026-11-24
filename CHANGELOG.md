@@ -7,6 +7,15 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **Kit del técnico en USB** (`scripts/preparar_kit.sh`): un menú para el PC del acueducto con 7 opciones:
+  1. Revisar el PC antes de instalar.
+  2. Instalar sin internet y sin ventanas intermedias (comprueba que el instalador esté íntegro).
+  3. Activar la licencia.
+  4. **Diagnosticar y reparar**: servidor, dirección del PC, tareas, firewall, red, hora, copias, base de datos, licencia y actualizaciones.
+  5. **Acta de instalación y entrega** para imprimir y firmar.
+  6. Conectar celulares.
+  7. Recoger un diagnóstico para soporte, sin contraseñas ni llaves.
+- **Licencia para instalar sin internet** en el panel: un archivo firmado por el tiempo contratado (por ejemplo, un año) que el kit instala con un clic. Si hay internet, el instalador activa en línea y deja la licencia atada al PC.
 - **Copia de seguridad profesional de la llave maestra** (`scripts/licencias/respaldar_llave.sh`, también en el gestor de licencias): cifrada con AES-256 y una frase que se escribe en papel, comprobada sola al terminar, con instrucciones y un script para restaurar dentro de la USB. Reemplaza la copia anterior, que guardaba la llave sin cifrar.
 
 ### Corregido

@@ -17,5 +17,6 @@ echo "Paquete: $(basename "$PAQ")"
 "$AQUI/prueba_https_sin_conexion.sh" "$PAQ" "$TRAB" 2>&1 | tee "$TRAB/prueba1.out" | tail -3
 "$AQUI/prueba_restauracion.sh" "$PAQ" "$TRAB"       2>&1 | tee "$TRAB/prueba2.out" | tail -3
 "$AQUI/prueba_actualizacion.sh" "$PAQ" "$TRAB"      2>&1 | tee "$TRAB/prueba3.out" | tail -3
+"$AQUI/prueba_kit.sh" "$PAQ" "$TRAB"               2>&1 | tee "$TRAB/prueba3b.out" | tail -3
 "$AQUI/prueba_desinstalacion.sh" "$PAQ" "$TRAB"     2>&1 | tee "$TRAB/prueba4.out" | tail -3
 echo "TODAS LAS PRUEBAS PASARON"

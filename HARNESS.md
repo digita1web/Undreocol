@@ -390,6 +390,19 @@ instalacion/construir_instalador.sh [salida]   # paquete + PHP/Caddy/restic/VC++
 - **HTTPS en Windows:** el PHP oficial de Windows no trae certificados raíz. [HttpSalida](be/app/Support/HttpSalida.php) usa el almacén de Windows (`CURLSSLOPT_NATIVE_CA`) para el servidor de licencias y las actualizaciones; `UNDREOCOL_CERTIFICADOS` permite un PEM propio. **Probar en Windows real** (Anexo A).
 - Pruebas: `UpdateTest` (10) y la prueba 3 del instalador, secciones D (OTA completa servida por HTTP, firmada con la llave real si está en el PC) y E (zip alterado después de firmar: se descarta).
 
+### 8.10 Kit del técnico (USB)
+
+- **Qué es:** una USB de trabajo del proveedor para instalar, activar, diagnosticar y reparar UndreoCol en el PC de cada acueducto. Código en [instalacion/kit/](instalacion/kit/); se arma con `scripts/preparar_kit.sh [carpeta-de-la-USB]`, que copia el instalador (comprobando su huella y avisando si no es el publicado), el kit, la guía, `autorun.inf` (solo ícono y nombre) y crea `licencias/` y `acueductos/` (las conserva al actualizar). Se niega a usar la USB de la llave maestra o una USB llamada «UNDREOCOL» (nombre de las USB de copias).
+- **Programa:** `UndreoCol Kit.bat` (pide administrador) → `kit/kit.ps1` (menú de consola, PowerShell 5.1). Carga los `comun.ps1`/`copias.ps1` del sistema instalado para reutilizar las funciones probadas; `kit/kit-revisiones.ps1` tiene las revisiones y reparaciones.
+  1. *Revisar antes de instalar* (solo lee): Windows 64 bits ≥ 1809, memoria, disco, puertos 80/443, red/DHCP, Control inteligente de aplicaciones, antivirus, internet y hora.
+  2. *Instalar* sin ventanas: comprueba la huella del instalador del kit; licencia de `licencias/` (archivo del panel, «Licencia para instalar sin internet», por el tiempo contratado) y/o correo + contraseña (la contraseña va por `UNDREOCOL_CONTRASENA`, nunca en la línea de comandos). `instalar.ps1`: intenta activar en línea y, si no hay internet, instala la licencia del kit. Al terminar: diagnóstico, reparaciones y acta.
+  3. *Licencia*: activar en línea, instalar la del kit o pedir la vigente.
+  4. *Diagnosticar y reparar*: servidor (lo reinicia), dirección del PC (`cambiar-ip.ps1`), tareas programadas, firewall, red Privada, suspensión, fecha y hora (w32tm), disco, licencia, copias (hace una), base (`PRAGMA quick_check` + `undreocol:verificar`), actualizaciones (`--pedir`) y errores graves de PHP.
+  5. *Acta de instalación y entrega* (HTML para imprimir, con firmas) en `acueductos/<acueducto>/`.
+  6. *Conectar celulares* (abre `/admin/conectar-celular`). 7. *Recoger diagnóstico*: zip en la USB **sin** `.env`, `r2.env` ni `restic.clave`.
+  - Sin menú: `kit.ps1 -Accion antes|revisar|reparar|acta|recoger|licencia [-Licencia archivo]`.
+- **Pruebas:** `instalacion/pruebas/prueba_kit.sh` (prueba 3b de `probar_todo.sh`, sobre la instancia B): revisión, licencia del kit (firmada con la llave real si está en el PC), servidor caído → detectado y reparado, acta y diagnóstico sin secretos (ni la clave de copias ni `APP_KEY`). Lo propio de Windows (tareas, firewall, red, w32tm, instalación sin ventanas con `/S`) se prueba en el PC real (Anexo A).
+
 ### 8.5 Qué NO se ha probado (lista de verificación manual: Anexo A del documento)
 
 - **Nada se ha ejecutado en Windows real.** Los `.ps1` solo se probaron en PowerShell 7 sobre Linux (el 5.1 de Windows es otro intérprete) y su sintaxis se validó con el analizador de PowerShell. Sin probar: descarga/extracción de los zip de Windows y `php.ini` generado, instalador de Visual C++, **`php-cgi` por FastCGI** (en Linux se usó `php -S` detrás de `reverse_proxy`; el `Caddyfile` de FastCGI solo se validó con `caddy validate`), tareas programadas y arranque sin sesión, regla de firewall y perfil de red, `certutil`, `icacls`, `robocopy`, búsqueda de la USB por etiqueta, `powercfg`, rutas `C:\` con espacios.

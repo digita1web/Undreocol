@@ -1,0 +1,36 @@
+UNDREOCOL · KIT DEL TÉCNICO
+===========================
+Herramienta de trabajo del proveedor (Mateo Castro) para instalar, activar,
+diagnosticar y reparar UndreoCol en el PC de cada acueducto.
+
+CÓMO SE USA
+1. Conecte esta USB al PC del acueducto.
+2. Doble clic en «UndreoCol Kit» (pide permiso de administrador: Sí).
+3. Elija en el menú:
+   1. Revisar este PC antes de instalar
+   2. Instalar o actualizar UndreoCol  (sin internet; al final comprueba todo y hace el acta)
+   3. Activar o cambiar la licencia
+   4. Diagnosticar y reparar
+   5. Acta de instalación y entrega
+   6. Conectar celulares (código QR)
+   7. Recoger diagnóstico para soporte
+
+CARPETAS
+licencias\   archivos «.undreocol» descargados del panel de licencias
+             («Licencia para instalar sin internet»). Uno por acueducto.
+acueductos\  actas y diagnósticos de cada acueducto atendido.
+kit\         programa del kit e instalador (no tocar).
+
+SEGURIDAD
+- Esta USB NUNCA lleva la llave maestra (esa vive en otra USB, guardada).
+- No guarda contraseñas: el correo y la contraseña de cada acueducto se
+  escriben en el momento.
+- El nombre de esta USB NO debe ser «UNDREOCOL» (ese nombre es el de las USB de
+  copias de seguridad de los acueductos).
+- Antes de instalar, el kit comprueba la huella del instalador: si alguien lo
+  cambió o se dañó, no instala.
+
+ACTUALIZAR EL KIT
+En el PC del proveedor, con esta USB conectada:
+  cd ~/proyectos/acueducto && scripts/preparar_kit.sh
+(Conserva las carpetas licencias y acueductos.)

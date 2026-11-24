@@ -314,12 +314,14 @@ cgi.force_redirect = 0
         if ($Correo) {
             $null = Artisan -Argumentos @('undreocol:activar', $Correo.Trim()) -IgnorarError
             if ($script:UltimoCodigo -eq 0) { $activado = $true; Log "  PC activado en línea con la cuenta $($Correo.Trim())." }
+            elseif ($ClaveLicencia) { Log '  Sin activación en línea (¿sin internet?): se instala la licencia del kit por el tiempo contratado.' }
             else { Log '  AVISO: no se pudo activar en línea (sin internet o datos equivocados). Actívelo después en Ajustes → Licencia.' }
-        } elseif ($ClaveLicencia) {
+        }
+        if (-not $activado -and $ClaveLicencia) {
             $null = Artisan -Argumentos @('undreocol:licencia', $ClaveLicencia.Trim()) -IgnorarError
             if ($script:UltimoCodigo -ne 0) { Log '  AVISO: la clave de licencia no es válida. Ingrésela después en Ajustes → Licencia.' }
             else { Log '  Licencia instalada.' }
-        } else {
+        } elseif (-not $activado) {
             Log '  Sin activar: el sistema quedará en solo consulta hasta activarlo en Ajustes → Licencia.'
         }
         $env:UNDREOCOL_CONTRASENA = $null
