@@ -51,6 +51,7 @@ SOFTWARE.
 | nette/schema y nette/utils | doble licencia: se usan bajo **BSD-3-Clause** |
 | React, Vite y dependencias JavaScript (npm) | MIT y compatibles (ver `fe/package-lock.json`) |
 | Tesseract.js y tesseract.js-core (OCR) | Apache-2.0 |
+| qrcode (códigos QR: «Conectar un celular» y verificación en dos pasos del panel de licencias) | MIT |
 | Datos de idioma de Tesseract (`@tesseract.js-data/eng`) | MIT |
 | Plantillas de los dígitos 0–9 del OCR (`fe/src/app/ocr/digitTemplateData.ts`): dígitos rasterizados a 16×26 desde las tipografías DejaVu (licencia Bitstream Vera / dominio público de los cambios de DejaVu) y Liberation (SIL Open Font License 1.1). No se incluyen las tipografías. | Bitstream Vera · OFL-1.1 |
 
