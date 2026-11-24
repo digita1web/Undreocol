@@ -2,7 +2,7 @@
 
 Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
-**Última actualización:** 2026-11-24 (v2026.11.24 publicada; kit del técnico listo en la USB UNDREO-KIT; falta publicar el servidor de licencias) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
+**Última actualización:** 2026-11-24 (v2026.11.24 y servidor de licencias publicados; kit del técnico listo en la USB UNDREO-KIT) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
 
 ---
 
@@ -191,7 +191,7 @@ Luego:
 1. ✅ Servidor de licencias actualizado y versión **v2026.11.22-2** publicada (2026-11-22; huella del instalador `29e7b5dd…f313a53`, verificada en GitHub).
 1. ✅ **v2026.11.22-3** publicada y verificada (2026-11-22): R2 opcional y **actualizaciones automáticas** (la primera versión que las trae; los PC instalados antes se actualizan esta vez con el instalador). Huellas: instalador `1e73ffb2…`, paquete de actualización `cb5c26c0…`; el aviso firmado se verificó descargándolo de GitHub con `undreocol:actualizacion --buscar`.
 1. ✅ **v2026.11.23** publicada y verificada (2026-11-23; instalador `255b0550…`, paquete de actualización `bfbdfbf4…`; el aviso firmado se verificó desde GitHub). Los PC con la v2026.11.22-3 la ven en *Ajustes → Actualizaciones*: primera prueba real de la actualización automática.
-1. ✅ **v2026.11.24** publicada y verificada (2026-11-24; instalador `eb15541f…`, el mismo del kit). Falta publicar el **servidor de licencias** (`servidor-licencias/desplegar.sh`, botón «Licencia para instalar sin internet»). ✅ USB de 16 GB formateada como **UNDREO-KIT** y kit preparado el 2026-11-24 (instalador 2026.11.24-f949cca). Falta: descargar del panel las licencias de cada acueducto a `licencias/` y probar el kit en un PC Windows real.
+1. ✅ **v2026.11.24** publicada y verificada (2026-11-24; instalador `eb15541f…`, el mismo del kit). ✅ Servidor de licencias publicado el 2026-11-24 con el botón «Licencia para instalar sin internet» (probado en producción con un acueducto temporal, ya borrado). ✅ USB de 16 GB formateada como **UNDREO-KIT** y kit preparado el 2026-11-24 (instalador 2026.11.24-f949cca). Falta: descargar del panel las licencias de cada acueducto a `licencias/` y probar el kit en un PC Windows real.
 2. Volver a publicar el servidor cuando cambie `servidor-licencias/` (`servidor-licencias/desplegar.sh`, se puede repetir).
 3. Crear en el panel un acueducto de prueba y **probar el instalador en un PC Windows real** con ese correo y esa contraseña, siguiendo el Anexo A de [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md). Los registros están en `C:\UndreoCol\datos\logs`.
 4. Repetir con **2 celulares Android**: código QR, certificado, lecturas con foto sin señal y sincronización.
