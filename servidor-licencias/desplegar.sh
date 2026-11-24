@@ -26,7 +26,11 @@ if ! npx wrangler whoami 2>/dev/null | grep -qi "logged in"; then
   echo "Se abrirá el navegador: entre a su cuenta de Cloudflare y pulse «Allow» (permitir)."
   npx wrangler login
 fi
-npx wrangler whoami 2>/dev/null | grep -i "logged in" || falla "No se pudo iniciar sesión en Cloudflare."
+for intento in 1 2 3; do
+  npx wrangler whoami 2>/dev/null | grep -i "logged in" && break
+  [ "$intento" = 3 ] && falla "No se pudo iniciar sesión en Cloudflare (¿sin conexión?). Repita en unos minutos."
+  sleep 5   # conexión inestable: se reintenta
+done
 
 paso "3. Base de datos"
 if grep -q '00000000-0000-0000-0000-000000000000' wrangler.toml; then
@@ -46,11 +50,14 @@ npx wrangler d1 migrations apply undreocol-licencias --remote
 if grep -q 'id = "00000000000000000000000000000000"' wrangler.toml; then
   # Almacén de las copias semanales del panel (KV, gratis).
   SALIDA="$(npx wrangler kv namespace create RESPALDOS 2>&1 || true)"
-  KV="$(printf '%s' "$SALIDA" | grep -oE '[0-9a-f]{32}' | head -1)"
+  KV="$(printf '%s' "$SALIDA" | grep -oE '[0-9a-f]{32}' | head -1 || true)"
   if [ -z "$KV" ]; then
-    KV="$(npx wrangler kv namespace list 2>/dev/null | python3 -c 'import sys,json; print(next((n["id"] for n in json.load(sys.stdin) if n["title"].endswith("RESPALDOS")), ""))')"
+    KV="$(npx wrangler kv namespace list 2>/dev/null | python3 -c 'import sys,json; print(next((n["id"] for n in json.load(sys.stdin) if n["title"].endswith("RESPALDOS")), ""))' 2>/dev/null || true)"
   fi
-  [ -n "$KV" ] || { printf '%s\n' "$SALIDA"; falla "No se pudo crear el almacén de copias (KV)."; }
+  if [ -z "$KV" ]; then
+    printf '%s\n' "$SALIDA" | grep -iE "error|auth" | head -3
+    falla "No se pudo crear el almacén de copias (KV). Si usa un token, necesita también el permiso «Workers KV Storage: Edit»; o ejecute este script sin token (inicia sesión en el navegador con todos los permisos)."
+  fi
   sed -i "s/id = \"00000000000000000000000000000000\"/id = \"$KV\"/" wrangler.toml
   echo "Almacén de copias creado: $KV"
 fi
