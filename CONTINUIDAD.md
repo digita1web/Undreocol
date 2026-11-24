@@ -78,6 +78,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | `c3c01dc`, `a341055` | Copia cifrada y comprobada de la llave maestra en USB (`scripts/licencias/respaldar_llave.sh`) |
 | `be6d4db`, `f949cca` | Kit del técnico en USB y «Licencia para instalar sin internet» en el panel |
 | `c90af13`, `635ad57` | Panel: verificación en dos pasos, salud de cada PC y copia semanal de la base (publicado el 2026-11-24; almacén KV de copias creado) |
+| `bd9f2fa` | Publicación liviana: versión con solo la actualización (~26 MB); instalador en la publicación fija «instalador», solo cuando cambia la instalación; paquete recortado |
 
 **Verificación al cierre de `a1bca1b`:** 60 tests de backend ✅ · compilación y lint ✅ · `check_i18n` = 0 ✅ · prueba de humo de 19 pantallas ✅ · prueba de punta a punta del pago en navegador ✅ ($41.000 a la caja Nequi).
 
