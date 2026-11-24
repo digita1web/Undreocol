@@ -145,11 +145,14 @@ revisar() {
 }
 
 copia_llave() {
-  local destino
-  destino="$(z --file-selection --directory --title="Elija la memoria USB donde guardar la copia de la llave maestra")" || return
-  cp "$LLAVE" "$destino/undreocol-licencia-privada.key" && cp "$REGISTRO" "$destino/undreocol-licencias.csv" \
-    && z --info --width=480 --text="Copia guardada en:\n$destino\n\nGuarde esa USB bajo llave. Quien tenga ese archivo puede emitir licencias de UndreoCol." \
-    || error "No se pudo copiar a $destino."
+  # Copia CIFRADA y comprobada (respaldar_llave.sh). Se abre en una terminal porque la
+  # frase de seguridad se muestra una sola vez y se pide escribirla de vuelta.
+  z --info --width=520 --text="Se abrirá una ventana para hacer la copia de seguridad de la llave maestra.\n\nTenga a mano:\n• la memoria USB conectada,\n• papel y lápiz para anotar la frase de seguridad.\n\nLa llave queda CIFRADA en la USB: sin la frase no sirve. Guarde el papel en un lugar distinto al de la USB." || return
+  if command -v x-terminal-emulator >/dev/null; then
+    x-terminal-emulator -e bash -c "'$AQUI/respaldar_llave.sh'; echo; read -r -p 'Presione Enter para cerrar esta ventana.' _"
+  else
+    z --info --width=520 --text="Abra una terminal y ejecute:\n\n$AQUI/respaldar_llave.sh"
+  fi
 }
 
 [ -n "${GESTOR_SOLO_FUNCIONES:-}" ] && return 0 2>/dev/null   # pruebas: cargar funciones sin abrir el menú

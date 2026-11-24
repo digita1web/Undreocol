@@ -6,6 +6,9 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 
 ## [Sin publicar]
 
+### Agregado
+- **Copia de seguridad profesional de la llave maestra** (`scripts/licencias/respaldar_llave.sh`, también en el gestor de licencias): cifrada con AES-256 y una frase que se escribe en papel, comprobada sola al terminar, con instrucciones y un script para restaurar dentro de la USB. Reemplaza la copia anterior, que guardaba la llave sin cifrar.
+
 ### Corregido
 - `publicar_version.sh` ya no se cae cuando GitHub responde con error (502/408) durante una conexión inestable: espera y reintenta las consultas, y si aun así no puede, deja la versión en borrador con un mensaje claro para volver a ejecutar el mismo comando.
 
