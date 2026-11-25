@@ -140,7 +140,7 @@ export function paginaMiClave(error = '') {
     <label>Repita la contraseña nueva<input name="repetir" type="password" autocomplete="new-password" minlength="12" required></label>
     <button class="boton" type="submit">Guardar</button>
   </form>
-  <p class="peq" style="margin-top:14px">¿La olvidó? En su PC: <code>cd ~/proyectos/acueducto/servidor-licencias && node crear-admin.mjs --remote mateo</code></p>
+  <p class="peq" style="margin-top:14px">¿La olvidó? En su PC: <code>cd ~/UndreoColSotfware/acueducto/servidor-licencias && node crear-admin.mjs --remote mateo</code></p>
 </div>`)
 }
 
@@ -264,7 +264,7 @@ export function paginaSeguridad({ activo, qr = '', secreto = '', restantes = 0, 
       <button class="boton peligro" type="submit" name="accion" value="desactivar">Desactivar</button>
     </div>
   </form>
-  <p class="peq" style="margin-top:14px">Si pierde el celular Y los códigos de emergencia: en su PC, <code>cd ~/proyectos/acueducto/servidor-licencias && node crear-admin.mjs --remote mateo --sin-2fa</code> (cambia la contraseña y quita la verificación).</p>
+  <p class="peq" style="margin-top:14px">Si pierde el celular Y los códigos de emergencia: en su PC, <code>cd ~/UndreoColSotfware/acueducto/servidor-licencias && node crear-admin.mjs --remote mateo --sin-2fa</code> (cambia la contraseña y quita la verificación).</p>
 </div>`)
 }
 

@@ -178,7 +178,7 @@ Se necesitan para el punto 3 y para el despliegue:
 ## 7. Cómo retomar (checklist)
 
 ```bash
-cd ~/proyectos/acueducto && git checkout acueducto-colombia && git pull && git status
+cd ~/UndreoColSotfware/acueducto && git checkout acueducto-colombia && git pull && git status
 export PATH=~/.local/bin:$PATH
 cd be && php artisan test                 # debe dar 117 pasando
 cd ../fe && npm run build && npm run lint

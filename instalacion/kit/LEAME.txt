@@ -32,5 +32,5 @@ SEGURIDAD
 
 ACTUALIZAR EL KIT
 En el PC del proveedor, con esta USB conectada:
-  cd ~/proyectos/acueducto && scripts/preparar_kit.sh
+  cd ~/UndreoColSotfware/acueducto && scripts/preparar_kit.sh
 (Conserva las carpetas licencias y acueductos.)

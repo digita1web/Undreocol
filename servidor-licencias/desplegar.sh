@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Publica el servidor de licencias de UndreoCol en Cloudflare (plan gratis).
 #
-#   cd ~/proyectos/acueducto && servidor-licencias/desplegar.sh
+#   cd ~/UndreoColSotfware/acueducto && servidor-licencias/desplegar.sh
 #
 # La primera vez: inicia sesión en Cloudflare (se abre el navegador), crea la base de
 # datos, sube la llave maestra como SECRETO (nunca queda en el repositorio), publica,
