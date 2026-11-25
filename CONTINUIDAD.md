@@ -2,7 +2,7 @@
 
 Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
-**Última actualización:** 2026-11-24 (v2026.11.24-2 publicada: solo la actualización, 26 MB; instalador en la publicación fija «instalador», huella `fec617c3…`, commit `bd9f2fa`) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
+**Última actualización:** 2026-11-25 (autorización de datos del suscriptor, fase 1 de «Enviar recibo»: hecha y probada, sin publicar; antes, el 2026-11-24: v2026.11.24-2 publicada: solo la actualización, 26 MB; instalador en la publicación fija «instalador», huella `fec617c3…`, commit `bd9f2fa`) · rama `acueducto-colombia` · repositorio: [github.com/digita1web/Undreocol](https://github.com/digita1web/Undreocol)
 
 ---
 
@@ -35,6 +35,8 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | 8g | **Actualizaciones automáticas (OTA):** aviso y «Actualizar ahora» en Ajustes, opción de noche, paquete firmado con la llave maestra y servido gratis por GitHub; HTTPS de PHP con los certificados de Windows | 🟡 Hecho y probado en Linux (2026-11-22); falta probar en Windows real. Funciona desde la primera versión que lo trae: los PC instalados antes se actualizan una última vez con el instalador |
 | 8h | **Kit del técnico en USB:** instalar sin internet y sin ventanas, licencia por el tiempo contratado desde el panel, diagnosticar y reparar, acta de entrega, diagnóstico para soporte | 🟡 Hecho y probado en Linux (2026-11-24); falta probar en Windows real y publicar el servidor (`servidor-licencias/desplegar.sh`) para el botón «Licencia para instalar sin internet» |
 | 8i | **Panel de licencias:** verificación en dos pasos (app del celular), salud de cada PC (versión, copias, disco) y copia semanal de la base con restauración | ✅ Servidor publicado y probado en producción (2026-11-24, cuenta fija en `wrangler.toml`). Falta: que el usuario active la verificación en «Seguridad» y publicar la v2026.11.24-2 (los PC reportan la salud) |
+| 9a | **«Enviar recibo» al suscriptor por WhatsApp o correo, fase 1:** autorización de datos con firma en pantalla (o de palabra con testigo), celular/correo guardados, funciona sin señal, el administrador puede retirarla | ✅ Hecho (2026-11-25, sin publicar); probado con la red cortada en navegador |
+| 9b | **«Enviar recibo», fase 2:** generar el recibo en el celular y enviarlo por **WhatsApp** (texto, `wa.me`) y correo; registro de envíos (`receipt_shares`) y botón en el detalle | ⏳ Siguiente (ver §8b) |
 | 6 | **Camino B** (decisión del usuario: después de A): dominio propio (~USD 10/año) + Cloudflare Tunnel por acueducto. Sin certificado que instalar; sincroniza desde cualquier lugar con internet | ⏳ Cuando el usuario compre el dominio |
 | 7 | Medidores digitales; eventualmente todo en Cloudflare (Workers + D1, que es SQLite) | ⏳ Futuro |
 
@@ -187,6 +189,17 @@ Luego:
 1. Leer [CLAUDE.md](CLAUDE.md) y §2 (hoja de ruta); tomar el primer punto pendiente.
 2. Seguir [HARNESS.md](HARNESS.md): puertas de calidad antes de cada commit y prueba en navegador si se tocan pantallas.
 3. **Al terminar:** seguir [CLAUDE.md](CLAUDE.md), sección «Al terminar cada sesión»: actualizar este archivo (fecha, §2, §3, §5) y [CHANGELOG.md](CHANGELOG.md), hacer commit, armar el instalador si cambió algo de él y dejar al usuario el bloque **«Lo que le toca»** (push y publicación) igual siempre. Cuando el usuario avise, comprobarlo (HARNESS §9).
+
+---
+
+## 8b. «Enviar recibo»: diseño decidido y siguiente paso
+
+- **Decisiones del usuario (2026-11-25):** el recibo se entrega por **WhatsApp y correo**, enviados **desde el celular del lector** (el PC de la oficina no envía correo). Se descartó la impresora térmica Bluetooth por ahora. El suscriptor autoriza el uso de sus datos con **firma en pantalla**.
+- **Hecho (fase 1):** `customer_consents` y `customers.contact_phone / contact_email / contact_consent_at`; `POST /api/petugas/consents` (idempotente, firma PNG en disco privado), `DELETE /api/admin/customers/{código}/consent`; cola `consents` en IndexedDB (v3); `ConsentModal`, `SignaturePad`, texto `consentText.ts` (versión `v1`: si se cambia una palabra, subir la versión y agregarla a `CustomerConsent::TEXT_VERSIONS`).
+- **Pregunta resuelta:** el celular **ya recibe** `waterRate` y `adminFee` en el tablero (`/petugas/dashboard`), y el servidor calcula `usage × tarifa + cargo fijo` (`MeterReadingService`). Se puede armar el recibo sin señal con la misma fórmula; el valor del servidor manda cuando ya sincronizó.
+- **Siguiente (fase 2):** botón «Enviar recibo» en el detalle (solo con autorización vigente y lectura del periodo); mensaje de texto del recibo (nombre, periodo, lecturas, consumo, valor, fecha límite, medios de pago), `https://wa.me/57<celular>?text=…` y `mailto:`; tabla `receipt_shares` (UUID del celular, canal, destino enmascarado, lector, fecha) sincronizada por la misma cola; insignia «Enviado» y confirmación al reenviar. Después: recibo como imagen/PDF con `navigator.share` (probar en 2–3 celulares reales) y panel del administrador.
+- **Pendiente del usuario:** que un abogado revise el texto de autorización y la política de datos del acueducto (el sistema es encargado; cada acueducto es el responsable). Ver §5.5.
+- Falta ver la ficha de autorización en el panel del administrador (hoy solo hay el endpoint de retiro).
 
 ---
 

@@ -161,3 +161,10 @@ export function toWhatsappNumber(value: string | null | undefined) {
   if (digits.length === 10 && digits.startsWith('3')) return `${COUNTRY_CALLING_CODE}${digits}`
   return digits
 }
+
+/** Celular colombiano de 10 dígitos (3XXXXXXXXX); acepta +57, espacios y guiones. null si no es válido. */
+export function normalizeColombianPhone(value: string | null | undefined): string | null {
+  let digits = (value ?? '').replace(/\D+/g, '')
+  if (digits.length === 12 && digits.startsWith(COUNTRY_CALLING_CODE)) digits = digits.slice(2)
+  return /^3\d{9}$/.test(digits) ? digits : null
+}

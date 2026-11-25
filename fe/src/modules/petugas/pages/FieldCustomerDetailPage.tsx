@@ -1,17 +1,23 @@
+import { useState } from 'react'
 import { Badge } from '../../../components/Badge'
 import { Icon } from '../../../components/Icon'
 import { TableCard } from '../../../components/TableCard'
+import { ConsentModal } from '../components/ConsentModal'
 import type { SetPage } from '../../../types'
 import type { FieldCustomer } from '../data/petugasData'
 import { getFieldPaymentStatus } from '../data/petugasData'
-import { formatMoney, formatMonthYear, statusLabel } from '../../../utils/locale'
+import { formatDate, formatMoney, formatMonthYear, statusLabel } from '../../../utils/locale'
 
 type FieldCustomerDetailPageProps = {
   customer: FieldCustomer
+  notify: (message: string) => void
+  onCustomerUpdated: (customer: FieldCustomer) => void
+  organizationName?: string
   setPage: SetPage
 }
 
-export function FieldCustomerDetailPage({ customer, setPage }: FieldCustomerDetailPageProps) {
+export function FieldCustomerDetailPage({ customer, notify, onCustomerUpdated, organizationName, setPage }: FieldCustomerDetailPageProps) {
+  const [consentOpen, setConsentOpen] = useState(false)
   const usage = customer.currentMeter - customer.lastMeter
   const paymentStatus = getFieldPaymentStatus(customer)
   const history = [...(customer.meterHistory ?? [])].sort((left, right) => right.period.localeCompare(left.period))
@@ -74,6 +80,33 @@ export function FieldCustomerDetailPage({ customer, setPage }: FieldCustomerDeta
           )}
         </section>
       </div>
+
+      <section className="panel contact-card">
+        <div className="panel-title">
+          <h3><Icon name="user" />Contacto del suscriptor</h3>
+        </div>
+        {customer.contactConsentAt ? (
+          <dl>
+            {customer.contactPhone && (<><dt>Celular</dt><dd>{customer.contactPhone}</dd></>)}
+            {customer.contactEmail && (<><dt>Correo</dt><dd>{customer.contactEmail}</dd></>)}
+            <dt>Autorizó</dt>
+            <dd>{formatDate(customer.contactConsentAt)}</dd>
+          </dl>
+        ) : (
+          <p className="muted">Sin autorización. Para enviarle el recibo por WhatsApp o correo, el suscriptor debe autorizar el uso de sus datos.</p>
+        )}
+        <button className="ghost block" onClick={() => setConsentOpen(true)} type="button">
+          {customer.contactConsentAt ? 'Cambiar celular o correo' : 'Pedir autorización y guardar contacto'}
+        </button>
+      </section>
+      {consentOpen && (
+        <ConsentModal
+          customer={customer}
+          onClose={() => setConsentOpen(false)}
+          onSaved={(saved, notice) => { onCustomerUpdated(saved); setConsentOpen(false); notify(notice) }}
+          organizationName={organizationName}
+        />
+      )}
 
       <div className="field-history-separated">
         <TableCard title="Historial de consumo y pagos">

@@ -21,7 +21,15 @@ class Customer extends Model
         'status',
     ];
 
-    protected $casts = ['joined_at' => 'date'];
+    protected $casts = ['contact_consent_at' => 'datetime', 'joined_at' => 'date'];
+
+    // contact_phone, contact_email y contact_consent_at NO están en $fillable a propósito:
+    // solo los escribe ConsentService (con autorización), nunca un formulario.
+
+    public function consents(): HasMany
+    {
+        return $this->hasMany(CustomerConsent::class);
+    }
 
     public function getRouteKeyName(): string
     {

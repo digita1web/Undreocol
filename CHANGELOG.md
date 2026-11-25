@@ -11,6 +11,12 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 - El paquete ya no lleva lo que no se usa: traducciones de fechas a otros idiomas, tipografías de PDF que ninguna factura usa y la consola de desarrollo «tinker».
 
 ### Agregado
+- **Autorización de datos del suscriptor (Ley 1581), primera parte de «Enviar recibo»:**
+  - En el detalle del suscriptor, el lector toca **«Pedir autorización y guardar contacto»**, lee un texto corto en voz alta y el suscriptor **firma con el dedo** (o autoriza de palabra con un testigo). Se guarda el celular o el correo.
+  - Funciona **sin señal**: queda en la cola del celular con su firma y se envía sola al volver la conexión, sin duplicarse (UUID).
+  - Constancia en el servidor: firma, fecha, lector, **versión del texto** y dato autorizado (`customer_consents`). El administrador puede **retirar la autorización** y entonces se borran el celular y el correo (la firma y la fecha se conservan).
+  - El celular y el correo del suscriptor solo se escriben con una autorización: no se pueden cambiar por un formulario.
+  - Pruebas: `CustomerConsentTest` (9) y `scripts/e2e_autorizacion.mjs` (en navegador real, con la red cortada).
 - **Panel de licencias más seguro y más útil** (todo en el plan gratis de Cloudflare):
   - **Verificación en dos pasos**: contraseña más el código de una app del celular (Google o Microsoft Authenticator), con 8 códigos de emergencia.
   - **Salud de cada acueducto**: versión instalada, última copia de seguridad y espacio en disco, en colores. Así se ve un problema antes de que el cliente llame.

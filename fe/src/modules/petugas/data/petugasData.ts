@@ -29,6 +29,10 @@ export type FieldCustomer = {
   qrisProofName?: string
   qrisProofPreview?: string
   depositStatus?: 'Belum Disetorkan' | 'Menunggu Verifikasi' | 'Terverifikasi'
+  /** Authorized contact data (Ley 1581); null until the subscriber signs. */
+  contactConsentAt?: string | null
+  contactEmail?: string | null
+  contactPhone?: string | null
   meterHistory?: FieldMeterHistory[]
 }
 

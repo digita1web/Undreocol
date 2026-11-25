@@ -6,13 +6,15 @@
  *  - queue: readings taken on the phone that the server has not confirmed.
  *  - photos: meter photo of each reading (same clientUuid), kept until the
  *    server stores it (uploaded after the reading is confirmed).
+ *  - consents: data-protection authorizations (with signature) taken in the
+ *    field, kept until the server confirms them (created/duplicate).
  *
  * Data here survives logout and app restarts on purpose: a reading is only
  * removed after the server confirms it (see syncEngine.ts).
  */
 
 const DB_NAME = 'undreocol-offline'
-const DB_VERSION = 2
+const DB_VERSION = 3
 
 export type QueueStatus = 'pending' | 'conflict' | 'rejected'
 
@@ -50,6 +52,29 @@ export type QueuedPhoto = {
   owner: string
 }
 
+export type ConsentMethod = 'signature' | 'verbal'
+
+/** Autorización de datos personales tomada en campo (Ley 1581), aún no confirmada por el servidor. */
+export type QueuedConsent = {
+  acceptedAt: string
+  attempts: number
+  clientUuid: string
+  createdAt: string
+  customerBackendId: number
+  customerId: string
+  customerName: string
+  email: string | null
+  /** Last send error (shown to the reader); the item stays queued. */
+  message?: string
+  method: ConsentMethod
+  owner: string
+  phone: string | null
+  /** PNG of the signature (method "signature"). */
+  signature: Blob | null
+  textVersion: string
+  witnessName: string | null
+}
+
 export type CachedEntry<T> = { key: string; savedAt: string; value: T }
 
 let dbPromise: Promise<IDBDatabase> | null = null
@@ -73,6 +98,10 @@ function openDb(): Promise<IDBDatabase> {
           const photos = db.createObjectStore('photos', { keyPath: 'clientUuid' })
           photos.createIndex('owner', 'owner')
         }
+        if (!db.objectStoreNames.contains('consents')) {
+          const consents = db.createObjectStore('consents', { keyPath: 'clientUuid' })
+          consents.createIndex('owner', 'owner')
+        }
       }
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => { dbPromise = null; reject(request.error ?? new Error('No se pudo abrir el almacenamiento del celular.')) }
@@ -82,7 +111,7 @@ function openDb(): Promise<IDBDatabase> {
   return dbPromise
 }
 
-function run<T>(storeName: 'cache' | 'queue' | 'photos', mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+function run<T>(storeName: 'cache' | 'queue' | 'photos' | 'consents', mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
   return openDb().then((db) => new Promise<T | undefined>((resolve, reject) => {
     const tx = db.transaction(storeName, mode)
     const request = action(tx.objectStore(storeName))
@@ -129,6 +158,19 @@ export async function photoDelete(clientUuid: string) {
 
 export async function photosByOwner(owner: string): Promise<QueuedPhoto[]> {
   const items = await run<QueuedPhoto[]>('photos', 'readonly', (store) => store.index('owner').getAll(owner) as IDBRequest<QueuedPhoto[]>)
+  return (items ?? []).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+}
+
+export async function consentPut(item: QueuedConsent) {
+  await run('consents', 'readwrite', (store) => store.put(item))
+}
+
+export async function consentDelete(clientUuid: string) {
+  await run('consents', 'readwrite', (store) => store.delete(clientUuid))
+}
+
+export async function consentsByOwner(owner: string): Promise<QueuedConsent[]> {
+  const items = await run<QueuedConsent[]>('consents', 'readonly', (store) => store.index('owner').getAll(owner) as IDBRequest<QueuedConsent[]>)
   return (items ?? []).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 }
 

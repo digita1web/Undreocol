@@ -1,7 +1,7 @@
 import { apiRequest, NetworkError } from '../services/apiClient'
 import { getSession } from '../services/authService'
 import type { FieldCustomer, FieldMeterHistory } from '../../modules/petugas/data/petugasData'
-import { photoDelete, photoPut, photosByOwner, queueByOwner, queueDelete, queueGet, queuePut, type QueuedReading } from './offlineDb'
+import { consentDelete, consentPut, consentsByOwner, photoDelete, photoPut, photosByOwner, queueByOwner, queueDelete, queueGet, queuePut, type ConsentMethod, type QueuedConsent, type QueuedReading } from './offlineDb'
 
 /**
  * Offline-first synchronisation of meter readings.
@@ -91,6 +91,64 @@ export async function enqueueReading(input: {
   await queuePut(item)
   notifyQueueChanged()
   return item
+}
+
+/**
+ * Saves a data-protection authorization (with the signature) on the phone.
+ * Never touches the network; syncNow() sends it. Same guarantees as readings:
+ * UUID from the phone, leaves the queue only when the server answers created/duplicate.
+ */
+export async function enqueueConsent(input: {
+  customer: FieldCustomer
+  email: string | null
+  method: ConsentMethod
+  phone: string | null
+  signature: Blob | null
+  textVersion: string
+  witnessName: string | null
+}): Promise<QueuedConsent> {
+  const owner = currentOwner()
+  if (!owner) throw new Error('No hay una sesión activa.')
+  if (!input.customer.backendId) throw new Error('El suscriptor no tiene identificador del servidor; sincronice la ruta con señal.')
+  if (!input.phone && !input.email) throw new Error('Escriba un celular o un correo.')
+  if (input.method === 'signature' && !input.signature) throw new Error('Falta la firma del suscriptor.')
+  if (input.method === 'verbal' && !input.witnessName?.trim()) throw new Error('Escriba el nombre del testigo.')
+  const now = new Date().toISOString()
+  const item: QueuedConsent = {
+    acceptedAt: now,
+    attempts: 0,
+    clientUuid: newUuid(),
+    createdAt: now,
+    customerBackendId: input.customer.backendId,
+    customerId: input.customer.id,
+    customerName: input.customer.name,
+    email: input.email,
+    method: input.method,
+    owner,
+    phone: input.phone,
+    signature: input.method === 'signature' ? input.signature : null,
+    textVersion: input.textVersion,
+    witnessName: input.method === 'verbal' ? input.witnessName!.trim() : null,
+  }
+  await consentPut(item)
+  notifyQueueChanged()
+  return item
+}
+
+export async function listConsents(): Promise<QueuedConsent[]> {
+  const owner = currentOwner()
+  return owner ? await consentsByOwner(owner) : []
+}
+
+/** Authorizations stored on the phone that the server has not confirmed yet. */
+export async function pendingConsentCount(): Promise<number> {
+  return (await listConsents().catch(() => [])).length
+}
+
+/** The reader no longer wants to send this authorization (e.g. the subscriber changed their mind). */
+export async function discardConsent(clientUuid: string) {
+  await consentDelete(clientUuid)
+  notifyQueueChanged()
 }
 
 export async function listQueue(): Promise<QueuedReading[]> {
@@ -189,6 +247,7 @@ async function doSync(): Promise<SyncSummary> {
   }
 
   summary.remaining = (await queueByOwner(owner)).filter((item) => item.status === 'pending').length
+  if (!summary.offline) await sendConsents(owner, summary)
   if (!summary.offline) await uploadPhotos(owner, summary)
   summary.photosPending = (await photosByOwner(owner)).length
   notifyQueueChanged()
@@ -220,6 +279,37 @@ async function uploadPhotos(owner: string, summary: SyncSummary) {
       const message = error instanceof Error ? error.message : 'Error al subir la foto.'
       // "not on the server yet" is normal right after a conflict/sync race: retry later.
       await photoPut({ ...photo, attempts: photo.attempts + 1, error: /todavía no está en el servidor/.test(message) ? undefined : message })
+    }
+  }
+}
+
+/**
+ * Sends the authorizations (one request each: data + signature, all or nothing).
+ * created/duplicate = confirmed, leaves the queue. Any other error keeps it queued
+ * with the message, so nothing a subscriber signed is ever lost by a failed send.
+ */
+async function sendConsents(owner: string, summary: SyncSummary) {
+  for (const item of await consentsByOwner(owner)) {
+    const form = new FormData()
+    form.append('client_uuid', item.clientUuid)
+    form.append('customer_id', String(item.customerBackendId))
+    form.append('method', item.method)
+    form.append('text_version', item.textVersion)
+    form.append('accepted_at', item.acceptedAt)
+    if (item.phone) form.append('phone', item.phone)
+    if (item.email) form.append('email', item.email)
+    if (item.witnessName) form.append('witness_name', item.witnessName)
+    if (item.signature) form.append('signature', item.signature, `${item.clientUuid}.png`)
+    try {
+      const response = await apiRequest<{ data: FieldCustomer; status: 'created' | 'duplicate' }>('/petugas/consents', { body: form, method: 'POST' })
+      await consentDelete(item.clientUuid)
+      summary.customers.push(response.data)
+    } catch (error) {
+      if (error instanceof NetworkError) {
+        summary.offline = true
+        return
+      }
+      await consentPut({ ...item, attempts: item.attempts + 1, message: error instanceof Error ? error.message : 'No se pudo enviar la autorización.' })
     }
   }
 }
@@ -263,5 +353,18 @@ export function applyQueueToCustomers(customers: FieldCustomer[], queue: QueuedR
       }
     }
     return next
+  })
+}
+
+/**
+ * Authorizations still on the phone count as given for the reader: the contact
+ * data shows (and the receipt can be sent) before the office confirms it.
+ */
+export function applyConsentsToCustomers(customers: FieldCustomer[], consents: QueuedConsent[]): FieldCustomer[] {
+  if (consents.length === 0) return customers
+  return customers.map((customer) => {
+    const latest = consents.filter((item) => item.customerBackendId === customer.backendId).at(-1)
+    if (!latest) return customer
+    return { ...customer, contactConsentAt: latest.acceptedAt, contactEmail: latest.email, contactPhone: latest.phone }
   })
 }

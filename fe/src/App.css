@@ -5442,3 +5442,21 @@ button[disabled] {
   min-width: 36px;
   text-align: right;
 }
+
+/* Autorización de datos del suscriptor (lector) */
+.consent-modal { width: min(560px, 100%); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; }
+.consent-modal .modal-head, .consent-modal .modal-foot { padding: 18px 20px; }
+.consent-body { display: grid; gap: 14px; padding: 18px 20px; overflow-y: auto; }
+.consent-text { margin: 0; padding: 12px 14px; border-left: 4px solid var(--primary, #007a55); background: var(--surface-soft, #f4f9ff); border-radius: 8px; }
+.consent-text p { margin: 0 0 8px; font-weight: 500; line-height: 1.45; }
+.consent-text p:last-child { margin-bottom: 0; }
+.consent-method { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
+.consent-method legend { font-weight: 700; margin-bottom: 4px; }
+.consent-radio { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.consent-radio input { width: 20px; height: 20px; flex: none; }
+.signature-pad { position: relative; display: grid; gap: 8px; }
+.signature-pad canvas { width: 100%; height: 180px; border: 2px dashed var(--border, #b8c4d4); border-radius: 10px; background: #fff; touch-action: none; }
+.signature-hint { position: absolute; top: 74px; left: 0; right: 0; text-align: center; color: var(--muted, #64748b); pointer-events: none; }
+.contact-card dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 10px 0; }
+.contact-card dt { color: var(--muted, #64748b); }
+.contact-card dd { margin: 0; font-weight: 600; word-break: break-word; }

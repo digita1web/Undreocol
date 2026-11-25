@@ -41,7 +41,7 @@ Las cuatro deben pasar. El CI ([.github/workflows/ci.yml](.github/workflows/ci.y
 
 | # | Comando | Qué garantiza |
 |---|---|---|
-| 1 | `cd be && php artisan test` | Backend: 117 tests (SQLite en memoria) |
+| 1 | `cd be && php artisan test` | Backend: 127 tests (SQLite en memoria) |
 | 2 | `cd fe && npm run build && npm run lint` | Tipos TypeScript + bundle; el lint no debe sumar avisos nuevos |
 | 3 | `python3 scripts/check_i18n.py` | Ningún texto visible en indonesio (sale con 1 si encuentra) |
 | 4 | Prueba de humo en navegador (sección 3) | La app real carga, inicia sesión y no muestra errores ni indonesio |
@@ -81,6 +81,12 @@ Para el módulo del lector hay que crear antes una zona, un lector y un suscript
 
 ```bash
 ADMIN_PASS=Prueba-2026 node scripts/e2e_pago_oficina.mjs /tmp/capturas   # sale con 1 si algo falla
+```
+
+**Prueba de la autorización de datos** ([scripts/e2e_autorizacion.mjs](scripts/e2e_autorizacion.mjs)). Mismo montaje que la prueba sin conexión (versión compilada con `vite preview` y base limpia). Con la red cortada, el lector pide la autorización, dibuja la firma con el ratón y comprueba que quede en la cola con su firma; al volver la red se envía sola. Verifica que un celular inválido y la falta de firma no guarden nada, la autorización «de palabra» con testigo y el retiro por el administrador:
+
+```bash
+ADMIN_PASS=Prueba-2026 node scripts/e2e_autorizacion.mjs /tmp/capturas   # sale con 1 si algo falla
 ```
 
 **Prueba sin conexión** ([scripts/e2e_sin_conexion.mjs](scripts/e2e_sin_conexion.mjs)). Necesita la versión **compilada**, porque el service worker no existe en modo desarrollo. En lugar del paso 3:
@@ -172,6 +178,14 @@ Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el forma
 - **Banco de fotos reales:** `node scripts/banco_ocr.mjs ~/UndreoCol-fotos-ocr` (con `npx vite --port 5173` en `fe/`) corre el código del celular en Chromium sobre cada foto y la compara con la lectura correcta. Las fotos y su `cajas.json` (giro, recuadro y lectura correcta) viven **fuera del repositorio** (es público). Para sumar fotos: copiarlas allí y agregar su línea en `cajas.json`. Reglas: `node --experimental-strip-types --test scripts/pruebas_reglas_ocr.mjs` (8 pruebas).
   - Resultado con 9 fotos reales (2026-11-23), con giro y recuadro bien puestos: antes **47 %** de rodillos y 2–3 de 9 lecturas exactas; ahora **87 %** de rodillos y **5 de 9** exactas con la lectura anterior. **0** sugerencias equivocadas sin aviso. Lo que falla: el último rodillo con reflejo (6↔8) o con la sombra del marco (9), siempre marcado como dudoso.
 - **El lector siempre confirma**: la sugerencia solo llena el campo con "Usar X m³". Se guardan `ocr_value` y `ocr_confidence` para medir la precisión real.
+
+### R13. Datos de contacto y autorización (Ley 1581)
+- **Sin autorización no hay celular ni correo.** `customers.contact_phone`, `contact_email` y `contact_consent_at` no están en `$fillable`: solo los escribe [ConsentService](be/app/Services/ConsentService.php) al registrar una autorización. Ningún formulario los cambia.
+- La autorización la toma el lector (`POST /api/petugas/consents`): firma PNG en pantalla o «de palabra» con nombre del testigo. Un solo envío lleva datos y firma. Idempotente por `client_uuid`: 201 la primera vez, 200 si ya estaba. Sigue la regla R9: sale de la cola solo con `created`/`duplicate`; un error la deja en la cola con el mensaje.
+- La firma va al disco **privado** (`consents/AAAA/MM/<uuid>.png`). Cada autorización guarda `text_version`; el texto vive en [consentText.ts](fe/src/modules/petugas/data/consentText.ts) y **cualquier cambio sube la versión** (y se agrega a `CustomerConsent::TEXT_VERSIONS`).
+- **Retirar** (`DELETE /api/admin/customers/{código}/consent`) borra celular y correo del suscriptor **y** de la prueba; conserva la firma, la fecha y quién la retiró. Queda en el registro de actividad.
+- Celular colombiano: 10 dígitos que empiezan por 3 (`ConsentService::normalizePhone` en el servidor y `normalizeColombianPhone` en `locale.ts`); se guarda sin +57.
+- El mensaje de recibo solo lleva lo necesario (nombre, valor, fechas): nunca la cédula ni la dirección completa.
 
 ### R10. Licencia
 **Propietario** (decisión del usuario, 2026-11-21): © Mateo Castro, uso solo con suscripción y licencia emitida por él ([LICENSE](LICENSE)). La base PAMSIMAS es MIT: su aviso se conserva en [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), que va en el paquete como `AVISOS-DE-TERCEROS.md`.

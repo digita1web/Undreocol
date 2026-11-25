@@ -643,7 +643,13 @@ function renderFieldPage({
       return <FieldCustomersPage customers={customers} onSelectCustomer={setSelectedCustomerId} setPage={setPage} />
     case 'field-customer-detail':
       return selectedCustomer
-        ? <FieldCustomerDetailPage customer={selectedCustomer} setPage={setPage} />
+        ? <FieldCustomerDetailPage
+            customer={selectedCustomer}
+            notify={notify}
+            onCustomerUpdated={(updated) => updateCustomers((current) => current.map((item) => item.id === updated.id ? updated : item))}
+            organizationName={dashboardSummary?.organizationName}
+            setPage={setPage}
+          />
         : <FieldCustomersPage customers={customers} onSelectCustomer={setSelectedCustomerId} setPage={setPage} />
     case 'field-meter':
       return (
