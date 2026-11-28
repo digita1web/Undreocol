@@ -151,7 +151,14 @@ Reglas técnicas detalladas: [HARNESS.md §4](HARNESS.md#4-reglas-del-proyecto).
 - Registrar el software en la **Dirección Nacional de Derecho de Autor** (gratis, en línea) y preparar el **contrato de suscripción** con un abogado.
 - **Formulario de la página:** crear uno gratis en formspree.io y poner su ID en `landing/config.js` (`formspree`).
 - **Confirmar el correo** de la página: quedó `pragramademateo@gmail.com`, tal como lo escribió el usuario (¿«programademateo»?).
-- Opcional: certificado de firma de código (USD 100–300 al año) para quitar el aviso de SmartScreen.
+- **Firma de código (ya no es opcional, 2026-11-27):** en el primer PC Windows real, el *Control Inteligente de Aplicaciones* de Windows 11 bloqueó el instalador sin dejar seguir (HARNESS T40). Opciones investigadas el 2026-11-28 para una persona en Colombia (precios orientativos):
+  - **Azure Artifact Signing** (USD 9,99/mes): **no sirve hoy**, solo acepta personas de EE. UU. y Canadá, y empresas de algunos países (no Colombia).
+  - **Certum Standard (OV/individual) en la nube SimplySign**: unos USD 99–115/año por revendedores (209 € en la tienda de Certum). Lo más barato; no tiene firma automática documentada (se firma desde el PC con la app del celular). Certum no restringe países.
+  - **SSL.com IV + eSigner**: unos USD 129/año + USD 180/año de eSigner (~USD 309). Lo más fácil de automatizar en `publicar_version.sh`.
+  - **Sectigo OV/IV**: unos USD 210–226/año con token USB físico.
+  - **Certum Open Source** (49 €): **no sirve**, el software es comercial y lo revocan.
+  - Firmar no quita al instante el aviso de SmartScreen (la reputación se gana con descargas), pero sí debería dejar pasar el Control Inteligente de Aplicaciones.
+  - Recomendación: **Certum Standard individual en la nube** para empezar; si firmar a mano se vuelve pesado, pasar a SSL.com eSigner. Falta decisión del usuario.
 
 ### 5.3 Entorno local
 - PHP 8.4 estático y Composer en `~/.local/bin` (`export PATH=~/.local/bin:$PATH`).

@@ -51,6 +51,13 @@ Si algún día cambia la dirección, vea la sección 9.
 1. Descargue el instalador **`UndreoCol-Instalador.exe`** desde la página de UndreoCol (botón *Descargar instalador*) o desde la página de versiones: <https://github.com/digita1web/Undreocol/releases>. Pesa unos 100 MB porque trae todo lo necesario: **no necesita internet para instalar**.
 2. Haga **doble clic** en el archivo. Windows pedirá permiso de administrador: diga **Sí**.
    - Si aparece **"Windows protegió su PC"**: clic en *Más información* → *Ejecutar de todas formas*. Es normal en programas nuevos; descárguelo solo de la página oficial.
+   - Si aparece **"El Control Inteligente de Aplicaciones bloqueó una aplicación que podría no ser segura"** (solo tiene el botón *De acuerdo*): es una protección de Windows 11 que bloquea los programas **sin firma digital**, y este instalador todavía no la tiene. Para instalar hay que desactivarla:
+     1. Inicio → escriba **Seguridad de Windows** y ábrala.
+     2. **Control de aplicaciones y navegador** → **Configuración de Control inteligente de aplicaciones**.
+     3. Elija **Desactivado**.
+     4. Abra de nuevo el instalador (saldrá el aviso anterior: *Más información* → *Ejecutar de todas formas*).
+
+     Con Windows actualizado (desde la actualización de abril de 2026) se puede volver a encender en la misma pantalla; en un Windows viejo, apagarla es definitivo hasta reinstalar Windows. **Pida permiso al acueducto antes de hacerlo.** Puede volver a encenderla después de instalar, pero entonces Windows podría bloquear los programas internos del sistema (PHP, Caddy, restic): compruebe que el sistema abre después de reiniciar el PC.
 3. Siga el asistente:
    1. **Bienvenida** → *Siguiente*.
    2. **Licencia**: lea los términos, elija *Acepto* → *Siguiente*.
@@ -264,6 +271,7 @@ Los scripts de Windows se revisaron y se probaron en Linux con los mismos pasos 
 - [ ] Volver a abrir el **mismo** `.exe` ofrece **actualizar** (no reinstalar) y termina sin perder datos.
 - [ ] **Desinstalar** respondiendo *No* a borrar datos: el programa se quita y `C:\UndreoCol\datos` queda. Instalar de nuevo **recupera todo** (el administrador entra con su contraseña de siempre).
 - [ ] Si SmartScreen muestra "Windows protegió su PC", *Más información → Ejecutar de todas formas* funciona.
+- [ ] **Control Inteligente de Aplicaciones** (Seguridad de Windows → Control de aplicaciones y navegador): anotar si estaba *Activado*, *Evaluación* o *Desactivado*. Si bloqueó el instalador (pasó el 2026-11-27 en el primer PC Windows real), desactivarlo, instalar y anotar si después bloquea algo más: `php-cgi.exe`, `caddy.exe`, `restic.exe`, los `.ps1` o las tareas programadas. Si se puede, volver a encenderlo, reiniciar y anotar si el sistema sigue abriendo.
 
 **Instalación**
 - [ ] `INSTALAR.bat` → 1: pide administrador, termina en **LISTO**, sin errores rojos.
