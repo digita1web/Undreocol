@@ -11,6 +11,12 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 - El paquete ya no lleva lo que no se usa: traducciones de fechas a otros idiomas, tipografías de PDF que ninguna factura usa y la consola de desarrollo «tinker».
 
 ### Agregado
+- **«Enviar recibo» por WhatsApp o correo (fase 2):**
+  - En el detalle del suscriptor con autorización vigente y lectura del mes, el lector ve el recibo (lecturas, consumo, valor, recargo por mora si lo hay, fecha límite, medios de pago y teléfono del acueducto) y toca **«Enviar por WhatsApp»** o **«Enviar por correo»**: se abre WhatsApp (`wa.me`) o el correo del celular con todo escrito, y el lector solo toca *Enviar*.
+  - **Sin señal también funciona:** si la lectura sigue en el celular, el valor se calcula con la misma fórmula del servidor (consumo × tarifa + cargo fijo + recargo si ya pasó la fecha límite) y el recibo lo avisa.
+  - Muestra «Ya se envió por WhatsApp: fecha» y pide un segundo toque para reenviar. Si la factura ya está pagada o falta la lectura, no ofrece enviar.
+  - Constancia en la oficina (`receipt_shares`): lector, canal, periodo, valor y destino **enmascarado** (`300 *** 4567`). Viaja por la cola del celular sin duplicarse (UUID) y queda en el registro de actividad.
+  - Pruebas: `ReceiptShareTest` (7) y `scripts/e2e_recibo.mjs` (en navegador real, con y sin red).
 - **Autorización de datos del suscriptor (Ley 1581), primera parte de «Enviar recibo»:**
   - En el detalle del suscriptor, el lector toca **«Pedir autorización y guardar contacto»**, lee un texto corto en voz alta y el suscriptor **firma con el dedo** (o autoriza de palabra con un testigo). Se guarda el celular o el correo.
   - Funciona **sin señal**: queda en la cola del celular con su firma y se envía sola al volver la conexión, sin duplicarse (UUID).

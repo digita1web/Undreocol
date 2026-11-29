@@ -33,6 +33,8 @@ export type FieldCustomer = {
   contactConsentAt?: string | null
   contactEmail?: string | null
   contactPhone?: string | null
+  /** Último recibo que el lector envió (WhatsApp o correo). */
+  lastReceiptShare?: { channel: 'whatsapp' | 'email'; period: string; sharedAt: string } | null
   meterHistory?: FieldMeterHistory[]
 }
 

@@ -1,7 +1,10 @@
 import { apiRequest, NetworkError } from '../services/apiClient'
 import { getSession } from '../services/authService'
 import type { FieldCustomer, FieldMeterHistory } from '../../modules/petugas/data/petugasData'
-import { consentDelete, consentPut, consentsByOwner, photoDelete, photoPut, photosByOwner, queueByOwner, queueDelete, queueGet, queuePut, type ConsentMethod, type QueuedConsent, type QueuedReading } from './offlineDb'
+import { consentDelete, consentPut, consentsByOwner, photoDelete, photoPut, photosByOwner, queueByOwner, queueDelete, queueGet, queuePut, shareDelete, sharePut, sharesByOwner, type ConsentMethod, type QueuedConsent, type QueuedReading, type QueuedShare, type ShareChannel } from './offlineDb'
+
+/** Server rejections after which a receipt record is dropped (the message already left). */
+const SHARE_MAX_REJECTIONS = 5
 
 /**
  * Offline-first synchronisation of meter readings.
@@ -151,6 +154,41 @@ export async function discardConsent(clientUuid: string) {
   notifyQueueChanged()
 }
 
+/**
+ * Records on the phone that the reader sent a receipt (WhatsApp or email).
+ * Never touches the network; syncNow() reports it to the office.
+ */
+export async function enqueueShare(input: { amount: number; channel: ShareChannel; customer: FieldCustomer; period: string }): Promise<QueuedShare> {
+  const owner = currentOwner()
+  if (!owner) throw new Error('No hay una sesión activa.')
+  if (!input.customer.backendId) throw new Error('El suscriptor no tiene identificador del servidor; sincronice la ruta con señal.')
+  const now = new Date().toISOString()
+  const item: QueuedShare = {
+    amount: input.amount,
+    attempts: 0,
+    channel: input.channel,
+    clientUuid: newUuid(),
+    createdAt: now,
+    customerBackendId: input.customer.backendId,
+    customerId: input.customer.id,
+    owner,
+    period: input.period,
+    sharedAt: now,
+  }
+  await sharePut(item)
+  notifyQueueChanged()
+  return item
+}
+
+export async function listShares(): Promise<QueuedShare[]> {
+  const owner = currentOwner()
+  return owner ? await sharesByOwner(owner) : []
+}
+
+export async function pendingShareCount(): Promise<number> {
+  return (await listShares().catch(() => [])).length
+}
+
 export async function listQueue(): Promise<QueuedReading[]> {
   const owner = currentOwner()
   return owner ? await queueByOwner(owner) : []
@@ -248,6 +286,8 @@ async function doSync(): Promise<SyncSummary> {
 
   summary.remaining = (await queueByOwner(owner)).filter((item) => item.status === 'pending').length
   if (!summary.offline) await sendConsents(owner, summary)
+  // After the consents: a receipt may only be recorded once its authorization is in.
+  if (!summary.offline) await sendShares(owner, summary)
   if (!summary.offline) await uploadPhotos(owner, summary)
   summary.photosPending = (await photosByOwner(owner)).length
   notifyQueueChanged()
@@ -314,6 +354,38 @@ async function sendConsents(owner: string, summary: SyncSummary) {
   }
 }
 
+/**
+ * Reports the receipts sent from the phone. created/duplicate = recorded. A
+ * server rejection keeps it with the message and retries; after a few
+ * rejections it is dropped (only the record is lost, the message already left).
+ */
+async function sendShares(owner: string, summary: SyncSummary) {
+  for (const item of await sharesByOwner(owner)) {
+    try {
+      const response = await apiRequest<{ data: FieldCustomer; status: 'created' | 'duplicate' }>('/petugas/receipt-shares', {
+        body: JSON.stringify({
+          amount: item.amount,
+          channel: item.channel,
+          client_uuid: item.clientUuid,
+          customer_id: item.customerBackendId,
+          period: item.period,
+          shared_at: item.sharedAt,
+        }),
+        method: 'POST',
+      })
+      await shareDelete(item.clientUuid)
+      summary.customers.push(response.data)
+    } catch (error) {
+      if (error instanceof NetworkError) {
+        summary.offline = true
+        return
+      }
+      if (item.attempts + 1 >= SHARE_MAX_REJECTIONS) await shareDelete(item.clientUuid)
+      else await sharePut({ ...item, attempts: item.attempts + 1, message: error instanceof Error ? error.message : 'No se pudo registrar el envío.' })
+    }
+  }
+}
+
 /** Photos stored on the phone that the server does not have yet. */
 export async function pendingPhotoCount(): Promise<number> {
   const owner = currentOwner()
@@ -366,5 +438,16 @@ export function applyConsentsToCustomers(customers: FieldCustomer[], consents: Q
     const latest = consents.filter((item) => item.customerBackendId === customer.backendId).at(-1)
     if (!latest) return customer
     return { ...customer, contactConsentAt: latest.acceptedAt, contactEmail: latest.email, contactPhone: latest.phone }
+  })
+}
+
+/** Receipts sent from the phone show as sent before the office records them. */
+export function applySharesToCustomers(customers: FieldCustomer[], shares: QueuedShare[]): FieldCustomer[] {
+  if (shares.length === 0) return customers
+  return customers.map((customer) => {
+    const latest = shares.filter((item) => item.customerBackendId === customer.backendId).at(-1)
+    if (!latest) return customer
+    if (customer.lastReceiptShare && customer.lastReceiptShare.sharedAt >= latest.sharedAt) return customer
+    return { ...customer, lastReceiptShare: { channel: latest.channel, period: latest.period, sharedAt: latest.sharedAt } }
   })
 }

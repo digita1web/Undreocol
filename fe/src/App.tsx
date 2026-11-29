@@ -647,7 +647,7 @@ function renderFieldPage({
             customer={selectedCustomer}
             notify={notify}
             onCustomerUpdated={(updated) => updateCustomers((current) => current.map((item) => item.id === updated.id ? updated : item))}
-            organizationName={dashboardSummary?.organizationName}
+            receiptSettings={dashboardSummary}
             setPage={setPage}
           />
         : <FieldCustomersPage customers={customers} onSelectCustomer={setSelectedCustomerId} setPage={setPage} />

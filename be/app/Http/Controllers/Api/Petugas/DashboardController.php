@@ -10,6 +10,7 @@ use App\Models\OrganizationProfile;
 use App\Models\Payment;
 use App\Models\Setting;
 use App\Models\Tariff;
+use App\Support\PaymentMethods;
 use Illuminate\Http\JsonResponse;
 
 class DashboardController extends Controller
@@ -26,6 +27,7 @@ class DashboardController extends Controller
         $pendingPayments = Payment::query()->where('officer_id', $officer->id)->whereNull('officer_deposit_id')->where('status', 'pending')->sum('amount');
         $tariff = Tariff::query()->where('is_active', true)->latest('effective_from')->first();
         $lateFee = Setting::query()->where('key', 'late_fee')->value('value');
+        $organization = OrganizationProfile::query()->first(['name', 'contact', 'contact_whatsapp']);
 
         return response()->json([
             'data' => [
@@ -40,7 +42,10 @@ class DashboardController extends Controller
                 'admin_fee' => (float) ($tariff->admin_fee ?? 0),
                 'late_fee' => (float) ($lateFee ?? 0),
                 // Responsable de los datos: va en el texto de autorización (Ley 1581).
-                'organization_name' => OrganizationProfile::query()->value('name'),
+                'organization_name' => $organization?->name,
+                // Para el recibo que el lector envía por WhatsApp o correo.
+                'organization_phone' => $organization?->contact_whatsapp ?: $organization?->contact,
+                'payment_methods' => array_map([PaymentMethods::class, 'label'], PaymentMethods::enabledCodes()),
                 'due_day' => (int) ($period['due_day'] ?? 25),
                 // Integer (black) drums of the meter model, for the photo OCR.
                 'meter_drums' => (int) (Setting::query()->where('key', 'meter_drums')->value('value') ?? 5),

@@ -41,7 +41,7 @@ Las cuatro deben pasar. El CI ([.github/workflows/ci.yml](.github/workflows/ci.y
 
 | # | Comando | Qué garantiza |
 |---|---|---|
-| 1 | `cd be && php artisan test` | Backend: 127 tests (SQLite en memoria) |
+| 1 | `cd be && php artisan test` | Backend: 134 tests (SQLite en memoria) |
 | 2 | `cd fe && npm run build && npm run lint` | Tipos TypeScript + bundle; el lint no debe sumar avisos nuevos |
 | 3 | `python3 scripts/check_i18n.py` | Ningún texto visible en indonesio (sale con 1 si encuentra) |
 | 4 | Prueba de humo en navegador (sección 3) | La app real carga, inicia sesión y no muestra errores ni indonesio |
@@ -87,6 +87,12 @@ ADMIN_PASS=Prueba-2026 node scripts/e2e_pago_oficina.mjs /tmp/capturas   # sale 
 
 ```bash
 ADMIN_PASS=Prueba-2026 node scripts/e2e_autorizacion.mjs /tmp/capturas   # sale con 1 si algo falla
+```
+
+**Prueba de «Enviar recibo»** ([scripts/e2e_recibo.mjs](scripts/e2e_recibo.mjs)). Mismo montaje. Reemplaza `window.open` para ver qué se abriría sin abrir WhatsApp. Verifica el texto del recibo (lecturas, valor del servidor con su recargo, fecha límite, medios de pago), la dirección `wa.me` con el celular y la negrilla, el `mailto:` con asunto y sin marcas, la constancia en el servidor, que reenviar pida un segundo toque, que sin lectura no ofrezca enviar y, **sin red** con la lectura aún en el celular, el valor calculado en campo y la constancia en la cola que se envía sola al volver la red:
+
+```bash
+ADMIN_PASS=Prueba-2026 node scripts/e2e_recibo.mjs /tmp/capturas   # sale con 1 si algo falla (puerto CDP 9337)
 ```
 
 **Prueba sin conexión** ([scripts/e2e_sin_conexion.mjs](scripts/e2e_sin_conexion.mjs)). Necesita la versión **compilada**, porque el service worker no existe en modo desarrollo. En lugar del paso 3:
@@ -185,7 +191,8 @@ Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el forma
 - La firma va al disco **privado** (`consents/AAAA/MM/<uuid>.png`). Cada autorización guarda `text_version`; el texto vive en [consentText.ts](fe/src/modules/petugas/data/consentText.ts) y **cualquier cambio sube la versión** (y se agrega a `CustomerConsent::TEXT_VERSIONS`).
 - **Retirar** (`DELETE /api/admin/customers/{código}/consent`) borra celular y correo del suscriptor **y** de la prueba; conserva la firma, la fecha y quién la retiró. Queda en el registro de actividad.
 - Celular colombiano: 10 dígitos que empiezan por 3 (`ConsentService::normalizePhone` en el servidor y `normalizeColombianPhone` en `locale.ts`); se guarda sin +57.
-- El mensaje de recibo solo lleva lo necesario (nombre, valor, fechas): nunca la cédula ni la dirección completa.
+- El mensaje de recibo solo lleva lo necesario (nombre, código, lecturas, valor, fechas, medios de pago): nunca la cédula ni la dirección.
+- **Envío del recibo** (`POST /api/petugas/receipt-shares`): solo con autorización vigente y el dato del canal; el destino se toma del **servidor** (no del celular) y se guarda **enmascarado**. El valor del servidor manda; el del celular solo se guarda si la factura aún no existe. Si se cambia la fórmula del valor o del recargo en el servidor (`MeterReadingService`, `Bill::lateFeeAmount`), cambiar también `buildReceipt` en [receiptMessage.ts](fe/src/modules/petugas/data/receiptMessage.ts) y correr `e2e_recibo.mjs`.
 
 ### R10. Licencia
 **Propietario** (decisión del usuario, 2026-11-21): © Mateo Castro, uso solo con suscripción y licencia emitida por él ([LICENSE](LICENSE)). La base PAMSIMAS es MIT: su aviso se conserva en [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), que va en el paquete como `AVISOS-DE-TERCEROS.md`.
@@ -285,6 +292,7 @@ Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el forma
 | T35 | NSIS es un programa de 32 bits: en Windows de 64 bits, `$SYSDIR` apunta a `SysWOW64` y se abriría el PowerShell de 32 bits | `${DisableX64FSRedirection}` y `SetRegView 64` en las secciones |
 | T36 | Probar el `.exe` con Wine: el Wine del equipo solo trae 32 bits (`wine32`), así que el instalador real se niega («necesita 64 bits»). En Xvfb no hay gestor de ventanas, por eso los clics de `xdotool` no llegan | Compilar con `-DPRUEBA_UI` (salta solo la comprobación de 64 bits; nunca para publicar) y usar `xdotool windowfocus --sync` + teclado (Tab, flechas, Enter) |
 | T39 | `wrangler dev` (servidor de licencias local) usa las variables del proxy también para hablar consigo mismo y, al arrancar, intenta bajar datos de Cloudflare (`Request.cf`): tarda ~35 s, se reinicia y deja procesos `workerd` vivos ocupando el puerto | Arrancarlo con `CLOUDFLARE_CF_FETCH_ENABLED=false WRANGLER_SEND_METRICS=false NO_PROXY=localhost,127.0.0.1` y **con** el proxy puesto (quitarlo del todo también lo cuelga: la primera respuesta tarda ~15 s y las siguientes no llegan). Cerrar al final el proceso **y todos sus descendientes** (así lo hace `servidor-licencias/pruebas/probar.sh`) |
+| T41 | **GitHub marca la cuenta** (automático; pasó con `digita1web` el 2026-11-28): sin sesión, perfil, repositorio, versiones y página dan **404**, pero con el token todo se ve y `git push` funciona. Rompe la descarga del instalador y las actualizaciones de los PC | Comprobar con y sin token (`curl` a `api.github.com/users/<cuenta>`). Activar 2FA y pedir revisión en support.github.com/contact/reinstatement. Mientras tanto: kit USB y no publicar. Se restableció en un día |
 | T40 | **Control Inteligente de Aplicaciones** (Smart App Control, Windows 11): bloquea todo `.exe` sin firma digital y sin reputación, con solo el botón «De acuerdo» (no hay «Ejecutar de todas formas»). Pasó con `UndreoCol-Instalador.exe` en el primer PC Windows real (2026-11-27). Según Microsoft, deja pasar lo que tiene firma válida de una autoridad reconocida. El kit USB no lo evita (es el mismo archivo) | Hoy: desactivarlo con permiso del acueducto (guía §3; en Windows actualizado desde abril de 2026 se puede volver a encender). De fondo: **firmar** el instalador, el desinstalador y, si hace falta, los `.exe` y `.ps1` internos (CONTINUIDAD §5.5). Sin probar todavía: si bloquea `php-cgi.exe`, `caddy.exe` o `restic.exe` con él encendido |
 | T8 | La validación de Laravel muestra claves crudas (`validation.required`) si `APP_LOCALE` no tiene archivo de idioma | `APP_LOCALE=es`, `APP_FALLBACK_LOCALE=en`; textos en `be/lang/es/validation.php` |
 

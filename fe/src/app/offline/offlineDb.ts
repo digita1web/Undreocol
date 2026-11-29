@@ -8,13 +8,15 @@
  *    server stores it (uploaded after the reading is confirmed).
  *  - consents: data-protection authorizations (with signature) taken in the
  *    field, kept until the server confirms them (created/duplicate).
+ *  - shares: receipts the reader sent by WhatsApp or email (the record only;
+ *    the message itself leaves through WhatsApp / the mail app).
  *
  * Data here survives logout and app restarts on purpose: a reading is only
  * removed after the server confirms it (see syncEngine.ts).
  */
 
 const DB_NAME = 'undreocol-offline'
-const DB_VERSION = 3
+const DB_VERSION = 4
 
 export type QueueStatus = 'pending' | 'conflict' | 'rejected'
 
@@ -75,6 +77,24 @@ export type QueuedConsent = {
   witnessName: string | null
 }
 
+export type ShareChannel = 'whatsapp' | 'email'
+
+/** Recibo enviado por el lector, pendiente de registrar en la oficina. */
+export type QueuedShare = {
+  amount: number
+  attempts: number
+  channel: ShareChannel
+  clientUuid: string
+  createdAt: string
+  customerBackendId: number
+  customerId: string
+  /** Last send error; after several server rejections the record is dropped. */
+  message?: string
+  owner: string
+  period: string
+  sharedAt: string
+}
+
 export type CachedEntry<T> = { key: string; savedAt: string; value: T }
 
 let dbPromise: Promise<IDBDatabase> | null = null
@@ -102,6 +122,10 @@ function openDb(): Promise<IDBDatabase> {
           const consents = db.createObjectStore('consents', { keyPath: 'clientUuid' })
           consents.createIndex('owner', 'owner')
         }
+        if (!db.objectStoreNames.contains('shares')) {
+          const shares = db.createObjectStore('shares', { keyPath: 'clientUuid' })
+          shares.createIndex('owner', 'owner')
+        }
       }
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => { dbPromise = null; reject(request.error ?? new Error('No se pudo abrir el almacenamiento del celular.')) }
@@ -111,7 +135,7 @@ function openDb(): Promise<IDBDatabase> {
   return dbPromise
 }
 
-function run<T>(storeName: 'cache' | 'queue' | 'photos' | 'consents', mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+function run<T>(storeName: 'cache' | 'queue' | 'photos' | 'consents' | 'shares',mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
   return openDb().then((db) => new Promise<T | undefined>((resolve, reject) => {
     const tx = db.transaction(storeName, mode)
     const request = action(tx.objectStore(storeName))
@@ -171,6 +195,19 @@ export async function consentDelete(clientUuid: string) {
 
 export async function consentsByOwner(owner: string): Promise<QueuedConsent[]> {
   const items = await run<QueuedConsent[]>('consents', 'readonly', (store) => store.index('owner').getAll(owner) as IDBRequest<QueuedConsent[]>)
+  return (items ?? []).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+}
+
+export async function sharePut(item: QueuedShare) {
+  await run('shares', 'readwrite', (store) => store.put(item))
+}
+
+export async function shareDelete(clientUuid: string) {
+  await run('shares', 'readwrite', (store) => store.delete(clientUuid))
+}
+
+export async function sharesByOwner(owner: string): Promise<QueuedShare[]> {
+  const items = await run<QueuedShare[]>('shares', 'readonly', (store) => store.index('owner').getAll(owner) as IDBRequest<QueuedShare[]>)
   return (items ?? []).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 }
 

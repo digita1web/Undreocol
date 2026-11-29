@@ -3,6 +3,8 @@ import { Badge } from '../../../components/Badge'
 import { Icon } from '../../../components/Icon'
 import { TableCard } from '../../../components/TableCard'
 import { ConsentModal } from '../components/ConsentModal'
+import { ReceiptSharePanel } from '../components/ReceiptSharePanel'
+import type { ReceiptSettings } from '../data/receiptMessage'
 import type { SetPage } from '../../../types'
 import type { FieldCustomer } from '../data/petugasData'
 import { getFieldPaymentStatus } from '../data/petugasData'
@@ -12,11 +14,13 @@ type FieldCustomerDetailPageProps = {
   customer: FieldCustomer
   notify: (message: string) => void
   onCustomerUpdated: (customer: FieldCustomer) => void
-  organizationName?: string
+  /** Tarifa, día de pago, acueducto y medios de pago (del tablero) para el recibo. */
+  receiptSettings?: ReceiptSettings | null
   setPage: SetPage
 }
 
-export function FieldCustomerDetailPage({ customer, notify, onCustomerUpdated, organizationName, setPage }: FieldCustomerDetailPageProps) {
+export function FieldCustomerDetailPage({ customer, notify, onCustomerUpdated, receiptSettings, setPage }: FieldCustomerDetailPageProps) {
+  const organizationName = receiptSettings?.organizationName
   const [consentOpen, setConsentOpen] = useState(false)
   const usage = customer.currentMeter - customer.lastMeter
   const paymentStatus = getFieldPaymentStatus(customer)
@@ -98,6 +102,7 @@ export function FieldCustomerDetailPage({ customer, notify, onCustomerUpdated, o
         <button className="ghost block" onClick={() => setConsentOpen(true)} type="button">
           {customer.contactConsentAt ? 'Cambiar celular o correo' : 'Pedir autorización y guardar contacto'}
         </button>
+        <ReceiptSharePanel customer={customer} notify={notify} onCustomerUpdated={onCustomerUpdated} settings={receiptSettings} />
       </section>
       {consentOpen && (
         <ConsentModal

@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\Admin\OfficePaymentController;
 use App\Http\Controllers\Api\Admin\LicenseController;
 use App\Http\Controllers\Api\Petugas\MeterReadingController;
 use App\Http\Controllers\Api\Petugas\ConsentController as PetugasConsentController;
+use App\Http\Controllers\Api\Petugas\ReceiptShareController;
 use App\Http\Controllers\Api\Admin\CustomerConsentController;
 use App\Http\Controllers\Api\Publik\ContentController;
 use App\Http\Controllers\Api\Publik\TransparencyController;
@@ -127,6 +128,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/meter-readings/sync', [MeterReadingController::class, 'sync'])->middleware('throttle:60,1');
         Route::post('/meter-readings/photo', [MeterReadingController::class, 'photo'])->middleware('throttle:120,1');
         Route::post('/consents', [PetugasConsentController::class, 'store'])->middleware('throttle:60,1');
+        Route::post('/receipt-shares', [ReceiptShareController::class, 'store'])->middleware('throttle:120,1');
         // Payments are received at the office (admin), not collected in the field.
     });
 });

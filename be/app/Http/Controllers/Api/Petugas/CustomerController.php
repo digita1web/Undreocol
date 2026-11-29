@@ -26,6 +26,7 @@ class CustomerController extends Controller
         $customers = Customer::query()
             ->with([
                 'dusun',
+                'latestReceiptShare',
                 'rt.parent',
                 // FieldCustomerPresenter needs every reading (for meterHistory) plus
                 // each reading's bill/payments/deposit (for status + the current

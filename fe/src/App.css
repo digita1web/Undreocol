@@ -5460,3 +5460,11 @@ button[disabled] {
 .contact-card dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 10px 0; }
 .contact-card dt { color: var(--muted, #64748b); }
 .contact-card dd { margin: 0; font-weight: 600; word-break: break-word; }
+/* «Enviar recibo» (WhatsApp / correo) dentro de la tarjeta de contacto */
+.receipt-share { display: grid; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line, #e2e8f0); }
+.receipt-share-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.receipt-share-actions button { flex: 1 1 180px; min-height: 44px; }
+.receipt-preview summary { cursor: pointer; font-weight: 600; color: var(--primary, #007a55); }
+.receipt-preview pre { margin: 8px 0 0; padding: 12px 14px; white-space: pre-wrap; word-break: break-word; font-family: inherit; line-height: 1.45; background: var(--surface-soft, #f4f9ff); border-radius: 8px; }
+.receipt-sent { margin: 0; font-weight: 600; color: var(--primary, #007a55); }
+.receipt-share-note { margin: 12px 0 0; }

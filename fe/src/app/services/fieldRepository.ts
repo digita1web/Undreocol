@@ -5,7 +5,7 @@ import { readMockCustomers, writeMockCustomers } from './mockApiService'
 import { mockOfficerRepository } from './adminMockRepository'
 import { apiRequest, NetworkError } from './apiClient'
 import { cacheGet, cachePut } from '../offline/offlineDb'
-import { applyConsentsToCustomers, applyQueueToCustomers, currentOwner, enqueueReading, listConsents, listQueue, syncNow } from '../offline/syncEngine'
+import { applyConsentsToCustomers, applyQueueToCustomers, applySharesToCustomers, currentOwner, enqueueReading, listConsents, listQueue, listShares, syncNow } from '../offline/syncEngine'
 
 export type FieldRepository = {
   getDashboard(): Promise<FieldDashboardSummary>
@@ -33,6 +33,10 @@ export type FieldDashboardSummary = {
   meterDrums: number
   /** Nombre del acueducto (responsable de los datos en la autorización). */
   organizationName?: string
+  /** Teléfono o WhatsApp del acueducto, para el recibo. */
+  organizationPhone?: string
+  /** Medios de pago activos («Nequi», «Daviplata»…), para el recibo. */
+  paymentMethods?: string[]
 }
 
 
@@ -218,7 +222,7 @@ export async function routeSavedAt(): Promise<string | null> {
 export const realFieldRepository: FieldRepository = {
   async getDashboard() {
     return await withRouteCache('dashboard', async () => {
-    const response = await apiRequest<{ data: { assigned_customers: number; monthly_bill_total: number; paid_customers: number; pending_deposit_amount: number; pending_verification_amount: number; period: string; recorded_meters: number; water_rate_per_m3: number; admin_fee: number; late_fee: number; due_day: number; meter_drums?: number; organization_name?: string | null } }>('/petugas/dashboard')
+    const response = await apiRequest<{ data: { assigned_customers: number; monthly_bill_total: number; paid_customers: number; pending_deposit_amount: number; pending_verification_amount: number; period: string; recorded_meters: number; water_rate_per_m3: number; admin_fee: number; late_fee: number; due_day: number; meter_drums?: number; organization_name?: string | null; organization_phone?: string | null; payment_methods?: string[] } }>('/petugas/dashboard')
     const waterRate = Number(response.data.water_rate_per_m3)
     const adminFee = Number(response.data.admin_fee)
     const lateFee = Number(response.data.late_fee)
@@ -238,6 +242,8 @@ export const realFieldRepository: FieldRepository = {
       dueDay,
       meterDrums: Number(response.data.meter_drums ?? 5) || 5,
       organizationName: response.data.organization_name ?? undefined,
+      organizationPhone: response.data.organization_phone ?? undefined,
+      paymentMethods: response.data.payment_methods ?? [],
     }
     })
   },
@@ -266,7 +272,10 @@ export const realFieldRepository: FieldRepository = {
     return [...first.data, ...pages.flatMap((page) => page.data)]
     })
     // Readings still on the phone show as recorded on top of the route.
-    const customers = applyConsentsToCustomers(applyQueueToCustomers(downloaded, await listQueue().catch(() => [])), await listConsents().catch(() => []))
+    const customers = applySharesToCustomers(
+      applyConsentsToCustomers(applyQueueToCustomers(downloaded, await listQueue().catch(() => [])), await listConsents().catch(() => [])),
+      await listShares().catch(() => []),
+    )
     customers.forEach((customer) => realCustomerCache.set(customer.id, customer))
     return customers
   },

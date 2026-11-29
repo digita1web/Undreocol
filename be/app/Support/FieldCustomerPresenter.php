@@ -16,7 +16,7 @@ final class FieldCustomerPresenter
      */
     public static function make(Customer $customer, ?array $period = null): array
     {
-        $customer->loadMissing(['dusun', 'rt.parent']);
+        $customer->loadMissing(['dusun', 'latestReceiptShare', 'rt.parent']);
         // meterReadings + nested bill/payments/deposit are loaded once per
         // *page* by the caller (see Petugas\CustomerController::index) via
         // eager loading; loadMissing here only fires a query in the
@@ -55,6 +55,11 @@ final class FieldCustomerPresenter
             'billingPeriod' => $bill ? sprintf('%04d-%02d', $bill->period_year, $bill->period_month) : null,
             'lateFeeAmount' => (float) ($bill?->lateFeeAmount() ?? 0),
             'billStatus' => $billStatus,
+            'lastReceiptShare' => ($share = $customer->latestReceiptShare) ? [
+                'channel' => $share->channel,
+                'period' => $share->period,
+                'sharedAt' => $share->shared_at?->toIso8601String(),
+            ] : null,
             'contactConsentAt' => $customer->contact_consent_at?->toIso8601String(),
             'contactEmail' => $customer->contact_email,
             'contactPhone' => $customer->contact_phone,
