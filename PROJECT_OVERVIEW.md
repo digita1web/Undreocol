@@ -2,7 +2,7 @@
 
 > Sistema para acueductos comunitarios de Colombia. **Software propietario de Mateo Castro**, de uso por suscripción ([LICENSE](LICENSE), [AVISO-LEGAL.md](AVISO-LEGAL.md)).
 > **Stack:** Laravel 12 (PHP 8.4) + SQLite · React 19 + Vite 8 + TypeScript (app instalable con service worker) · Caddy (HTTPS local) · restic (copias cifradas).
-> **Última versión publicada:** v2026.11.22-2 ([Releases](https://github.com/digita1web/Undreocol/releases)) · **Página:** <https://digita1web.github.io/Undreocol/> · **Panel de licencias:** <https://undreocol-licencias.undreocol-servidor-licencias.workers.dev/panel>
+> **Última versión publicada:** v2026.11.29 (actualización automática; el instalador de la página es el 2026.11.24, la instalación base no cambió desde entonces) ([Releases](https://github.com/digita1web/Undreocol/releases)) · **Página:** <https://digita1web.github.io/Undreocol/> · **Panel de licencias:** <https://undreocol-licencias.undreocol-servidor-licencias.workers.dev/panel>
 
 Este documento explica **cómo está armado** el sistema. Para el estado y lo pendiente: [CONTINUIDAD.md](CONTINUIDAD.md). Para cómo se trabaja, las reglas y las trampas: [HARNESS.md](HARNESS.md). Para la instalación: [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md).
 
@@ -30,7 +30,7 @@ Este documento explica **cómo está armado** el sistema. Para el estado y lo pe
 
 | Carpeta | Qué hay |
 |---|---|
-| `be/` | Backend Laravel 12: API (`routes/api.php`), servicios, modelos, migraciones (SQLite), plantillas PDF (dompdf) y pruebas (`tests/Feature`, 107 pruebas) |
+| `be/` | Backend Laravel 12: API (`routes/api.php`), servicios, modelos, migraciones (SQLite), plantillas PDF (dompdf) y pruebas (`tests/Feature`, 134 pruebas) |
 | `fe/` | Frontend React: módulos `admin/` (oficina), `petugas/` (lector), `publik/` (sitio público) y `app/` (sesión, API, cola sin conexión, OCR) |
 | `instalacion/` | Instalador de Windows: `exe/undreocol.nsi` (asistente NSIS), `windows/scripts/*.ps1` (instalar, actualizar, copias, restaurar, desinstalar), `pruebas/` (las mismas en Linux) |
 | `landing/` | Página pública de descarga y contacto (GitHub Pages) |
@@ -48,6 +48,7 @@ Este documento explica **cómo está armado** el sistema. Para el estado y lo pe
 | Lecturas | `Petugas/MeterReadingController` (registro, **sincronización** idempotente, fotos), `Admin/MeterReadingConflictController` | `MeterReadingService` |
 | Facturas | `Admin/ReceiptController`, `Admin/PeriodController` | `ReceiptBatchService` (lotes, instantánea congelada), `ReceiptPdfService` (V1 o V2, 1/2/4 por hoja) |
 | Pagos y caja | `Admin/OfficePaymentController`, `Admin/CashController`, `Admin/ExpenseController`, `Admin/DepositController` | `OfficePaymentService`, `CashLedgerService`, `ExpenseService`, `DepositService` |
+| Contacto y recibos (Ley 1581) | `Petugas/ConsentController` (autorización con firma o de palabra), `Admin/CustomerConsentController` (retirar), `Petugas/ReceiptShareController` (constancia de recibo enviado) | `ConsentService` (celular/correo solo con autorización), `ReceiptShareService` (destino enmascarado) |
 | Informes y transparencia | `Admin/ReportController`, `Publik/TransparencyController`, `Publik/ContentController`, `Admin/PublicMapController`, `Admin/ProfileController` | `MonthlyReportService` |
 | Ajustes | `Admin/SettingController` (tarifa, periodo, medios de pago, formato de la factura, logo) | `Support/ReceiptLayout`, `Support/PaymentMethods` |
 | Licencia | `Admin/LicenseController` (estado, clave, activar, renovar) | `LicenseService` (Ed25519, sin internet, atada al PC) + `LicenseOnlineService` (activar y renovar con el servidor) + middleware `EnsureLicenseActive` (402 = solo consulta) |
@@ -71,6 +72,11 @@ Este documento explica **cómo está armado** el sistema. Para el estado y lo pe
    - Dos veces al día (1:00 p. m. y 4:30 p. m.), con `restic` cifrado.
    - Incluyen una copia consistente de la base, el `.env`, la CA de Caddy y las fotos.
    - Se guardan en la USB `UNDREOCOL` y en Cloudflare R2. La restauración en un PC nuevo conserva el certificado de los celulares.
+
+6. **Recibo por WhatsApp o correo.**
+   - El lector pide la **autorización de datos** al suscriptor: lee un texto corto, el suscriptor firma con el dedo (o de palabra con testigo) y se guarda su celular o correo. Sin autorización no se guarda ninguno de los dos.
+   - Con la lectura del mes, el celular arma el recibo (valor del servidor; sin señal, la misma fórmula con aviso) y abre **WhatsApp (`wa.me`) o el correo** con el texto listo. Lo envía la app del lector, nunca el PC de la oficina.
+   - Autorizaciones y constancias de envío viajan por la **misma cola sin señal** que las lecturas (UUID, sin duplicados).
 
 ## 5. Datos en el PC de la oficina
 

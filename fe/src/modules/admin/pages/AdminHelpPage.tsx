@@ -6,10 +6,14 @@ export function AdminHelpPage() {
     ['Inicio', ['Revise los indicadores principales y la actividad reciente.', 'Revise lo recaudado en el mes y las facturas por pagar.', 'Use el botón de caja para ver los movimientos.'], 'Los indicadores cambian cuando se registran o verifican movimientos.'],
     ['Suscriptores', ['Busque por código, nombre o zona.', 'Use Agregar/Editar para actualizar datos y zona.', 'Abra Detalle para ver lecturas e historial de facturas.'], 'Elimine solo registros mal digitados: cada suscriptor tiene lecturas, recibos y pagos asociados.'],
     ['Lectores', ['Agregue un lector para crear su cuenta de campo.', 'Elija sector, zona y manzana disponibles.', 'Use Detalle/Editar para cambiar sus zonas.'], 'Las zonas en gris ya están asignadas a otro lector.'],
-    ['Imprimir recibos', ['Elija lector y periodo.', 'Marque los recibos sin imprimir.', 'Revise la vista previa e imprima (3 recibos por hoja).'], 'Si corrige una lectura, el recibo debe imprimirse de nuevo.'],
+    ['Conectar un celular', ['Abra Registros → Conectar un celular.', 'El lector escanea el código QR con el celular conectado al Wi‑Fi de la oficina.', 'Siga los pasos para instalar el certificado y la app.'], 'El celular debe estar en la misma red Wi‑Fi que este PC.'],
+    ['Imprimir recibos', ['Elija lector y periodo.', 'Marque los recibos sin imprimir.', 'Revise la vista previa e imprima (1, 2 o 4 recibos por hoja, según Ajustes → Formato del recibo).'], 'Si corrige una lectura, el recibo debe imprimirse de nuevo.'],
+    ['Conflictos de lecturas', ['Abra Facturación → Conflictos de lecturas.', 'Compare la lectura guardada con la que llegó del celular y mire la foto del medidor.', 'Pulse Usar la del celular o Conservar registrada.'],'El sistema nunca reemplaza solo una lectura: si dos llegan para el mismo mes, decide la administración.'],
     ['Registrar pagos', ['Busque al suscriptor por código, nombre o dirección.', 'Pulse Registrar pago, elija el medio (Nequi, Daviplata o transferencia) y escriba el número de comprobante.', 'Use la fecha en que se recibió el dinero: de ella depende el recargo por mora.'], 'Si se equivocó, anule el pago indicando el motivo: la factura vuelve a quedar pendiente y el comprobante se puede volver a usar.'],
     ['Caja y gastos', ['Registre ingresos o traslade dinero entre cajas.', 'Registre los gastos con su soporte.', 'Registre en caja para que cambien el saldo y el resumen.'], 'Los soportes solo los ve la administración; nunca salen en el sitio público.'],
     ['Informe mensual', ['Elija el periodo.', 'Revise ingresos, gastos y saldo.', 'Descargue en PDF/Word o imprima el informe.'], 'Verifique que todos los movimientos estén registrados antes del informe final.'],
+    ['Recibos por WhatsApp o correo', ['Los envía el lector desde su celular, solo a suscriptores que autorizaron sus datos (con firma o de palabra con testigo).', 'Cada envío queda registrado con la fecha, el lector y el canal.'], 'Si un suscriptor pide que ya no le escriban, la autorización se retira y se borran su celular y su correo.'],
+    ['Licencia y actualizaciones', ['En Ajustes → Licencia vea hasta cuándo está vigente y active el PC con el correo y la contraseña del acueducto.', 'En Ajustes → Actualizaciones vea si hay una versión nueva y pulse Actualizar ahora.'], 'Antes de actualizar, el sistema hace una copia de seguridad. Sus datos no se borran.'],
   ]
 
   return (
@@ -24,7 +28,7 @@ export function AdminHelpPage() {
         <div className="developer-card">
           <small>UndreoCol</small>
           <strong>Creador: Mateo Castro</strong>
-          <span>Software libre (licencia MIT)</span>
+          <span>Software propietario, de uso por suscripción</span>
         </div>
       </section>
       <section className="help-guide-list">

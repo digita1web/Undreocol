@@ -24,6 +24,7 @@ UndreoCol está pensado para el acueducto de un barrio o una vereda. Se instala 
 - **Tarifa sencilla:** `total = consumo (m³) × valor del m³ + cargo fijo`. El cargo fijo tiene nombre editable (por defecto *Mantenimiento alcantarillado*, $ 5.000) y hay un recargo por mora configurable. No maneja estratos ni subsidios.
 - **Pagos solo en la oficina:** el administrador los registra en *Facturación → Registrar pagos*, por Nequi, Daviplata o transferencia (efectivo opcional), con número de comprobante. No hay pagos en línea y el lector no recibe dinero.
 - **App del lector que funciona sin señal:** el lector descarga su ruta con señal, registra lecturas en el barrio sin cobertura y estas se envían solas al volver la conexión (por ejemplo, con el Wi‑Fi de la oficina). Reenviar nunca duplica una lectura.
+- **Recibo por WhatsApp o correo:** el suscriptor autoriza el uso de sus datos con su firma en el celular del lector (Ley 1581) y desde ahí el lector le envía el recibo del mes por WhatsApp o correo, también sin señal. Cada envío queda registrado.
 - **Foto obligatoria del medidor y OCR en el celular:** sin foto no se guarda la lectura. El OCR (Tesseract.js, sin conexión) **solo sugiere** el número; el lector siempre lo confirma o lo escribe.
 - **Conflictos que revisa el administrador:** si ya existe una lectura del suscriptor en ese mes, no se sobrescribe; el administrador decide en *Facturación → Conflictos de lecturas*, y puede ver la foto.
 - **Instalador para Windows:** HTTPS en la red local con certificado propio, arranque automático al encender el PC, copias de seguridad **cifradas** a una memoria USB y a Cloudflare R2 dos veces al día (1:00 p. m. y 4:30 p. m.), restauración en un PC nuevo y actualización sin perder datos.
@@ -38,8 +39,9 @@ UndreoCol está pensado para el acueducto de un barrio o una vereda. Se instala 
 | Interfaz en español, recibo editable, logo, pesos (COP) | ✅ Hecho |
 | Pagos en la oficina y lector solo de lecturas | ✅ Hecho |
 | Lectura sin conexión, sincronización sin duplicados y conflictos | ✅ Hecho (probado con la red cortada en un navegador real) |
+| Autorización de datos y recibo por WhatsApp o correo desde el celular | ✅ Hecho (probado en navegador, con y sin red). Falta probarlo en celulares Android reales |
 | Foto obligatoria y OCR en el celular | ✅ Hecho. **Falta medir la precisión** con fotos reales de medidores en campo |
-| Instalador de Windows, HTTPS local, copias, restauración y actualización | 🟡 **Hecho y probado en Linux. Todavía NO se ha probado en un PC con Windows real, ni en celulares Android reales, ni con una cuenta real de Cloudflare R2** |
+| Instalador de Windows, HTTPS local, copias, restauración y actualización | 🟡 **Hecho y probado en Linux.** En Windows: se instaló en una máquina virtual con Windows 10 (2026-11-28) y un PC con Windows 11 lo bloqueó el Control Inteligente de Aplicaciones (falta la firma digital). **Falta la lista completa en un PC real, celulares Android reales y una cuenta real de Cloudflare R2** |
 | Cloudflare Tunnel (sincronizar desde cualquier lugar) | ⏳ Opcional, cuando haya presupuesto |
 | Medidores digitales | ⏳ Futuro |
 
