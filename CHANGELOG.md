@@ -7,6 +7,8 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Corregido
+- **Botón «Ingresar» en la portada pública:** la portada que se abre al instalar no tenía cómo llegar al inicio de sesión (el botón estaba en un componente sin uso). Ahora hay un botón «Ingresar» en la barra de arriba y en el menú del celular.
+- El acceso directo «UndreoCol» (escritorio y menú Inicio) y «Abrir UndreoCol ahora» del final de la instalación abren directo la pantalla de ingreso (`/login`), no la portada pública.
 - Página de **Ayuda** del lector y del administrador al día: foto obligatoria, trabajo sin señal, envío del recibo, conflictos de lecturas, conectar un celular, licencia y actualizaciones. Ya no dice «software libre (licencia MIT)»: UndreoCol es software propietario.
 
 ## [2026.11.29] — 2026-11-29

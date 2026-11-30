@@ -30,6 +30,7 @@ type PublicLandingPageProps = {
   faqs?: Array<{ answer: string; id: string; question: string }>
   mapSettings?: PublicMapSettings
   members?: PublicMember[]
+  onLogin?: () => void
   profile?: PublicProfileContent
   serviceCards?: PublicServiceCard[]
   summary?: { activeCustomers: number; overduePercentage: number; servedAreas: string[] }
@@ -53,6 +54,7 @@ export function PublicLandingPage({
   faqs = publicFaq.flatMap((group) => group.items).map((faq, index) => ({ ...faq, id: `default-${index + 1}` })),
   mapSettings = defaultPublicMapSettings,
   members = defaultPublicMembers,
+  onLogin,
   profile = defaultPublicProfile,
   serviceCards = defaultPublicServiceCards,
   summary,
@@ -286,6 +288,15 @@ export function PublicLandingPage({
                 {item.label}
               </button>
             ))}
+            {onLogin && (
+              <button
+                className="ml-2 rounded-xl bg-white px-5 py-2.5 text-sm font-extrabold text-[#007A55] shadow-sm ring-1 ring-emerald-200 transition-all duration-300 hover:-translate-y-0.5 hover:bg-emerald-50"
+                onClick={onLogin}
+                type="button"
+              >
+                Ingresar
+              </button>
+            )}
           </div>
 
           <button
@@ -310,6 +321,11 @@ export function PublicLandingPage({
                 {item.label}
               </button>
             ))}
+            {onLogin && (
+              <button className="rounded-xl bg-[#007A55] px-4 py-3 text-sm font-extrabold text-white" onClick={onLogin} type="button">
+                Ingresar
+              </button>
+            )}
           </div>
         )}
       </nav>

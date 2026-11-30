@@ -340,6 +340,7 @@ function App() {
           expenses={expenses}
           mapSettings={publicMapSettings}
           members={publicMembersState}
+          onLogin={goToLogin}
           profile={publicProfileContent}
           faqs={publicFaqsState}
           serviceCards={publicServiceCardsState}
