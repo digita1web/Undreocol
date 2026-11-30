@@ -7,7 +7,7 @@ export type FieldCustomer = {
   paymentId?: number
   name: string
   address: string
-  dusun: 'Dusun 1' | 'Dusun 3'
+  dusun: 'Sector 1' | 'Sector 3'
   rw: string
   rt: string
   kampung: string
@@ -108,7 +108,7 @@ export type FieldProfile = {
 }
 
 export const fieldCustomersSeed: FieldCustomer[] = presentationCustomers
-  .filter((customer) => customer.area.includes('Dusun 3'))
+  .filter((customer) => customer.area.includes('Sector 3'))
   .slice(0, 48)
   .map((customer, index) => {
     const area = parseArea(customer.area)
@@ -122,7 +122,7 @@ export const fieldCustomersSeed: FieldCustomer[] = presentationCustomers
       billAmount: hasMeter ? usage * 3000 + 5000 : 0,
       billStatus: isPaid ? 'Sudah Membayar' : 'Menunggak',
       currentMeter: hasMeter ? lastMeter + usage : lastMeter,
-      dusun: 'Dusun 3',
+      dusun: 'Sector 3',
       id: customer.id,
       kampung: area.kampung,
       lastMeter,
@@ -142,7 +142,7 @@ export const fieldProfileSeed: FieldProfile = {
   username: 'budi.santoso',
   phone: '0877-6543-2109',
   role: 'Petugas Penagih',
-  area: 'Dusun 3: Banceuy, Pasir Peucang, Babakan Sari, Sukaasih',
+  area: 'Sector 3: San Jorge, El Mirador, Villa Rosa, Santa Ana',
   gender: 'Laki-laki',
   avatar: 'BS',
   status: 'Aktif',
@@ -154,8 +154,8 @@ function parseArea(area: string) {
 
   return {
     kampung,
-    rt: parts.find((part) => part.startsWith('RT')) ?? 'RT 01',
-    rw: parts.find((part) => part.startsWith('RW')) ?? 'RW 06',
+    rt: parts[2] || 'Manzana 1',
+    rw: parts[1] || 'Zona 6',
   }
 }
 

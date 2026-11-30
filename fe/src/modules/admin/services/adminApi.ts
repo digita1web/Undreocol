@@ -32,7 +32,7 @@ type LaravelPaginator<T> = {
 
 export type ApiRegion = {
   capacity_households?: number
-  dusun: 'Dusun 1' | 'Dusun 3' | string
+  dusun: 'Sector 1' | 'Sector 3' | string
   dusun_id?: number
   dusunId?: number
   households: number

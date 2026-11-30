@@ -2,7 +2,7 @@
 
 Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
-**Última actualización:** 2026-11-30 (la portada pública no tenía botón «Ingresar» y los accesos directos abrían la portada; corregido y probado, instalador nuevo armado, sin publicar; antes, el 2026-11-29: «Enviar recibo» fase 2 publicada en la v2026.11.29).
+**Última actualización:** 2026-11-30 (prueba en Windows 11: la portada no tenía «Ingresar» y mostraba zonas de ejemplo en indonesio; corregido. El administrador ya escribe zonas nuevas al crear un lector, con Limonar, Soacha, Cundinamarca por defecto. **Pendiente de decidir:** mapa con API, ver §8c-bis; sin publicar).
 
 ---
 
@@ -39,6 +39,8 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | 9b | **«Enviar recibo», fase 2:** generar el recibo en el celular y enviarlo por **WhatsApp** (texto, `wa.me`) y correo; registro de envíos (`receipt_shares`) y botón en el detalle | ✅ Publicado en la v2026.11.29; probado en navegador con y sin red (ver §8b). Falta en celulares reales |
 | 6 | **Camino B** (decisión del usuario: después de A): dominio propio (~USD 10/año) + Cloudflare Tunnel por acueducto. Sin certificado que instalar; sincroniza desde cualquier lugar con internet | ⏳ Cuando el usuario compre el dominio |
 | 7 | Medidores digitales; eventualmente todo en Cloudflare (Workers + D1, que es SQLite) | ⏳ Futuro |
+
+**Pendiente de decidir — mapa con API (pedido del usuario, 2026-11-30):** hoy el «mapa de la red de agua» de la página pública es una **imagen** que sube el administrador. Se pidió que sea un mapa real (marcado por el administrador, centrado en Limonar, Soacha, Cundinamarca). Opción recomendada: Leaflet + OpenStreetMap (gratis, sin llave), con el administrador marcando puntos y zonas; necesita internet en el navegador de quien lo ve y habría que permitir `tile.openstreetmap.org` en la política de seguridad de Caddy. Sin internet se mostraría la imagen de respaldo.
 
 ---
 

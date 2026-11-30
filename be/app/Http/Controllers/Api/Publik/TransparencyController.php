@@ -41,7 +41,7 @@ class TransparencyController extends Controller
                     ->groupBy(function (Customer $customer) {
                         $rt = $customer->rt;
 
-                        return implode('|', [$rt?->parent?->code ?? 'RW -', $rt?->code ?? 'RT -', $rt?->kampung ?? '-']);
+                        return implode('|', [$rt?->parent?->code ?? $rt?->parent?->name ?? 'Zona -', $rt?->code ?? $rt?->name ?? 'Manzana -', $rt?->kampung ?? '-']);
                     })
                     ->map(function ($rtCustomers, string $key) use ($includeCustomers) {
                         [$rw, $rt, $kampung] = explode('|', $key);

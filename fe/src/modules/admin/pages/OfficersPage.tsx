@@ -7,11 +7,12 @@ import { PhotoPicker } from '../../../components/PhotoPicker'
 import { StatCard } from '../../../components/StatCard'
 import { TableCard } from '../../../components/TableCard'
 import type { Officer, SetPage } from '../../../types'
-import { areaUnits } from '../data/regionData'
+import { MUNICIPIO_POR_DEFECTO, SECTOR_POR_DEFECTO } from '../../../utils/ubicacion'
 import {
   createAdminOfficer,
   getAdminOfficers,
-  getAdminRegions,
+  createWilayah,
+getAdminRegions,
   updateAdminOfficer,
   type ApiRegion,
 } from '../services/adminApi'
@@ -62,19 +63,11 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
   const [selectedRw, setSelectedRw] = useState('')
   const [selectedRtId, setSelectedRtId] = useState('')
   const [pageNumber, setPageNumber] = useState(1)
+  const [isNewZoneOpen, setIsNewZoneOpen] = useState(false)
+  const [newZone, setNewZone] = useState({ dusun: SECTOR_POR_DEFECTO, kampung: '', rt: '', rw: '' })
+  const [isCreatingZone, setIsCreatingZone] = useState(false)
   const pageSize = 15
-  const regionSource = regions.length
-    ? regions.filter((region) => region.households > 0 || form.regionIds.includes(region.id))
-    : areaUnits.map((unit, index) => ({
-      dusun: unit.dusun,
-      households: unit.households,
-      id: index + 1,
-      is_assigned: false,
-      kampung: unit.kampung,
-      name: unit.rt,
-      rt: unit.rt,
-      rw: unit.rw,
-    } satisfies ApiRegion))
+  const regionSource = regions
   const availableDusun = Array.from(new Set(regionSource.map((region) => region.dusun)))
   const selectedRegions = regionSource.filter((region) => form.regionIds.includes(region.id))
   const assignedCustomers = selectedRegions.reduce((total, region) => total + region.households, 0)
@@ -185,6 +178,36 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
 
     toggleRegion(region)
     setSelectedRtId('')
+  }
+
+  async function createAndAddZone() {
+    const zone = { dusun: newZone.dusun.trim(), kampung: newZone.kampung.trim(), rt: newZone.rt.trim(), rw: newZone.rw.trim() }
+
+    if (!zone.dusun || !zone.rw || !zone.rt || !zone.kampung) {
+      setApiError('Escriba el sector, la zona, la manzana y el barrio para crear la zona nueva.')
+      return
+    }
+
+    setIsCreatingZone(true)
+    setApiError(null)
+
+    try {
+      await createWilayah(zone)
+      const freshRegions = await getAdminRegions()
+      const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+      const created = freshRegions.find((region) => same(region.dusun, zone.dusun) && same(region.rw, zone.rw) && same(region.rt, zone.rt) && same(region.kampung, zone.kampung))
+
+      setRegions(freshRegions)
+      if (created && !assignedRegionIds.has(created.id) && !form.regionIds.includes(created.id)) {
+        setForm((currentForm) => ({ ...currentForm, regionIds: [...currentForm.regionIds, created.id] }))
+      }
+      setNewZone({ dusun: zone.dusun, kampung: '', rt: '', rw: zone.rw })
+      setIsNewZoneOpen(false)
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'No se pudo crear la zona.')
+    } finally {
+      setIsCreatingZone(false)
+    }
   }
 
   async function submitOfficer(event: FormEvent<HTMLFormElement>) {
@@ -322,7 +345,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
             <div className="modal-grid officer-modal-grid">
               <label>Nombre<input required onChange={(event) => updateField('name', event.target.value)} value={form.name} /></label>
               <label>Usuario<input required onChange={(event) => updateField('username', event.target.value)} value={form.username} /></label>
-              <label>No. HP / Password Login<input required onChange={(event) => updateField('phone', event.target.value)} value={form.phone} /></label>
+              <label>Celular<input required onChange={(event) => updateField('phone', event.target.value)} value={form.phone} /></label>
               <label>
                 Estado
                 <select className="input-select" onChange={(event) => updateField('status', event.target.value as Officer['status'])} value={form.status}>
@@ -349,7 +372,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
                     </select>
                   </label>
                   <label>
-                    RW
+                    Zona
                     <select className="input-select" disabled={!selectedDusun} onChange={(event) => { setSelectedRw(event.target.value); setSelectedRtId('') }} value={selectedRw}>
                       <option value="">Seleccione zona</option>
                       {availableRw.map((rw) => <option key={rw}>{rw}</option>)}
@@ -374,6 +397,39 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
                     <Icon name="plus" />
                     Agregar
                   </button>
+                </div>
+                <div className="new-zone-box">
+                  <button className="ghost small" onClick={() => setIsNewZoneOpen((open) => !open)} type="button">
+                    <Icon name="plus" />
+                    {isNewZoneOpen ? 'Cerrar' : 'Crear zona nueva (escribirla)'}
+                  </button>
+                  {isNewZoneOpen && (
+                    <div className="assignment-picker">
+                      <label>
+                        Sector
+                        <input list="officer-new-sector" onChange={(event) => setNewZone((current) => ({ ...current, dusun: event.target.value }))} placeholder={`Ejemplo: ${SECTOR_POR_DEFECTO}`} value={newZone.dusun} />
+                        <datalist id="officer-new-sector">
+                          {availableDusun.map((dusun) => <option key={dusun} value={dusun} />)}
+                        </datalist>
+                      </label>
+                      <label>
+                        Zona
+                        <input onChange={(event) => setNewZone((current) => ({ ...current, rw: event.target.value }))} placeholder="Ejemplo: Zona 1" value={newZone.rw} />
+                      </label>
+                      <label>
+                        Manzana
+                        <input onChange={(event) => setNewZone((current) => ({ ...current, rt: event.target.value }))} placeholder="Ejemplo: Manzana 1" value={newZone.rt} />
+                      </label>
+                      <label>
+                        Barrio
+                        <input onChange={(event) => setNewZone((current) => ({ ...current, kampung: event.target.value }))} placeholder="Nombre del barrio" value={newZone.kampung} />
+                      </label>
+                      <button className="primary small" disabled={isCreatingZone} onClick={() => void createAndAddZone()} type="button">
+                        {isCreatingZone ? 'Creando...' : 'Crear y agregar'}
+                      </button>
+                      <small>Ubicación: {MUNICIPIO_POR_DEFECTO}. Si el sector o la zona ya existe, escriba el mismo nombre para no duplicarla.</small>
+                    </div>
+                  )}
                 </div>
                 <div className="selected-area-list">
                   {selectedRegions.length === 0 && <small>No ha seleccionado zonas.</small>}

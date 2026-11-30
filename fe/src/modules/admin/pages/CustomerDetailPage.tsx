@@ -122,10 +122,10 @@ function parseCustomerArea(area: string) {
   const [location = '', kampung = '-'] = area.split(' - ')
   const parts = location.split('/').map((part) => part.trim())
   return {
-    dusun: parts.find((part) => part.startsWith('Dusun')) ?? '-',
+    dusun: parts[0] || '-',
     kampung,
-    rt: parts.find((part) => part.startsWith('RT')) ?? '-',
-    rw: parts.find((part) => part.startsWith('RW')) ?? '-',
+    rt: parts[2] || '-',
+    rw: parts[1] || '-',
   }
 }
 

@@ -76,8 +76,8 @@ function findOfficerName(area: string) {
 
   // Old browser caches may predate the `dusun` field on officers. Keep the
   // seeded regional assignment deterministic until those records are edited.
-  if (area.startsWith('Dusun 3')) return officers.find((officer) => officer.name === 'Budi Santoso')?.name ?? 'Budi Santoso'
-  if (area.startsWith('Dusun 1')) return officers.find((officer) => officer.name === 'Asep Rahmat')?.name ?? 'Asep Rahmat'
+  if (area.startsWith('Sector 3')) return officers.find((officer) => officer.name === 'Budi Santoso')?.name ?? 'Budi Santoso'
+  if (area.startsWith('Sector 1')) return officers.find((officer) => officer.name === 'Asep Rahmat')?.name ?? 'Asep Rahmat'
   return officers[0]?.name ?? '-'
 }
 

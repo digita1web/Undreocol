@@ -1,5 +1,5 @@
 export type AreaUnit = {
-  dusun: 'Dusun 1' | 'Dusun 3'
+  dusun: 'Sector 1' | 'Sector 3'
   rw: string
   rt: string
   kampung: string
@@ -7,13 +7,13 @@ export type AreaUnit = {
 }
 
 export const areaUnits: AreaUnit[] = [
-  { dusun: 'Dusun 1', rw: 'RW 05', rt: 'RT 01', kampung: 'Tanjungsari', households: 22 },
-  { dusun: 'Dusun 1', rw: 'RW 05', rt: 'RT 02', kampung: 'Pasir Jati', households: 21 },
-  { dusun: 'Dusun 1', rw: 'RW 05', rt: 'RT 03', kampung: 'Cikawung', households: 21 },
-  { dusun: 'Dusun 3', rw: 'RW 06', rt: 'RT 01', kampung: 'Banceuy', households: 15 },
-  { dusun: 'Dusun 3', rw: 'RW 06', rt: 'RT 02', kampung: 'Pasir Peucang', households: 22 },
-  { dusun: 'Dusun 3', rw: 'RW 06', rt: 'RT 04', kampung: 'Babakan Sari', households: 38 },
-  { dusun: 'Dusun 3', rw: 'RW 06', rt: 'RT 05', kampung: 'Sukaasih', households: 29 },
+  { dusun: 'Sector 1', rw: 'Zona 5', rt: 'Manzana 1', kampung: 'La Esperanza', households: 22 },
+  { dusun: 'Sector 1', rw: 'Zona 5', rt: 'Manzana 2', kampung: 'El Prado', households: 21 },
+  { dusun: 'Sector 1', rw: 'Zona 5', rt: 'Manzana 3', kampung: 'Los Pinos', households: 21 },
+  { dusun: 'Sector 3', rw: 'Zona 6', rt: 'Manzana 1', kampung: 'San Jorge', households: 15 },
+  { dusun: 'Sector 3', rw: 'Zona 6', rt: 'Manzana 2', kampung: 'El Mirador', households: 22 },
+  { dusun: 'Sector 3', rw: 'Zona 6', rt: 'Manzana 4', kampung: 'Villa Rosa', households: 38 },
+  { dusun: 'Sector 3', rw: 'Zona 6', rt: 'Manzana 5', kampung: 'Santa Ana', households: 29 },
 ]
 
 export function formatArea(unit: AreaUnit) {

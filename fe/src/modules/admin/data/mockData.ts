@@ -90,16 +90,16 @@ export const expenseRows = presentationExpenses
 export { presentationBills }
 
 export const regionRows = [
-  ['Dusun 1', '90%', '135 / 150 KK telah membayar', 'blue'],
-  ['Dusun 2', '85%', '102 / 120 KK telah membayar', 'blue'],
-  ['Dusun 3', '82%', '139 / 170 KK telah membayar', 'orange'],
+  ['Sector 1', '90%', '135 / 150 KK telah membayar', 'blue'],
+  ['Sector 2', '85%', '102 / 120 KK telah membayar', 'blue'],
+  ['Sector 3', '82%', '139 / 170 KK telah membayar', 'orange'],
 ]
 
 export const rtRows = [
-  ['RT 01', '25', '23', '2', '92%'],
-  ['RT 02', '30', '23', '7', '76%'],
-  ['RT 03', '20', '18', '2', '90%'],
-  ['RT 04', '25', '18', '7', '72%'],
+  ['Manzana 1', '25', '23', '2', '92%'],
+  ['Manzana 2', '30', '23', '7', '76%'],
+  ['Manzana 3', '20', '18', '2', '90%'],
+  ['Manzana 4', '25', '18', '7', '72%'],
 ]
 
 export const unpaidCustomerRows = [

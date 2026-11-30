@@ -109,8 +109,8 @@ class ProfileController extends Controller
     {
         return OrganizationProfile::firstOrCreate([], [
             'description' => 'El administrador aún no completa la información pública.',
-            'name' => 'PAMSIMAS Tanjungsari',
-            'title' => 'Profil PAMSIMAS Tanjungsari',
+            'name' => 'Acueducto comunitario',
+            'title' => 'Perfil del acueducto',
         ]);
     }
 

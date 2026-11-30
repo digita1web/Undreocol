@@ -99,8 +99,8 @@ final class FieldCustomerPresenter
             'paymentProofPreview' => $payment?->proof_path ? asset('storage/'.$payment->proof_path) : null,
             'qrisProofName' => $payment?->qris_proof_path ? basename($payment->qris_proof_path) : null,
             'qrisProofPreview' => $payment?->qris_proof_path ? asset('storage/'.$payment->qris_proof_path) : null,
-            'rt' => $rt?->code ?? 'RT -',
-            'rw' => $rw?->code ?? 'RW -',
+            'rt' => $rt?->code ?? $rt?->name ?? 'Manzana -',
+            'rw' => $rw?->code ?? $rw?->name ?? 'Zona -',
             'zone' => trim(($customer->dusun?->name ?? 'Dusun').' / '.($rw?->code ?? '').' / '.($rt?->code ?? '').' - '.($rt?->kampung ?? '-')),
         ];
     }

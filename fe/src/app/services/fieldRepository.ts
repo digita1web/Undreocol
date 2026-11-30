@@ -58,8 +58,8 @@ function parseArea(area: string) {
   const parts = location.split('/').map((part) => part.trim())
   return {
     kampung,
-    rt: parts.find((part) => part.toUpperCase().startsWith('RT')) ?? 'RT 01',
-    rw: parts.find((part) => part.toUpperCase().startsWith('RW')) ?? 'RW 06',
+    rt: parts[2] || 'Manzana 1',
+    rw: parts[1] || 'Zona 6',
   }
 }
 
@@ -94,7 +94,7 @@ function toFieldCustomer(customer: Customer, legacy?: FieldCustomer): FieldCusto
           : 'Menunggak',
     currentMeter: meterEnd,
     depositStatus: legacy?.depositStatus,
-    dusun: customer.area.startsWith('Dusun 1') ? 'Dusun 1' : 'Dusun 3',
+    dusun: customer.area.startsWith('Sector 1') ? 'Sector 1' : 'Sector 3',
     id: customer.id,
     kampung: area.kampung,
     lastMeter: meterStart,

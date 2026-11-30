@@ -6,7 +6,15 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 
 ## [Sin publicar]
 
+### Agregado
+- **Zonas escritas por el administrador al crear un lector:** en «Agregar lector» hay un botón **«Crear zona nueva (escribirla)»**: se escribe el sector, la zona, la manzana y el barrio, se crea y queda asignada al lector sin salir del formulario. El sector viene sugerido como **Limonar** y se indica la ubicación **Soacha, Cundinamarca** (también en el formulario de zonas de Suscriptores). El administrador puede escribir cualquier otro sector o barrio.
+- Prueba de punta a punta `scripts/e2e_zonas_lector.mjs` (navegador real, base limpia).
+- `check_i18n.py` ahora también detecta etiquetas indonesias que no son palabras comunes (RW, RT, Dusun, «No. HP», «Password Login», Tanjungsari).
+
 ### Corregido
+- **Zonas de ejemplo en indonesio:** en una instalación nueva, «Agregar lector» y «Suscriptores» mostraban zonas inventadas («Dusun 1 / RW 05 / RT 01 - Tanjungsari»). Ya no hay zonas de ejemplo: solo aparecen las que cree el administrador. Las zonas vacías (sin suscriptores) ahora sí se pueden asignar a un lector.
+- Etiquetas «RW» y «No. HP / Password Login» pasaron a «Zona» y «Celular». Los textos de reserva («RT -», «RW -») pasaron a «Manzana -» y «Zona -», y el perfil por defecto ya no dice «PAMSIMAS Tanjungsari» sino «Acueducto comunitario».
+- Con zonas con nombres propios, el sector, la zona y la manzana de un suscriptor se leían mal en varias pantallas (esperaban nombres que empezaran por «Dusun», «RW» o «RT»): ahora se leen por posición.
 - **Botón «Ingresar» en la portada pública:** la portada que se abre al instalar no tenía cómo llegar al inicio de sesión (el botón estaba en un componente sin uso). Ahora hay un botón «Ingresar» en la barra de arriba y en el menú del celular.
 - El acceso directo «UndreoCol» (escritorio y menú Inicio) y «Abrir UndreoCol ahora» del final de la instalación abren directo la pantalla de ingreso (`/login`), no la portada pública.
 - Página de **Ayuda** del lector y del administrador al día: foto obligatoria, trabajo sin señal, envío del recibo, conflictos de lecturas, conectar un celular, licencia y actualizaciones. Ya no dice «software libre (licencia MIT)»: UndreoCol es software propietario.

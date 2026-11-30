@@ -95,6 +95,12 @@ ADMIN_PASS=Prueba-2026 node scripts/e2e_autorizacion.mjs /tmp/capturas   # sale 
 ADMIN_PASS=Prueba-2026 node scripts/e2e_recibo.mjs /tmp/capturas   # sale con 1 si algo falla (puerto CDP 9337)
 ```
 
+**Prueba de zonas del lector** ([scripts/e2e_zonas_lector.mjs](scripts/e2e_zonas_lector.mjs)). Mismo montaje, base **limpia**. Verifica que «Agregar lector» no muestre zonas de ejemplo ni texto indonesio, que «Crear zona nueva» venga con el sector Limonar y Soacha, Cundinamarca, que la zona escrita quede asignada y que el lector se guarde:
+
+```bash
+ADMIN_PASS=Prueba-2026 node scripts/e2e_zonas_lector.mjs /tmp/capturas   # sale con 1 si algo falla (puerto CDP 9338)
+```
+
 **Prueba sin conexión** ([scripts/e2e_sin_conexion.mjs](scripts/e2e_sin_conexion.mjs)). Necesita la versión **compilada**, porque el service worker no existe en modo desarrollo. En lugar del paso 3:
 
 ```bash

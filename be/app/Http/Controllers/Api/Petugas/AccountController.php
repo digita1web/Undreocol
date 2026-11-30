@@ -18,7 +18,7 @@ class AccountController extends Controller
             return trim(sprintf(
                 '%s / %s / %s - %s',
                 $dusun?->name ?? 'Dusun',
-                $rw?->code ?? $rw?->name ?? 'RW',
+                $rw?->code ?? $rw?->name ?? 'Zona',
                 $region->code ?? $region->name,
                 $region->kampung ?? '-'
             ));

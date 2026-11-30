@@ -5,7 +5,7 @@ import { PageHeader } from '../../../components/PageHeader'
 import { StatCard } from '../../../components/StatCard'
 import { TableCard } from '../../../components/TableCard'
 import type { Customer, SetPage } from '../../../types'
-import { areaUnits } from '../data/regionData'
+import { MUNICIPIO_POR_DEFECTO, SECTOR_POR_DEFECTO } from '../../../utils/ubicacion'
 import { createAdminCustomer, createWilayah, deleteAdminCustomer, getAdminCustomerPage, getAdminRegions, updateAdminCustomer, type ApiRegion } from '../services/adminApi'
 
 type CustomersPageProps = {
@@ -53,22 +53,11 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
   const [summary, setSummary] = useState({ active: 0, attention: 0, total: 0 })
   const [reloadNonce, setReloadNonce] = useState(0)
   const [isWilayahModalOpen, setIsWilayahModalOpen] = useState(false)
-  const [wilayahForm, setWilayahForm] = useState({ dusun: '', kampung: '', rt: '', rw: '' })
+  const [wilayahForm, setWilayahForm] = useState({ dusun: SECTOR_POR_DEFECTO, kampung: '', rt: '', rw: '' })
   const [isSavingWilayah, setIsSavingWilayah] = useState(false)
   const pageSize = 15
   const deferredQuery = useDeferredValue(query)
-  const regionSource = regions.length
-    ? regions
-    : areaUnits.map((unit, index) => ({
-      dusun: unit.dusun,
-      households: unit.households,
-      id: index + 1,
-      is_assigned: false,
-      kampung: unit.kampung,
-      name: unit.rt,
-      rt: unit.rt,
-      rw: unit.rw,
-    } satisfies ApiRegion))
+  const regionSource = regions
   const paginatedCustomers = pageCustomers
   const selectedDusun = form.area && !form.area.includes('/') ? form.area : parseCustomerArea(form.area).dusun
   const selectedRw = form.address.match(/^\[rw:([^\]]+)\]/)?.[1] ?? ''
@@ -178,7 +167,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
     try {
       await createWilayah(wilayahForm)
       notify('Zona agregada.')
-      setWilayahForm({ dusun: '', kampung: '', rt: '', rw: '' })
+      setWilayahForm({ dusun: SECTOR_POR_DEFECTO, kampung: '', rt: '', rw: '' })
       setIsWilayahModalOpen(false)
       setReloadNonce((value) => value + 1)
     } catch (error) {
@@ -248,7 +237,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
         </label>
         <select className="input-select compact-select" onChange={(event) => setDraftFilters({ ...draftFilters, dusun: event.target.value })} value={draftFilters.dusun}>
           <option value="">Todos los sectores</option>
-          {Array.from(new Set((regions.length ? regions : areaUnits).map((unit) => unit.dusun))).map((dusun) => <option key={dusun}>{dusun}</option>)}
+          {Array.from(new Set(regions.map((unit) => unit.dusun))).map((dusun) => <option key={dusun}>{dusun}</option>)}
         </select>
         <select className="input-select compact-select" onChange={(event) => setDraftFilters({ ...draftFilters, status: event.target.value })} value={draftFilters.status}>
           <option value="">Todos los estados</option>
@@ -368,7 +357,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
                 </select>
               </label>
               <label>
-                RW
+                Zona
                 <select
                   className="input-select"
                   disabled={!selectedDusun || selectedDusun === '-'}
@@ -452,7 +441,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
                 <input
                   list="wilayah-dusun-options"
                   onChange={(event) => setWilayahForm((current) => ({ ...current, dusun: event.target.value }))}
-                  placeholder="Ejemplo: Sector 1"
+                  placeholder={`Ejemplo: ${SECTOR_POR_DEFECTO}`}
                   required
                   value={wilayahForm.dusun}
                 />
@@ -461,7 +450,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
                 </datalist>
               </label>
               <label>
-                RW
+                Zona
                 <input
                   onChange={(event) => setWilayahForm((current) => ({ ...current, rw: event.target.value }))}
                   placeholder="Ejemplo: Zona 1"
@@ -489,7 +478,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
               </label>
             </div>
             <div className="modal-foot">
-              <span className="helper">Si el sector o la zona ya existe, escriba exactamente el mismo nombre para no duplicarlo.</span>
+              <span className="helper">Ubicación: {MUNICIPIO_POR_DEFECTO}. Si el sector o la zona ya existe, escriba exactamente el mismo nombre para no duplicarlo.</span>
               <button className="ghost" onClick={() => setIsWilayahModalOpen(false)} type="button">
                 Cancelar
               </button>
@@ -511,8 +500,8 @@ function parseCustomerArea(area: string) {
   return {
     dusun: parts[0] || '-',
     kampung: kampung || '-',
-    rt: parts.find((part) => part.toUpperCase().startsWith('RT')) ?? '-',
-    rw: parts.find((part) => part.toUpperCase().startsWith('RW')) ?? '',
+    rt: parts[2] || '-',
+    rw: parts[1] || '',
   }
 }
 

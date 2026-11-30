@@ -88,8 +88,25 @@ def scan(paths, suffixes, skip=None):
     return hits
 
 
+# Etiquetas indonesias que el detector de palabras no ve (siglas, nombres propios, mezcla con inglés).
+ETIQUETAS = re.compile(r"^\s*(RW|RT|Dusun|Kampung)\s*$|\bNo\. HP\b|Password Login|Tanjungsari|PAMSIMAS Tanjungsari")
+
+
+def scan_etiquetas():
+    hits = []
+    for base, suffixes in (("fe/src", {".ts", ".tsx"}), ("be/app", {".php"})):
+        for f in sorted((ROOT / base).rglob("*")):
+            if f.suffix not in suffixes or FE_SKIP.search(str(f)):
+                continue
+            for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+                if ETIQUETAS.search(line):
+                    hits.append(f"{f.relative_to(ROOT)}:{n}: etiqueta indonesia | {line.strip()[:120]}")
+    return hits
+
+
 def main():
     hits = scan(["fe/src"], {".ts", ".tsx"}, FE_SKIP)
+    hits += scan_etiquetas()
     hits += scan(["be/app", "be/resources/views", "be/lang"], {".php"})
     for h in hits:
         print(h)
