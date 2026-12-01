@@ -3,11 +3,15 @@
 //  Para los PC de los acueductos (JSON):
 //    POST /api/activar   { correo, contrasena, instalacion, equipo }  → licencia atada a ese PC
 //    POST /api/renovar   { instalacion, secreto }                     → licencia con la fecha actual
+//    POST /api/latido    { instalacion, secreto, salud, uso }         → «sigo vivo» cada 10 min (panel en vivo)
 //    GET  /api/salud
 //  Para el proveedor (panel web en /panel, con usuario y contraseña).
 import QRCode from 'qrcode'
 import { aleatorio, b64u, claveTemporal, codigosEmergencia, firmarLicencia, hashClave, secretoTotp, sha256Hex, verificarClave, verificarTotp } from './cripto.js'
+import { Centro } from './centro.js'
 import { paginaAcueducto, paginaCodigosEmergencia, paginaCredenciales, paginaEntrar, paginaLista, paginaMiClave, paginaNuevo, paginaRespaldos, paginaSeguridad, paginaVerificar } from './panel.js'
+
+export { Centro }
 
 const ZONA = 'America/Bogota'
 const DIAS_SESION_HORAS = 12
@@ -19,6 +23,7 @@ export default {
       if (url.pathname === '/api/salud') return json({ estado: 'ok' })
       if (url.pathname === '/api/activar' && request.method === 'POST') return await activar(request, env)
       if (url.pathname === '/api/renovar' && request.method === 'POST') return await renovar(request, env)
+      if (url.pathname === '/api/latido' && request.method === 'POST') return await latido(request, env)
       if (url.pathname === '/' ) return Response.redirect(new URL('/panel', url), 302)
       if (url.pathname.startsWith('/panel')) return await panel(request, env, url)
       return json({ mensaje: 'No encontrado.' }, 404)
@@ -100,6 +105,13 @@ async function demasiadosIntentos(env, clave, limite) {
 
 async function evento(env, acueductoId, tipo, detalle) {
   await env.DB.prepare('INSERT INTO eventos (acueducto_id, tipo, detalle) VALUES (?, ?, ?)').bind(acueductoId, tipo, detalle ?? null).run()
+  // Aviso a los paneles abiertos (si falla, el historial ya quedó guardado).
+  try { await centro(env).fetch('https://centro/evento', { method: 'POST', body: JSON.stringify({ tipo, a: acueductoId, detalle: detalle ?? null }) }) } catch { /* sin panel en vivo */ }
+}
+
+/** El único «Centro de control» en vivo (Durable Object). */
+function centro(env) {
+  return env.CENTRO.get(env.CENTRO.idFromName('centro'))
 }
 
 async function leerJson(request) {
@@ -122,7 +134,7 @@ async function licenciaPara(env, acueducto, instalacionHash) {
 // ---------------------------------------------------------------- API de los PC
 
 async function activar(request, env) {
-  const { correo, contrasena, instalacion, equipo, salud } = await leerJson(request)
+  const { correo, contrasena, instalacion, equipo, salud, uso } = await leerJson(request)
   const correoN = String(correo || '').trim().toLowerCase()
   if (!correoN || !contrasena || !/^[A-Za-z0-9-]{16,80}$/.test(String(instalacion || ''))) {
     return json({ mensaje: 'Faltan el correo, la contraseña o el identificador del PC.' }, 422)
@@ -161,7 +173,7 @@ async function activar(request, env) {
     await env.DB.prepare("INSERT INTO instalaciones (acueducto_id, instalacion_hash, secreto_hash, equipo, ultima_conexion) VALUES (?, ?, ?, ?, datetime('now'))").bind(acueducto.id, instHash, secretoHash, String(equipo || '').slice(0, 80)).run()
   }
   const instFila = await env.DB.prepare('SELECT id FROM instalaciones WHERE acueducto_id = ? AND instalacion_hash = ? AND activa = 1').bind(acueducto.id, instHash).first()
-  if (instFila) await guardarSalud(env, instFila.id, salud)
+  if (instFila) await guardarSalud(env, instFila.id, salud, uso)
   if (!acueducto.clave_usada) await env.DB.prepare("UPDATE acueductos SET clave_usada = datetime('now') WHERE id = ?").bind(acueducto.id).run()
   await evento(env, acueducto.id, 'activacion', String(equipo || ''))
   return json({
@@ -197,15 +209,46 @@ function limpiarSalud(salud) {
   }
 }
 
-async function guardarSalud(env, instId, salud) {
+/** Conteos agregados del acueducto (nunca nombres ni datos de suscriptores). */
+function limpiarUso(uso) {
+  if (!uso || typeof uso !== 'object') return null
+  const n = (v) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.min(Math.round(Number(v)), 10_000_000) : null)
+  return { suscriptores: n(uso.suscriptores), lectores: n(uso.lectores), lecturas_mes: n(uso.lecturas_mes) }
+}
+
+async function guardarSalud(env, instId, salud, uso = null) {
   const s = limpiarSalud(salud)
   if (!s) return
-  await env.DB.prepare("UPDATE instalaciones SET version = ?, ultima_copia = ?, copias = ?, disco_gb = ?, reportado = datetime('now') WHERE id = ?")
-    .bind(s.version, s.ultima_copia, s.copias, s.disco_gb, instId).run()
+  const u = limpiarUso(uso)
+  await env.DB.prepare("UPDATE instalaciones SET version = ?, ultima_copia = ?, copias = ?, disco_gb = ?, uso = COALESCE(?, uso), reportado = datetime('now') WHERE id = ?")
+    .bind(s.version, s.ultima_copia, s.copias, s.disco_gb, u ? JSON.stringify(u) : null, instId).run()
+}
+
+/**
+ * Latido del PC (cada 10 minutos): «sigo vivo» + salud + uso. Es lo que mueve el panel en vivo.
+ * Cuesta una lectura de D1 y una llamada al Centro; D1 solo se escribe si algo cambió o cada 6 horas.
+ */
+async function latido(request, env) {
+  const { instalacion, secreto, salud, uso } = await leerJson(request)
+  if (!instalacion || !secreto) return json({ mensaje: 'Faltan datos.' }, 422)
+  const instHash = await sha256Hex(String(instalacion))
+  const fila = await env.DB.prepare('SELECT i.id AS inst_id, i.secreto_hash, a.id AS acueducto_id, a.estado FROM instalaciones i JOIN acueductos a ON a.id = i.acueducto_id WHERE i.instalacion_hash = ? AND i.activa = 1').bind(instHash).first()
+  if (!fila || fila.secreto_hash !== (await sha256Hex(String(secreto)))) {
+    return json({ mensaje: 'Este PC no está activado (o la licencia se pasó a otro PC).' }, 401)
+  }
+  const s = limpiarSalud(salud) ?? { version: null, ultima_copia: null, copias: '{}', disco_gb: null }
+  const u = limpiarUso(uso)
+  const estado = { v: s.version, uc: s.ultima_copia, cp: s.copias, d: s.disco_gb, u: u ? JSON.stringify(u) : null }
+  const r = await (await centro(env).fetch('https://centro/latido', { method: 'POST', body: JSON.stringify({ inst: fila.inst_id, acueducto: fila.acueducto_id, estado }) })).json()
+  if (r.persistir) {
+    await env.DB.prepare("UPDATE instalaciones SET version = ?, ultima_copia = ?, copias = ?, disco_gb = ?, uso = COALESCE(?, uso), ultima_conexion = datetime('now'), reportado = datetime('now') WHERE id = ?")
+      .bind(s.version, s.ultima_copia, s.copias, s.disco_gb, estado.u, fila.inst_id).run()
+  }
+  return json({ ok: true, siguiente_segundos: 600, cuenta: fila.estado })
 }
 
 async function renovar(request, env) {
-  const { instalacion, secreto, salud } = await leerJson(request)
+  const { instalacion, secreto, salud, uso } = await leerJson(request)
   if (!instalacion || !secreto) return json({ mensaje: 'Faltan datos.' }, 422)
   if (await demasiadosIntentos(env, 'renovar-ip:' + ip(request), 60)) return json({ mensaje: 'Demasiados intentos.' }, 429)
   const instHash = await sha256Hex(String(instalacion))
@@ -214,12 +257,29 @@ async function renovar(request, env) {
     return json({ mensaje: 'Este PC no está activado (o la licencia se pasó a otro PC). Actívelo con el correo y la contraseña del acueducto.' }, 401)
   }
   await env.DB.prepare("UPDATE instalaciones SET ultima_conexion = datetime('now') WHERE id = ?").bind(fila.inst_id).run()
-  await guardarSalud(env, fila.inst_id, salud)
+  await guardarSalud(env, fila.inst_id, salud, uso)
   if (fila.estado !== 'activo') return json({ estado: 'suspendido', mensaje: 'La cuenta está suspendida. Comuníquese con Mateo Castro.' }, 403)
   return json({ licencia: await licenciaPara(env, fila, instHash), vence: fila.vence, acueducto: fila.nombre })
 }
 
 // ---------------------------------------------------------------- panel del proveedor
+
+/** Acueductos (D1) + estado en vivo (Centro). Lo que dibuja el panel y lo que recibe por WebSocket. */
+async function modeloPanel(env) {
+  const { results } = await env.DB.prepare(`
+    SELECT a.id, a.nombre, a.nit, a.correo, a.vence, a.estado, a.clave_usada,
+           i.id AS inst_id, i.equipo, i.ultima_conexion, i.version, i.ultima_copia, i.copias, i.disco_gb, i.uso, i.reportado
+    FROM acueductos a LEFT JOIN instalaciones i ON i.id = (SELECT id FROM instalaciones WHERE acueducto_id = a.id AND activa = 1 ORDER BY id DESC LIMIT 1)
+    ORDER BY a.vence ASC`).all()
+  let vivo = {}
+  let ahora = Date.now()
+  try {
+    const r = await (await centro(env).fetch('https://centro/instantanea')).json()
+    vivo = r.vivo
+    ahora = r.ahora
+  } catch { /* sin estado en vivo: se muestra lo guardado en D1 */ }
+  return { hoy: hoy(), ahora, acueductos: results, vivo }
+}
 
 function tokenSesion(request) {
   return /(?:^|;\s*)sesion=([A-Za-z0-9_-]+)/.exec(request.headers.get('cookie') || '')?.[1]
@@ -381,12 +441,23 @@ async function panel(request, env, url) {
     return new Response(null, { status: 303, headers: { location: '/panel?aviso=' + encodeURIComponent('Contraseña cambiada. Las demás sesiones abiertas se cerraron.') } })
   }
 
+  // Lista de acueductos: la dibuja el navegador con estos datos y se mantiene al día por WebSocket.
+  if (url.pathname === '/panel/estado.json' && request.method === 'GET') {
+    return json(await modeloPanel(env))
+  }
+
+  if (url.pathname === '/panel/vivo') {
+    // Solo desde el propio panel (protege contra WebSockets abiertos desde otros sitios).
+    const origen = request.headers.get('origin')
+    if (origen && origen !== url.origin) return html('Solicitud rechazada.', 403)
+    return centro(env).fetch(request)
+  }
+
   if (url.pathname === '/panel' && request.method === 'GET') {
-    const { results } = await env.DB.prepare(`
-      SELECT a.*, i.equipo, i.ultima_conexion, i.version, i.ultima_copia, i.disco_gb, i.reportado
-      FROM acueductos a LEFT JOIN instalaciones i ON i.id = (SELECT id FROM instalaciones WHERE acueducto_id = a.id AND activa = 1 ORDER BY id DESC LIMIT 1)
-      ORDER BY a.vence ASC`).all()
-    return html(paginaLista(results, hoy(), admin.usuario, url.searchParams.get('aviso')))
+    const nonce = b64u(aleatorio(16))
+    const modelo = await modeloPanel(env)
+    const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; connect-src 'self' wss://${url.host} ws://${url.host}; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
+    return html(paginaLista(modelo, admin.usuario, url.searchParams.get('aviso'), nonce), 200, { 'content-security-policy': csp })
   }
 
   if (url.pathname === '/panel/nuevo') {

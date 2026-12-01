@@ -1,6 +1,8 @@
 ﻿# Actualización automática de UndreoCol (la ejecuta la tarea «UndreoCol - Actualizaciones»
 # cada 10 minutos, como SYSTEM). Casi siempre termina en un instante sin hacer nada.
 #
+# 0. Avisa al panel del proveedor que este PC está en línea (`undreocol:latido`): estado
+#    técnico y conteos, nunca datos de suscriptores.
 # 1. Pregunta al sistema si toca actualizar (`undreocol:actualizacion --preparar`): el
 #    sistema decide (pedido del administrador o modo automático de noche), descarga el
 #    paquete y verifica la FIRMA del proveedor y la huella SHA-256.
@@ -23,6 +25,10 @@ function Terminar([string]$Estado, [string]$Mensaje, [string]$Version) {
     if ($Version) { $a += "--intentada=$Version" }
     $null = Artisan -Argumentos $a -Silencioso -IgnorarError -Archivo $archivoLog
 }
+
+# «Sigo vivo» para el panel del proveedor (tiempo real). Primero, para que se envíe aunque la
+# actualización tarde o falle. No imprime nada, no falla y sin internet no hace nada.
+$null = Artisan -Argumentos @('undreocol:latido') -Silencioso -IgnorarError -Archivo 'latido.log'
 
 $salida = @(Artisan -Argumentos @('undreocol:actualizacion', '--preparar') -Silencioso -IgnorarError -Archivo $archivoLog)
 if ($script:UltimoCodigo -ne 0) {

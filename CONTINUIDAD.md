@@ -2,7 +2,7 @@
 
 Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en el mismo commit que el trabajo. Para retomar, se lee primero este archivo, después [HARNESS.md](HARNESS.md) (cómo se trabaja y se verifica) y [CHANGELOG.md](CHANGELOG.md) (qué cambió).
 
-**Última actualización:** 2026-11-30 (prueba en Windows 11: la portada no tenía «Ingresar» y mostraba zonas de ejemplo en indonesio; corregido. El administrador ya escribe zonas nuevas al crear un lector, con Limonar, Soacha, Cundinamarca por defecto. **Pendiente de decidir:** mapa con API, ver §8c-bis; sin publicar).
+**Última actualización:** 2026-11-30 (panel del proveedor en tiempo real: «Centro de control» con WebSocket y latido de cada PC; hecho y probado en local, **falta publicarlo** con `servidor-licencias/desplegar.sh`; antes: zonas escritas por el administrador y portada con «Ingresar»; sin publicar).
 
 ---
 
@@ -35,6 +35,7 @@ Estado vivo de UndreoCol. **Se actualiza al cerrar cada sesión de trabajo**, en
 | 8g | **Actualizaciones automáticas (OTA):** aviso y «Actualizar ahora» en Ajustes, opción de noche, paquete firmado con la llave maestra y servido gratis por GitHub; HTTPS de PHP con los certificados de Windows | 🟡 Hecho y probado en Linux (2026-11-22); falta probar en Windows real. Funciona desde la primera versión que lo trae: los PC instalados antes se actualizan una última vez con el instalador |
 | 8h | **Kit del técnico en USB:** instalar sin internet y sin ventanas, licencia por el tiempo contratado desde el panel, diagnosticar y reparar, acta de entrega, diagnóstico para soporte | 🟡 Hecho y probado en Linux (2026-11-24); falta probar en Windows real y publicar el servidor (`servidor-licencias/desplegar.sh`) para el botón «Licencia para instalar sin internet» |
 | 8i | **Panel de licencias:** verificación en dos pasos (app del celular), salud de cada PC (versión, copias, disco) y copia semanal de la base con restauración | ✅ Servidor publicado y probado en producción (2026-11-24, cuenta fija en `wrangler.toml`). Falta: que el usuario active la verificación en «Seguridad» y publicar la v2026.11.24-2 (los PC reportan la salud) |
+| 8j | **Panel en tiempo real (Centro de control):** latido de cada PC cada 10 min, WebSocket (Durable Object gratis), alertas y «Lo que pasa ahora»; D1 casi sin escrituras | 🟡 Hecho y probado en local (servidor y navegador real, 2026-11-30). **Falta:** `servidor-licencias/desplegar.sh` (publica el servidor) y la versión nueva en los PC (los PC viejos no mandan latido hasta actualizarse) |
 | 9a | **«Enviar recibo» al suscriptor por WhatsApp o correo, fase 1:** autorización de datos con firma en pantalla (o de palabra con testigo), celular/correo guardados, funciona sin señal, el administrador puede retirarla | ✅ Publicado en la v2026.11.25; probado con la red cortada en navegador |
 | 9b | **«Enviar recibo», fase 2:** generar el recibo en el celular y enviarlo por **WhatsApp** (texto, `wa.me`) y correo; registro de envíos (`receipt_shares`) y botón en el detalle | ✅ Publicado en la v2026.11.29; probado en navegador con y sin red (ver §8b). Falta en celulares reales |
 | 6 | **Camino B** (decisión del usuario: después de A): dominio propio (~USD 10/año) + Cloudflare Tunnel por acueducto. Sin certificado que instalar; sincroniza desde cualquier lugar con internet | ⏳ Cuando el usuario compre el dominio |

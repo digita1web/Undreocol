@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Customer;
+use App\Models\MeterReading;
 use App\Models\User;
 use App\Support\HttpSalida;
 use App\Support\UpdateVersion;
@@ -39,6 +41,7 @@ class LicenseOnlineService
                 'instalacion' => $this->licencias->installationId(),
                 'equipo' => mb_substr((string) gethostname(), 0, 80),
                 'salud' => $this->health(),
+                'uso' => $this->usage(),
             ]);
         } catch (ConnectionException) {
             throw new \RuntimeException('No hay conexión con el servidor de licencias. Revise que el PC tenga internet y vuelva a intentar.');
@@ -90,6 +93,7 @@ class LicenseOnlineService
                 'instalacion' => $this->licencias->installationId(),
                 'secreto' => Crypt::decryptString((string) $extra['secreto']),
                 'salud' => $this->health(),
+                'uso' => $this->usage(),
             ]);
         } catch (ConnectionException) {
             $this->licencias->mergeExtra(['ultimo_error' => 'Sin conexión con el servidor de licencias.']);
@@ -132,6 +136,44 @@ class LicenseOnlineService
                 // Sin internet o servidor caído: se reintenta en la próxima oportunidad.
             }
         }
+    }
+
+    /**
+     * «Sigo vivo»: lo manda cada 10 minutos la tarea programada (`undreocol:latido`) para que el
+     * panel del proveedor muestre el estado en tiempo real. Es una petición mínima (estado técnico
+     * y conteos, nunca datos de suscriptores). Nunca lanza error: sin internet se ignora.
+     */
+    public function heartbeat(): bool
+    {
+        if (! $this->configured()) {
+            return false;
+        }
+        try {
+            $extra = $this->licencias->extra();
+            if (empty($extra['secreto'])) {
+                return false;
+            }
+            $respuesta = HttpSalida::cliente(10)->acceptJson()->post(config('licencia.servidor').'/api/latido', [
+                'instalacion' => $this->licencias->installationId(),
+                'secreto' => Crypt::decryptString((string) $extra['secreto']),
+                'salud' => $this->health(),
+                'uso' => $this->usage(),
+            ]);
+
+            return $respuesta->successful();
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /** Solo conteos (para el panel del proveedor): suscriptores y lectores activos, lecturas del mes. */
+    public function usage(): array
+    {
+        return [
+            'suscriptores' => Customer::query()->where('status', '!=', 'nonaktif')->count(),
+            'lectores' => User::query()->where('role', 'petugas')->where('status', 'aktif')->count(),
+            'lecturas_mes' => MeterReading::query()->where('period_month', now()->month)->where('period_year', now()->year)->count(),
+        ];
     }
 
     /**

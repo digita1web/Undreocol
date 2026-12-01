@@ -25,3 +25,12 @@ id = "7c8c6f2597a04772a420e1a1b3645521"
 # Tarea programada: lunes 3:00 a. m. hora de Colombia (8:00 UTC).
 [triggers]
 crons = ["0 8 * * 1"]
+
+# Centro de control EN VIVO del panel (Durable Object con SQLite: incluido en el plan gratis).
+[[durable_objects.bindings]]
+name = "CENTRO"
+class_name = "Centro"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Centro"]

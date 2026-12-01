@@ -384,6 +384,7 @@ function Registrar-TareaActualizacion {
     # Cada 10 minutos pregunta al sistema si debe actualizarse (pedido del administrador en
     # Ajustes, o modo automático de noche). Casi siempre responde «nada» en un instante; la
     # consulta a internet la limita el propio sistema (cada 6 horas).
+    # También manda el «sigo vivo» al panel del proveedor (tiempo real), cada 10 minutos.
     if (-not $script:EsWindows) { return }
     $guion = Join-Path $script:Raiz 'scripts\actualizar-en-linea.ps1'
     $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$guion`" -Raiz `"$($script:Raiz)`""

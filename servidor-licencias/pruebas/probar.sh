@@ -33,7 +33,7 @@ c "$B/panel" | grep -q "Panel de licencias" && ok "sin sesión muestra la pantal
 c -o /dev/null -w '%{http_code}' -X POST -d 'usuario=mateo&contrasena=mala' "$B/panel/entrar" | grep -q 401 && ok "contraseña equivocada rechazada"
 c -c "$TMP/g" -o /dev/null -X POST -d 'usuario=mateo&contrasena=Prueba-Panel-2026' "$B/panel/entrar"
 grep -q sesion "$TMP/g" && ok "entra con su contraseña (galleta de sesión HttpOnly)" || bad "no entró"
-c -b "$TMP/g" "$B/panel" | grep -q "Todavía no hay acueductos" && ok "lista vacía"
+c -b "$TMP/g" "$B/panel/estado.json" | grep -q '"acueductos":\[\]' && ok "lista vacía (el panel la dibuja desde estado.json)"
 c -b "$TMP/g" -o /dev/null -w '%{http_code}' -X POST -H "Origin: https://sitio-malo.com" -d 'nombre=X&correo=x@x.co&meses=1' "$B/panel/nuevo" | grep -q 403 && ok "formulario desde otro sitio rechazado (CSRF)"
 HTML="$(c -b "$TMP/g" -X POST --data-urlencode 'nombre=Acueducto del Sur' -d 'nit=900111222&correo=Tesoreria@Sur.co&meses=12&desde=2026-01-15' "$B/panel/nuevo")"
 CLAVE="$(printf '%s' "$HTML" | grep -o 'Contraseña temporal:<br><span class="credencial">[^<]*' | sed 's/.*">//')"
@@ -59,7 +59,8 @@ echo "== Un segundo PC"
 INST2="pc2-$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"correo\":\"tesoreria@sur.co\",\"contrasena\":\"$CLAVE\",\"instalacion\":\"$INST2\",\"equipo\":\"PC-CASA\"}" "$B/api/activar" | grep -q 409 && ok "rechazado: la cuenta ya está activa en otro PC"
 c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"correo\":\"tesoreria@sur.co\",\"contrasena\":\"$CLAVE\",\"instalacion\":\"$INST1\",\"equipo\":\"PC-OFICINA\"}" "$B/api/activar" | grep -q 200 && ok "el MISMO PC sí puede reactivarse (reinstalación)"
-ID="$(c -b "$TMP/g" "$B/panel" | grep -o 'href="/panel/acueducto/[0-9]*"' | head -1 | grep -o '[0-9]*')"
+id_de() { c -b "$TMP/g" "$B/panel/estado.json" | python3 -c 'import sys,json; print([a["id"] for a in json.load(sys.stdin)["acueductos"] if a["correo"]==sys.argv[1]][0])' "$1"; }
+ID="$(id_de tesoreria@sur.co)"
 c -b "$TMP/g" "$B/panel/acueducto/$ID" | grep -q 'PC-OFICINA' && ok "la ficha muestra el PC activado"
 c -b "$TMP/g" -o /dev/null -X POST "$B/panel/acueducto/$ID/liberar"
 c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"instalacion\":\"$INST1\",\"secreto\":\"x\"}" "$B/api/renovar" | grep -q 401 && ok "renovar con secreto falso: 401"
@@ -94,7 +95,7 @@ R="$(c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json
 npx wrangler d1 execute undreocol-licencias --local --command "UPDATE acueductos SET clave_usada = datetime('now', '-2 days') WHERE correo = 'roble@ejemplo.co'" >/dev/null 2>&1
 R="$(c -X POST -H 'content-type: application/json' -d "{\"correo\":\"roble@ejemplo.co\",\"contrasena\":\"$CLAVE3\",\"instalacion\":\"$INST3\"}" -w ' %{http_code}' "$B/api/activar")"
 [[ "$R" == *"ya se usó"*401 ]] && ok "la contraseña usada hace más de 24 horas ya no sirve (mensaje viejo de WhatsApp)" || bad "$R"
-ID3="$(c -b "$TMP/g" "$B/panel" | grep -o 'href="/panel/acueducto/[0-9]*"' | sort -u | tail -1 | grep -o '[0-9]*')"
+ID3="$(id_de roble@ejemplo.co)"
 HTML="$(c -b "$TMP/g" -X POST "$B/panel/acueducto/$ID3/clave")"
 printf '%s' "$HTML" | grep -q '«¿Olvidó su contraseña?»' && ok "«Contraseña nueva» trae el mensaje para recuperar el acceso"
 CLAVE4="$(printf '%s' "$HTML" | grep -o 'Contraseña temporal:<br><span class="credencial">[^<]*' | sed 's/.*">//')"
@@ -105,7 +106,7 @@ c -b "$TMP/g" -o /dev/null -w '%{http_code}' -X POST -d 'actual=mala&nueva=Otra-
 c -c "$TMP/g2" -o /dev/null -X POST -d 'usuario=mateo&contrasena=Prueba-Panel-2026' "$B/panel/entrar"
 c -b "$TMP/g" -o /dev/null -w '%{http_code}' -X POST -d 'actual=Prueba-Panel-2026&nueva=Otra-Clave-2026x&repetir=Otra-Clave-2026x' "$B/panel/mi-clave" | grep -q 303 && ok "contraseña del panel cambiada"
 c -b "$TMP/g2" "$B/panel" | grep -q "Panel de licencias" && ok "la otra sesión abierta se cerró"
-c -b "$TMP/g" "$B/panel" | grep -q "Acueductos" && ok "esta sesión sigue abierta"
+[[ "$(c -b "$TMP/g" "$B/panel")" == *"Centro de control"* ]] && ok "esta sesión sigue abierta"
 c -o /dev/null -w '%{http_code}' -X POST -d 'usuario=mateo&contrasena=Otra-Clave-2026x' "$B/panel/entrar" | grep -q 303 && ok "entra con la contraseña nueva"
 
 echo "== Licencia para instalar sin internet (kit USB)"
@@ -124,7 +125,34 @@ FICHA="$(c -b "$TMP/g" "$B/panel/acueducto/$ID3")"
 printf '%s' "$FICHA" | grep -q "Versión: 2026.11.24-prueba" && ok "la ficha muestra la versión que reporta el PC" || bad "no muestra la salud"
 printf '%s' "$FICHA" | grep -q "disco: 1.5 GB" && ok "avisa el disco casi lleno (1,5 GB)" || bad "no avisó el disco"
 printf '%s' "$FICHA" | grep -qE "<script>x|MALO destino|Juan" && bad "guardó datos que no debía" || ok "descarta campos extraños y datos de suscriptores"
-c -b "$TMP/g" "$B/panel" | grep -q "<th>Salud</th>" && ok "la lista tiene la columna Salud"
+c -b "$TMP/g" "$B/panel/estado.json" | grep -q '"version":"2026.11.24-prueba"' && ok "el panel recibe la versión del PC" || bad "estado.json sin la salud"
+
+echo "== Panel en vivo: latidos del PC y WebSocket"
+COOKIE="sesion=$(awk -F'\t' '$6=="sesion"{print $7}' "$TMP/g" | tail -1)"
+WSURL="ws://127.0.0.1:$PUERTO/panel/vivo"
+lat() { c -X POST -H 'content-type: application/json' -d "{\"instalacion\":\"$INST3\",\"secreto\":\"$SEC3\",\"salud\":{\"version\":\"$1\",\"disco_gb\":$2,\"copias\":{\"usb\":{\"ok\":true,\"ultimo_ok\":\"$AHORA\"}}},\"uso\":{\"suscriptores\":120,\"lectores\":3,\"lecturas_mes\":98,\"nombres\":[\"Juan\"]}}" -w ' %{http_code}' "$B/api/latido"; }
+[[ "$(c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d "{\"instalacion\":\"$INST3\",\"secreto\":\"falso\"}" "$B/api/latido")" == 401 ]] && ok "latido con secreto falso: 401"
+[[ "$(c -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{}' "$B/api/latido")" == 422 ]] && ok "latido sin datos: 422"
+node pruebas/ws-prueba.mjs "$WSURL" "" - 2 "$TMP/ws-sin.txt" ; grep -q '"t":"estado"' "$TMP/ws-sin.txt" && bad "un WebSocket SIN sesión recibió datos" || ok "WebSocket sin sesión: no recibe nada"
+node pruebas/ws-prueba.mjs "$WSURL" "$COOKIE" "https://sitio-malo.com" 2 "$TMP/ws-mal.txt" ; grep -q '"t":"estado"' "$TMP/ws-mal.txt" && bad "un WebSocket desde otro sitio recibió datos" || ok "WebSocket desde otro origen: rechazado"
+node pruebas/ws-prueba.mjs "$WSURL" "$COOKIE" "-" 7 "$TMP/ws-ok.txt" & WSP=$!
+sleep 2
+R="$(lat vivo-1 50)"; [[ "$R" == *'"ok":true'*200 ]] && ok "latido válido: 200" || bad "$R"
+sleep 1; lat vivo-1 50 >/dev/null
+wait $WSP
+grep -q '"t":"estado"' "$TMP/ws-ok.txt" && ok "el panel abierto recibe el estado al conectar" || bad "sin estado inicial: $(cat "$TMP/ws-ok.txt")"
+grep -q '"t":"latido".*"v":"vivo-1"' "$TMP/ws-ok.txt" && ok "y recibe el latido EN VIVO, sin recargar la página" || bad "no llegó el latido: $(cat "$TMP/ws-ok.txt")"
+grep -q '"tipo":"primer-latido"' "$TMP/ws-ok.txt" && ok "avisa en vivo que el PC se conectó por primera vez"
+grep -q 'Juan' "$TMP/ws-ok.txt" && bad "el latido dejó pasar un dato de suscriptores" || ok "no se reparte nada fuera de los conteos"
+EST="$(c -b "$TMP/g" "$B/panel/estado.json")"
+printf '%s' "$EST" | python3 -c 'import sys,json; d=json.load(sys.stdin); a=[x for x in d["acueductos"] if x["correo"]=="roble@ejemplo.co"][0]; v=d["vivo"][str(a["inst_id"])]; assert v["v"]=="vivo-1" and v["d"]==50 and json.loads(v["u"])=={"suscriptores":120,"lectores":3,"lecturas_mes":98}, v; assert a["version"]=="vivo-1"' && ok "estado.json trae el estado en vivo; el primer latido sí se guardó en la base" || bad "$EST"
+npx wrangler d1 execute undreocol-licencias --local --command "UPDATE instalaciones SET version = 'MARCA' WHERE instalacion_hash = '$(printf '%s' "$INST3" | sha256sum | cut -d' ' -f1)'" >/dev/null 2>&1
+lat vivo-1 50 >/dev/null
+c -b "$TMP/g" "$B/panel/estado.json" | grep -q '"version":"MARCA"' && ok "un latido igual al anterior NO escribe en la base (ahorra el plan gratis)" || bad "escribió en D1 sin cambios"
+lat vivo-2 50 >/dev/null
+c -b "$TMP/g" "$B/panel/estado.json" | grep -q '"version":"vivo-2"' && ok "si algo cambia (versión nueva), sí se guarda" || bad "no guardó el cambio"
+[[ "$(c -b "$TMP/g" "$B/panel")" == *'id="envivo"'* ]] && ok "la página del panel trae el indicador «En vivo»" || bad "sin indicador"
+c -b "$TMP/g" -D "$TMP/hp" -o /dev/null "$B/panel"; grep -i 'content-security-policy' "$TMP/hp" | grep -q "script-src 'nonce-" && ok "la política de seguridad solo permite el script del panel (con nonce)" || bad "CSP sin nonce"
 
 echo "== Verificación en dos pasos del panel"
 TOTP() { node --input-type=module -e "import { codigoTotp } from '$AQUI/src/cripto.js'; console.log(await codigoTotp(process.argv[1], Math.floor(Date.now() / 30000) + Number(process.argv[2] || 0)))" "$1" "${2:-0}"; }
@@ -140,9 +168,10 @@ c -c "$TMP/g3" -D "$TMP/h3" -o /dev/null -X POST -d 'usuario=mateo&contrasena=Ot
 grep -qi "location: /panel/verificar" "$TMP/h3" && ok "con la contraseña sola pide el código" || bad "no pidió el código"
 c -b "$TMP/g3" -o /dev/null -w '%{http_code}' "$B/panel" | grep -q 303 && ok "sin el código no se ve el panel"
 c -b "$TMP/g3" -o /dev/null -w '%{http_code}' -X POST -d "codigo=111111" "$B/panel/verificar" | grep -q 401 && ok "código equivocado: rechazado"
-c -b "$TMP/g3" -o /dev/null -w '%{http_code}' -X POST -d "codigo=$(TOTP "$SECRETO" 1)" "$B/panel/verificar" | grep -q 303 && c -b "$TMP/g3" "$B/panel" | grep -q "Acueductos" && ok "con el código de la app entra" || bad "no entró con el código"
+PASO_G3=$(( $(date +%s) / 30 + 1 ))   # el código de la app no se puede reutilizar: el siguiente ingreso con código espera al paso siguiente
+c -b "$TMP/g3" -o /dev/null -w '%{http_code}' -X POST -d "codigo=$(TOTP "$SECRETO" 1)" "$B/panel/verificar" | grep -q 303 && [[ "$(c -b "$TMP/g3" "$B/panel")" == *"Centro de control"* ]] && ok "con el código de la app entra" || bad "no entró con el código: $(c -b "$TMP/g3" -o /dev/null -w '%{http_code}' "$B/panel")"
 c -c "$TMP/g4" -o /dev/null -X POST -d 'usuario=mateo&contrasena=Otra-Clave-2026x' "$B/panel/entrar"
-c -b "$TMP/g4" -o /dev/null -X POST -d "codigo=$EMERG" "$B/panel/verificar"; c -b "$TMP/g4" "$B/panel" | grep -q "Acueductos" && ok "con un código de emergencia entra" || bad "el código de emergencia no sirvió"
+c -b "$TMP/g4" -o /dev/null -X POST -d "codigo=$EMERG" "$B/panel/verificar"; [[ "$(c -b "$TMP/g4" "$B/panel")" == *"Centro de control"* ]] && ok "con un código de emergencia entra" || bad "el código de emergencia no sirvió"
 c -c "$TMP/g5" -o /dev/null -X POST -d 'usuario=mateo&contrasena=Otra-Clave-2026x' "$B/panel/entrar"
 c -b "$TMP/g5" -o /dev/null -w '%{http_code}' -X POST -d "codigo=$EMERG" "$B/panel/verificar" | grep -q 401 && ok "ese código de emergencia ya no sirve (un solo uso)" || bad "reusó el código de emergencia"
 
@@ -156,9 +185,10 @@ c -b "$TMP/g3" -o "$TMP/copia.json" "$B$DESC"
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["version"]==1 and len(d["tablas"]["acueductos"])>=2 and "sesiones" not in d["tablas"]' "$TMP/copia.json" && ok "se descarga la copia (cuentas, PC e historial; sin sesiones)" || bad "copia descargada inválida"
 c -b "$TMP/g3" -o /dev/null -X POST --data-urlencode 'nombre=Borrable' -d 'correo=borrable@ejemplo.co&meses=1' "$B/panel/nuevo"
 RESTAURAR_SIN_PREGUNTAR=1 node "$AQUI/restaurar-respaldo.mjs" "$TMP/copia.json" --local > "$TMP/rest.out" 2>&1 && ok "restauración local hecha" || { cat "$TMP/rest.out"; bad "no restauró"; }
+while [ $(( $(date +%s) / 30 + 1 )) -le "$PASO_G3" ]; do sleep 1; done
 c -c "$TMP/g6" -o /dev/null -X POST -d 'usuario=mateo&contrasena=Otra-Clave-2026x' "$B/panel/entrar"; c -b "$TMP/g6" -o /dev/null -X POST -d "codigo=$(TOTP "$SECRETO" 1)" "$B/panel/verificar"
 P6="$(c -b "$TMP/g6" "$B/panel")"
-printf '%s' "$P6" | grep -q "Acueducto El Roble" && ! printf '%s' "$P6" | grep -q "Borrable" && ok "vuelve todo a como estaba en la copia (el acueducto creado después desaparece)" || bad "la restauración no dejó los datos de la copia"
+[[ "$P6" == *"Acueducto El Roble"* && "$P6" != *"Borrable"* ]] && ok "vuelve todo a como estaba en la copia (el acueducto creado después desaparece)" || bad "la restauración no dejó los datos de la copia: roble=$(printf '%s' "$P6" | grep -c 'Acueducto El Roble') borrable=$(printf '%s' "$P6" | grep -c Borrable) titulo=$(printf '%s' "$P6" | grep -o '<title>[^<]*')"
 
 echo "== Límite de intentos"
 for i in $(seq 1 9); do c -o /dev/null -X POST -H 'content-type: application/json' -d "{\"correo\":\"otro@sur.co\",\"contrasena\":\"x$i\",\"instalacion\":\"$INST2\"}" "$B/api/activar"; done

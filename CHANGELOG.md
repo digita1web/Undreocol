@@ -7,6 +7,11 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **Panel del proveedor en tiempo real («Centro de control»):** todos los acueductos en una pantalla que se actualiza sola, sin recargar.
+  - Cada PC avisa que está vivo **cada 10 minutos** (`undreocol:latido`, estado técnico y tres conteos: suscriptores, lectores activos y lecturas del mes; nunca nombres ni datos de suscriptores).
+  - El panel muestra: indicador «En vivo», contadores (acueductos, en línea, sin conexión, requieren atención, licencias por vencer, suscriptores), lista **«Requieren atención»** (licencia, conexión, copias, disco, versión desactualizada), **«Lo que pasa ahora»** (conexiones, activaciones, renovaciones en el momento), filtros y búsqueda.
+  - Gratis y ligero: un Durable Object de Cloudflare reparte el estado por WebSocket y **la base solo se escribe si algo cambia o cada 6 horas**. Alcanza para ~500 acueductos en el plan gratis.
+  - Pruebas: `servidor-licencias/pruebas/probar.sh` (ampliado) y `probar-navegador.sh` (navegador real); `LicenseOnlineTest` (+3).
 - **Zonas escritas por el administrador al crear un lector:** en «Agregar lector» hay un botón **«Crear zona nueva (escribirla)»**: se escribe el sector, la zona, la manzana y el barrio, se crea y queda asignada al lector sin salir del formulario. El sector viene sugerido como **Limonar** y se indica la ubicación **Soacha, Cundinamarca** (también en el formulario de zonas de Suscriptores). El administrador puede escribir cualquier otro sector o barrio.
 - Prueba de punta a punta `scripts/e2e_zonas_lector.mjs` (navegador real, base limpia).
 - `check_i18n.py` ahora también detecta etiquetas indonesias que no son palabras comunes (RW, RT, Dusun, «No. HP», «Password Login», Tanjungsari).

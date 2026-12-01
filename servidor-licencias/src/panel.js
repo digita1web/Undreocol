@@ -1,4 +1,5 @@
-// Pantallas del panel del proveedor (HTML generado en el servidor, sin JavaScript).
+// Pantallas del panel del proveedor (HTML generado en el servidor; solo el Centro de control lleva JavaScript).
+import { VIVO_CLIENTE } from './vivo-cliente.js'
 
 const e = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
@@ -44,7 +45,7 @@ function estadoLicencia(a, hoy) {
 const CSS = `
 :root{--verde:#007a55;--tinte:#e6f7ef;--tinta:#0f172a;--texto:#334155;--borde:#e2e8f0;--apagado:#64748b}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--texto);background:#f4faf7;font-size:16px;line-height:1.5}
-header.barra{background:#fff;border-bottom:1px solid var(--borde)}.ancho{max-width:1080px;margin:0 auto;padding:0 18px}
+header.barra{background:#fff;border-bottom:1px solid var(--borde)}.ancho{max-width:1280px;margin:0 auto;padding:0 18px}
 .barra .ancho{display:flex;align-items:center;justify-content:space-between;height:64px}.marca{font-weight:800;font-size:1.2rem;color:var(--tinta);text-decoration:none}.marca b{color:#06a96f}
 main{padding:26px 0 60px}h1{font-size:1.5rem;color:var(--tinta);margin:0 0 6px}h2{font-size:1.15rem;color:var(--tinta);margin:0 0 12px}
 .sub{color:var(--apagado);margin:0 0 22px}.caja{background:#fff;border:1px solid var(--borde);border-radius:14px;padding:20px;margin-bottom:18px}
@@ -59,6 +60,27 @@ label{display:grid;gap:6px;font-weight:600;font-size:.92rem;color:var(--tinta);m
 .acciones{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.acciones form{display:flex;gap:8px;align-items:end;margin:0}.acciones label{margin:0}
 .vacio{text-align:center;color:var(--apagado);padding:30px}.peq{font-size:.85rem;color:var(--apagado)}
 @media (max-width:760px){.fila{grid-template-columns:1fr}table,thead,tbody,tr,td,th{display:block}thead{display:none}tr{border-bottom:1px solid var(--borde);padding:8px 0}td{border:0;padding:4px 12px}}
+
+.encabezado{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid var(--borde);border-radius:14px;padding:14px 16px;border-left:5px solid #cbd5e1;display:grid;gap:2px}
+.kpi span{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--apagado);font-weight:700}.kpi b{font-size:1.9rem;line-height:1.1;color:var(--tinta)}.kpi small{color:var(--apagado);font-size:.8rem}
+.kpi.ok{border-left-color:#22c55e}.kpi.aviso{border-left-color:#f59e0b}.kpi.mal{border-left-color:#ef4444}
+.rejilla{display:grid;grid-template-columns:3fr 2fr;gap:18px;margin-bottom:0}
+.atencion,.feed{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:260px;overflow:auto}
+.aten{display:grid;gap:2px;padding:9px 12px;border-radius:10px;border:1px solid var(--borde);font-size:.92rem}.aten.mal{background:#fef2f2;border-color:#fecaca}.aten.aviso{background:#fffbeb;border-color:#fde68a}.aten.ok{background:#f0fdf4;border-color:#bbf7d0}
+.aten span{color:var(--texto);font-size:.88rem}
+.feed li{font-size:.9rem;padding:6px 0;border-bottom:1px solid var(--borde)}.feed li.mal{color:#b91c1c}.feed li.ok{color:#15803d}.feed time{color:var(--apagado);font-variant-numeric:tabular-nums;margin-right:6px}
+.barra-filtros{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.barra-filtros input{max-width:360px;flex:1 1 220px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:.9rem;font-weight:600;color:var(--texto);cursor:pointer}.chip b{margin-left:4px;color:var(--apagado)}
+.chip.activo{background:var(--verde);border-color:var(--verde);color:#fff}.chip.activo b{color:#d1fae5}
+.punto{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:#94a3b8}.punto.ok{background:#22c55e}.punto.aviso{background:#f59e0b}.punto.mal{background:#ef4444}
+.punto.latir{box-shadow:0 0 0 0 rgba(34,197,94,.55);animation:latir 2s infinite}@keyframes latir{70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.envivo{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-weight:700;font-size:.85rem;border:1px solid var(--borde);background:#fff;color:var(--apagado)}
+.envivo i{width:9px;height:9px;border-radius:50%;background:#94a3b8;display:inline-block}.envivo.ok{color:#15803d;border-color:#bbf7d0}.envivo.ok i{background:#22c55e;animation:latir 2s infinite}.envivo.aviso{color:#92400e;border-color:#fde68a}.envivo.aviso i{background:#f59e0b}
+.etq.gris{background:#f1f5f9;color:#64748b}
+@media (max-width:900px){.rejilla{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.punto.latir,.envivo.ok i{animation:none}}
 `
 
 function plantilla(titulo, cuerpo, conSesion = true) {
@@ -81,29 +103,50 @@ export function paginaEntrar(error = '') {
 </div>`, false)
 }
 
-export function paginaLista(acueductos, hoy, usuario, aviso) {
-  const filas = acueductos.map((a) => {
-    const est = estadoLicencia(a, hoy)
-    return `<tr>
-      <td><a href="/panel/acueducto/${a.id}"><b>${e(a.nombre)}</b></a>${a.nit ? `<br><span class="peq">NIT ${e(a.nit)}</span>` : ''}</td>
-      <td>${e(a.correo)}</td>
-      <td>${fechaLarga(a.vence)}</td>
-      <td><span class="etq ${est.clase}">${est.texto}</span></td>
-      <td>${a.equipo ? `${e(a.equipo)}<br><span class="peq">última conexión: ${e((a.ultima_conexion || '').slice(0, 16))}</span>` : '<span class="peq">Sin activar todavía</span>'}</td>
-      <td>${a.equipo ? (() => { const s = saludPc(a); return `<span class="etq ${s.clase}">${e(s.texto)}</span>${a.version ? `<br><span class="peq">${e(a.version)}</span>` : ''}` })() : ''}</td>
-      <td><a class="boton claro chico" href="/panel/acueducto/${a.id}">Abrir</a></td></tr>`
-  }).join('')
-  const porVencer = acueductos.filter((a) => a.estado === 'activo' && dias(hoy, a.vence) <= 15).length
-  return plantilla('Acueductos', `
+export function paginaLista(modelo, usuario, aviso, nonce) {
+  // Los datos viajan como JSON (se escapa «<» para que nada cierre la etiqueta); el navegador dibuja y mantiene al día.
+  const datos = JSON.stringify(modelo).replace(/</g, '\\u003c')
+  return plantilla('Centro de control', `
 ${aviso ? `<div class="mensaje ok">${e(aviso)}</div>` : ''}
-<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px">
-  <div><h1>Acueductos</h1><p class="sub" style="margin:0">${acueductos.length} en total${porVencer ? ` · <b>${porVencer} vencen pronto o ya vencieron</b>` : ''} · sesión de ${e(usuario)}</p></div>
-  <a class="boton" href="/panel/nuevo">+ Nuevo acueducto</a>
+<div class="encabezado">
+  <div>
+    <h1>Centro de control</h1>
+    <p class="sub" style="margin:0">Todos los acueductos en tiempo real · sesión de ${e(usuario)} · <span id="actualizado">cargando…</span></p>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <span id="envivo" class="envivo gris"><i></i><span>Conectando…</span></span>
+    <a class="boton" href="/panel/nuevo">+ Nuevo acueducto</a>
+  </div>
+</div>
+<noscript><div class="mensaje mal">El centro de control necesita JavaScript activado en el navegador.</div></noscript>
+<div class="kpis" id="kpis"></div>
+<div class="rejilla">
+  <section class="caja">
+    <h2>Requieren atención</h2>
+    <ul class="atencion" id="atencion"></ul>
+  </section>
+  <section class="caja">
+    <h2>Lo que pasa ahora</h2>
+    <p id="feed-vacio" class="peq">Aquí aparecen en vivo las conexiones, activaciones y renovaciones.</p>
+    <ul class="feed" id="feed"></ul>
+  </section>
+</div>
+<div class="barra-filtros">
+  <input id="buscar" type="search" placeholder="Buscar acueducto, correo, NIT o PC…" aria-label="Buscar">
+  <div class="chips">
+    <button type="button" id="f-todos" class="chip activo">Todos <b>0</b></button>
+    <button type="button" id="f-linea" class="chip">En línea <b>0</b></button>
+    <button type="button" id="f-fuera" class="chip">Sin conexión <b>0</b></button>
+    <button type="button" id="f-atencion" class="chip">Atención <b>0</b></button>
+  </div>
 </div>
 <div class="caja" style="padding:0;overflow:hidden">
-<table><thead><tr><th>Acueducto</th><th>Correo de acceso</th><th>Vence</th><th>Estado</th><th>PC activado</th><th>Salud</th><th></th></tr></thead>
-<tbody>${filas || '<tr><td colspan="7" class="vacio">Todavía no hay acueductos. Cree el primero con «Nuevo acueducto».</td></tr>'}</tbody></table>
-</div>`)
+<table class="tabla-viva"><thead><tr><th>Acueducto</th><th>Conexión</th><th>Licencia</th><th>Versión</th><th>Copias</th><th>Disco</th><th>Uso</th><th></th></tr></thead>
+<tbody id="tbody"></tbody></table>
+</div>
+<p class="peq" style="margin-top:12px">Cada PC avisa que está vivo cada 10 minutos; aparece «Sin conexión» si pasan más de 25. El panel solo recibe conteos y estado técnico: nunca nombres ni datos de los suscriptores.</p>
+<script type="application/json" id="datos">${datos}</script>
+<script nonce="${nonce}">${VIVO_CLIENTE}</script>`)
 }
 
 export function paginaNuevo(error = '', v = {}) {

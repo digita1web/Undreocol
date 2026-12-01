@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Customer;
 use App\Models\User;
 use App\Services\LicenseOnlineService;
 use App\Services\LicenseService;
@@ -109,6 +110,58 @@ class LicenseOnlineTest extends TestCase
         $estado = app(LicenseService::class)->status();
         $this->assertSame('otro_equipo', $estado['estado']);
         $this->assertTrue($estado['restringido']);
+    }
+
+    public function test_heartbeat_sends_status_and_counts_only_never_subscriber_data(): void
+    {
+        $this->servidor();
+        app(LicenseOnlineService::class)->activate('roble@ejemplo.co', 'Kp7m-Lx3q-Wr9t');
+        Http::fake(['licencias.prueba/api/latido' => Http::response(['ok' => true, 'siguiente_segundos' => 600])]);
+
+        $this->artisan('undreocol:latido')->assertSuccessful();
+
+        Http::assertSent(function (PeticionHttp $r) {
+            if (! str_ends_with($r->url(), '/api/latido')) {
+                return false;
+            }
+            $cuerpo = $r->data();
+            $this->assertSame('secreto-123', $cuerpo['secreto']);   // el secreto viaja descifrado, solo hacia el servidor de licencias
+            $this->assertSame(['suscriptores', 'lectores', 'lecturas_mes'], array_keys($cuerpo['uso']));
+            $this->assertContainsOnly('int', $cuerpo['uso']);
+            $this->assertEqualsCanonicalizing(['instalacion', 'secreto', 'salud', 'uso'], array_keys($cuerpo));
+            $this->assertEqualsCanonicalizing(['version', 'copias', 'disco_gb'], array_keys($cuerpo['salud']));
+            $json = json_encode($cuerpo);
+            foreach (Customer::query()->limit(5)->pluck('name') as $nombre) {
+                $this->assertStringNotContainsString($nombre, $json);   // ningún nombre de suscriptor
+            }
+
+            return true;
+        });
+    }
+
+    public function test_heartbeat_sends_nothing_when_not_activated_online(): void
+    {
+        Http::fake();
+        $this->artisan('undreocol:latido')->assertSuccessful();
+        Http::assertNothingSent();
+    }
+
+    public function test_heartbeat_never_fails_without_internet_or_with_a_rejected_pc(): void
+    {
+        $this->servidor();
+        app(LicenseOnlineService::class)->activate('roble@ejemplo.co', 'Kp7m-Lx3q-Wr9t');
+        Http::fake(fn () => throw new ConnectionException('sin red'));
+        $this->artisan('undreocol:latido')->assertSuccessful();
+        $this->assertFalse(app(LicenseOnlineService::class)->heartbeat());
+        Http::fake(['licencias.prueba/api/latido' => Http::response(['mensaje' => 'Este PC no está activado.'], 401)]);
+        $this->assertFalse(app(LicenseOnlineService::class)->heartbeat());
+    }
+
+    public function test_the_activation_also_reports_the_usage_counts(): void
+    {
+        $this->servidor();
+        app(LicenseOnlineService::class)->activate('roble@ejemplo.co', 'Kp7m-Lx3q-Wr9t');
+        Http::assertSent(fn (PeticionHttp $r) => str_ends_with($r->url(), '/api/activar') && isset($r['uso']['suscriptores']));
     }
 
     public function test_renewal_uses_the_secret_and_works_from_the_command(): void
