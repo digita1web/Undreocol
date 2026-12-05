@@ -63,6 +63,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
   const [selectedRw, setSelectedRw] = useState('')
   const [selectedRtId, setSelectedRtId] = useState('')
   const [pageNumber, setPageNumber] = useState(1)
+  const [reloadTick, setReloadTick] = useState(0)
   const [isNewZoneOpen, setIsNewZoneOpen] = useState(false)
   const [newZone, setNewZone] = useState({ dusun: SECTOR_POR_DEFECTO, kampung: '', rt: '', rw: '' })
   const [isCreatingZone, setIsCreatingZone] = useState(false)
@@ -117,7 +118,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
     void loadOfficers()
 
     return () => controller.abort()
-  }, [])
+  }, [reloadTick])
 
   function openCreateModal() {
     setIsModalOpen(true)
@@ -215,20 +216,25 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
     setIsSaving(true)
     setApiError(null)
 
+    // Si eligió la manzana pero olvidó pulsar «Agregar», se agrega sola al guardar.
+    const pendingRegion = regionSource.find((region) => region.id === Number(selectedRtId))
+    const canAddPending = pendingRegion && !form.regionIds.includes(pendingRegion.id) && !assignedRegionIds.has(pendingRegion.id)
+    const finalRegions = canAddPending ? [...selectedRegions, pendingRegion] : selectedRegions
+
     const nextOfficer: Officer = {
-      area: selectedRegions.map(formatRegionArea)[0] ?? '-',
-      areas: selectedRegions.map(formatRegionArea),
+      area: finalRegions.map(formatRegionArea)[0] ?? '-',
+      areas: finalRegions.map(formatRegionArea),
       backendId: form.backendId,
-      customers: assignedCustomers,
-      dusun: Array.from(new Set(selectedRegions.map((region) => region.dusun))).join(', '),
+      customers: finalRegions.reduce((total, region) => total + region.households, 0),
+      dusun: Array.from(new Set(finalRegions.map((region) => region.dusun))).join(', '),
       id: form.id,
-      kampung: selectedRegions.map((region) => region.kampung).join(', '),
+      kampung: finalRegions.map((region) => region.kampung).join(', '),
       name: form.name,
       phone: form.phone,
       photoUrl: form.photoUrl,
-      regionIds: form.regionIds,
-      rt: selectedRegions.map((region) => region.rt).join(', '),
-      rw: Array.from(new Set(selectedRegions.map((region) => region.rw))).join(', '),
+      regionIds: finalRegions.map((region) => region.id),
+      rt: finalRegions.map((region) => region.rt).join(', '),
+      rw: Array.from(new Set(finalRegions.map((region) => region.rw))).join(', '),
       status: form.status,
       username: form.username,
     }
@@ -245,6 +251,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
       setEditingOfficerId(null)
       setIsModalOpen(false)
       setForm(defaultOfficerForm)
+      setReloadTick((tick) => tick + 1) // vuelve a pedir lectores y zonas al servidor
     } catch (error) {
       setApiError(error instanceof Error ? error.message : 'No se pudo guardar el lector en el servidor.')
     } finally {
@@ -432,7 +439,7 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
                   )}
                 </div>
                 <div className="selected-area-list">
-                  {selectedRegions.length === 0 && <small>No ha seleccionado zonas.</small>}
+                  {selectedRegions.length === 0 && <small>{selectedRtId ? 'Pulse «Agregar» para asignar esta manzana (o guarde: se agrega sola).' : 'Falta una zona: elija sector, zona y manzana, y pulse «Agregar».'}</small>}
                   {selectedRegions.map((region) => (
                     <span className="area-chip selected-area-chip" key={region.id}>
                       {region.dusun} / {region.rw} / {region.rt} - {region.kampung}
@@ -443,10 +450,11 @@ export function OfficersPage({ officers, onAddOfficer, onSelectOfficer, setPage 
                 <strong>Total: {assignedCustomers} casas</strong>
               </div>
             </div>
+            {apiError && <p className="field-error" role="alert">{apiError}</p>}
             <div className="modal-foot">
               <span className="helper">Las zonas en gris no se pueden elegir porque ya están asignadas a otro lector activo.</span>
               <button className="ghost" onClick={() => { setIsModalOpen(false); setEditingOfficerId(null); setForm(defaultOfficerForm) }} type="button">Cancelar</button>
-              <button className="primary" disabled={isSaving || form.regionIds.length === 0} type="submit">{isSaving ? 'Guardando...' : 'Guardar lector'}</button>
+              <button className="primary" disabled={isSaving || (form.regionIds.length === 0 && !selectedRtId)} title={form.regionIds.length === 0 && !selectedRtId ? 'Primero asigne al menos una zona' : undefined} type="submit">{isSaving ? 'Guardando...' : 'Guardar lector'}</button>
             </div>
           </form>
         </div>

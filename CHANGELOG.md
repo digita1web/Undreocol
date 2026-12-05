@@ -6,6 +6,10 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 
 ## [Sin publicar]
 
+### Corregido
+- **Lectores: ahora se ve por qué no se guardó un lector.** Los errores del servidor (sistema sin activar en «solo consulta», usuario repetido, zona ya asignada) salían detrás de la ventana: parecía que se guardaba y luego no aparecía. Ahora salen dentro de la ventana. Además: si el administrador elige la manzana y olvida pulsar «Agregar», se agrega sola al guardar; el botón dice qué falta; y al guardar la lista se vuelve a pedir al servidor.
+- **Actualizaciones de la app:** el navegador seguía con la versión vieja hasta recargar a mano. Ahora busca una versión nueva al abrir, al volver a la pestaña y cada 30 minutos, y muestra «Hay una versión nueva de UndreoCol · Actualizar» (no recarga sola, para no perder lo que se esté escribiendo).
+
 ### Agregado
 - **Panel del proveedor en tiempo real («Centro de control»):** todos los acueductos en una pantalla que se actualiza sola, sin recargar.
   - Cada PC avisa que está vivo **cada 10 minutos** (`undreocol:latido`, estado técnico y tres conteos: suscriptores, lectores activos y lecturas del mes; nunca nombres ni datos de suscriptores).

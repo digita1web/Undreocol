@@ -21,7 +21,9 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt': la versión nueva espera a que el usuario pulse «Actualizar» (src/app/pwa/actualizarApp.ts).
+      registerType: 'prompt',
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'pwa-icon-192.png', 'pwa-icon-512.png', 'pwa-maskable-512.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'UndreoCol',
