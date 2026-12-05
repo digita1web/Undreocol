@@ -50,8 +50,16 @@ class UpdateService
                 'version' => $disponible['version'], 'fecha' => $disponible['fecha'] ?? null,
                 'notas' => $disponible['notas'] ?? '', 'tamano' => (int) ($disponible['tamano'] ?? 0),
             ] : null,
+            // Avance de «Descargar versión nueva» (por pedazos; sigue donde iba si se corta).
+            'descarga' => $disponible ? [
+                'descargados' => $this->bytesDescargados($disponible),
+                'total' => (int) $disponible['tamano'],
+                'lista' => $this->descargaLista($disponible),
+            ] : null,
             'automatica' => (bool) ($g['automatica'] ?? false),
             'solicitada' => (bool) ($g['solicitada'] ?? false),
+            // La tarea de Windows se arrancó al momento (no hubo que esperar hasta 10 minutos).
+            'iniciada' => ! empty($g['iniciada_en']) && ! empty($g['solicitada']),
             'en_curso' => $this->enCurso($g),
             'revisado' => $g['revisado'] ?? null,
             'error' => $g['error'] ?? null,
@@ -137,7 +145,69 @@ class UpdateService
         if (! $estado['disponible']) {
             throw new \RuntimeException($estado['error'] ?: 'No hay una versión nueva para instalar.');
         }
-        $this->merge(['solicitada' => true, 'solicitada_en' => now()->toIso8601String()]);
+        $this->merge(['solicitada' => true, 'solicitada_en' => now()->toIso8601String(), 'iniciada_en' => null]);
+        if ($this->iniciarTareaWindows()) {
+            $this->merge(['iniciada_en' => now()->toIso8601String()]);
+        }
+
+        return $this->state();
+    }
+
+    /**
+     * «Descargar versión nueva» en Ajustes: baja el siguiente pedazo del paquete (HTTP Range)
+     * y devuelve el avance. La pantalla lo llama en bucle mostrando la barra. Si se corta el
+     * internet o se cierra la ventana, la próxima vez sigue desde donde iba. Al completar,
+     * comprueba la huella firmada; si no coincide, lo descarta.
+     */
+    public function downloadStep(): array
+    {
+        if (! $this->enabled()) {
+            throw new \RuntimeException('Las actualizaciones están desactivadas en este PC.');
+        }
+        $g = $this->stored();
+        if ($this->enCurso($g)) {
+            throw new \RuntimeException('Ya se está instalando una actualización.');
+        }
+        $m = $g['disponible'] ?? null;
+        if (! $m || (int) $m['orden'] <= UpdateVersion::installed()['orden']) {
+            throw new \RuntimeException('No hay una versión nueva para descargar. Pulse «Buscar ahora».');
+        }
+        if ($this->descargaLista($m)) {
+            return $this->state();
+        }
+        File::ensureDirectoryExists($this->carpeta());
+        $parcial = $this->rutaPaquete($m).'.part';
+        $marca = $this->carpeta().DIRECTORY_SEPARATOR.'descarga.txt';
+        if (! is_file($marca) || trim((string) file_get_contents($marca)) !== $m['sha256']) {
+            @unlink($parcial);   // era de otra versión: se empieza de cero
+            file_put_contents($marca, $m['sha256']);
+        }
+        clearstatcache(true, $parcial);
+        $desde = is_file($parcial) ? (int) filesize($parcial) : 0;
+        if ($desde === 0) {
+            $libre = @disk_free_space($this->carpeta());
+            if ($libre !== false && $libre < $m['tamano'] * 4 + 200 * 1024 * 1024) {
+                throw new \RuntimeException('No hay espacio suficiente en el disco para la actualización.');
+            }
+        }
+        if ($desde < $m['tamano']) {
+            $this->bajarPedazo($m, $parcial, $desde);
+        }
+        clearstatcache(true, $parcial);
+        $tengo = is_file($parcial) ? (int) filesize($parcial) : 0;
+        if ($tengo > $m['tamano']) {
+            @unlink($parcial);
+            throw new \RuntimeException('La descarga llegó con un tamaño distinto al firmado y se descartó. Pulse «Descargar» para bajarla de nuevo.');
+        }
+        if ($tengo === $m['tamano']) {
+            if (! hash_equals($m['sha256'], (string) hash_file('sha256', $parcial))) {
+                @unlink($parcial);
+                @unlink($marca);
+                throw new \RuntimeException('El archivo descargado no coincide con la huella firmada y se descartó. Pulse «Descargar» para bajarlo de nuevo.');
+            }
+            rename($parcial, $this->rutaPaquete($m));
+            $this->merge(['descargada' => ['version' => $m['version'], 'sha256' => $m['sha256'], 'fecha' => now()->toIso8601String()]]);
+        }
 
         return $this->state();
     }
@@ -183,7 +253,10 @@ class UpdateService
         }
         $this->merge(['en_curso' => now()->toIso8601String()]);
         try {
-            $archivo = $this->download($manifiesto);
+            // Si ya se descargó desde Ajustes, se usa ese archivo (se vuelve a comprobar la huella).
+            $archivo = $this->descargaLista($manifiesto) && hash_equals($manifiesto['sha256'], (string) hash_file('sha256', $this->rutaPaquete($manifiesto)))
+                ? $this->rutaPaquete($manifiesto)
+                : $this->download($manifiesto);
         } catch (\Throwable $error) {
             $this->finish('error', 'No se pudo descargar la actualización: '.$this->textoError($error), $manifiesto['version']);
             throw $error;
@@ -196,7 +269,7 @@ class UpdateService
     public function finish(string $estado, string $mensaje, ?string $version = null): void
     {
         $this->merge([
-            'en_curso' => null, 'solicitada' => false,
+            'en_curso' => null, 'solicitada' => false, 'iniciada_en' => null, 'descargada' => null,
             'resultado' => ['estado' => $estado === 'ok' ? 'ok' : 'error', 'mensaje' => mb_substr($mensaje, 0, 500),
                 'version' => $version, 'fecha' => now()->toIso8601String()],
         ]);
@@ -231,6 +304,84 @@ class UpdateService
         rename($parcial, $destino);
 
         return $destino;
+    }
+
+    private function rutaPaquete(array $m): string
+    {
+        return $this->carpeta().DIRECTORY_SEPARATOR.$m['archivo'];
+    }
+
+    private function descargaLista(array $m): bool
+    {
+        $d = $this->stored()['descargada'] ?? null;
+        $ruta = $this->rutaPaquete($m);
+        clearstatcache(true, $ruta);
+
+        return is_array($d) && ($d['sha256'] ?? '') === $m['sha256'] && is_file($ruta) && filesize($ruta) === (int) $m['tamano'];
+    }
+
+    private function bytesDescargados(array $m): int
+    {
+        if ($this->descargaLista($m)) {
+            return (int) $m['tamano'];
+        }
+        $parcial = $this->rutaPaquete($m).'.part';
+        $marca = $this->carpeta().DIRECTORY_SEPARATOR.'descarga.txt';
+        clearstatcache(true, $parcial);
+
+        return is_file($parcial) && is_file($marca) && trim((string) file_get_contents($marca)) === ($m['sha256'] ?? '')
+            ? min((int) filesize($parcial), (int) $m['tamano']) : 0;
+    }
+
+    /** Baja un pedazo con HTTP Range y lo agrega al archivo parcial. */
+    private function bajarPedazo(array $m, string $parcial, int $desde): void
+    {
+        $bloque = max(1024, (int) config('actualizaciones.bloque_descarga', 2 * 1024 * 1024));
+        $hasta = min($desde + $bloque, (int) $m['tamano']) - 1;
+        $pedazo = $parcial.'.pedazo';
+        @unlink($pedazo);
+        try {
+            $respuesta = HttpSalida::cliente(50)->withHeaders(['Range' => "bytes={$desde}-{$hasta}"])
+                ->sink($pedazo)->get(config('actualizaciones.origen').'/'.$m['archivo']);
+        } catch (\Throwable $error) {
+            @unlink($pedazo);
+            throw new \RuntimeException('Se cortó la descarga ('.$this->textoError($error).'). Pulse «Continuar»: sigue desde donde iba.');
+        }
+        if ($respuesta->status() === 206) {
+            $entrada = fopen($pedazo, 'rb');
+            $salida = fopen($parcial, 'ab');
+            stream_copy_to_stream($entrada, $salida);
+            fclose($entrada);
+            fclose($salida);
+        } elseif ($respuesta->successful()) {
+            // El servidor no admite pedazos: llegó el archivo entero de una vez.
+            @unlink($parcial);
+            rename($pedazo, $parcial);
+        } else {
+            @unlink($pedazo);
+            throw new \RuntimeException('El servidor de actualizaciones respondió '.$respuesta->status().'. Intente de nuevo en un momento.');
+        }
+        @unlink($pedazo);
+    }
+
+    /**
+     * Arranca ya la tarea «UndreoCol - Actualizaciones» (si no, corre sola cada 10 minutos).
+     * El servidor corre como SYSTEM, igual que la tarea, así que puede iniciarla.
+     */
+    private function iniciarTareaWindows(): bool
+    {
+        if (PHP_OS_FAMILY !== 'Windows' || ! function_exists('exec')) {
+            return false;
+        }
+        $tarea = (string) config('actualizaciones.tarea_windows');
+        if ($tarea === '') {
+            return false;
+        }
+        $salida = [];
+        $codigo = 1;
+        @exec('schtasks.exe /Run /TN '.escapeshellarg($tarea).' 2>&1', $salida, $codigo);
+
+        return $codigo === 0;
     }
 
     private function enCurso(array $g): bool

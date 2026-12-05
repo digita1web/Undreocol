@@ -5,9 +5,13 @@ import { apiRequest } from './adminApi'
 export type UpdateStatus = {
   activas: boolean
   automatica: boolean
+  /** Avance de «Descargar versión nueva» (null si no hay versión nueva). */
+  descarga: { descargados: number, lista: boolean, total: number } | null
   disponible: { fecha: string | null, notas: string, tamano: number, version: string } | null
   en_curso: boolean
   error: string | null
+  /** La tarea de Windows se arrancó al momento al pedir la instalación. */
+  iniciada: boolean
   instalada: string
   resultado: { estado: 'ok' | 'error', fecha: string, mensaje: string, version: string | null } | null
   revisado: string | null
@@ -16,7 +20,7 @@ export type UpdateStatus = {
 }
 
 const MOCK: UpdateStatus = {
-  activas: true, automatica: false, disponible: null, en_curso: false, error: null, instalada: 'demostración',
+  activas: true, automatica: false, descarga: null, disponible: null, en_curso: false, error: null, iniciada: false, instalada: 'demostración',
   resultado: null, revisado: null, solicitada: false, ventana: '1:00 a 4:59 a. m.',
 }
 
@@ -33,6 +37,12 @@ export async function searchUpdates(): Promise<UpdateStatus> {
 export async function applyUpdate(): Promise<UpdateStatus> {
   if (appEnvironment.useMockApi) return MOCK
   return (await apiRequest<{ data: UpdateStatus }>('/admin/actualizaciones/aplicar', { method: 'POST' })).data
+}
+
+/** Baja el siguiente pedazo de la versión nueva y devuelve el avance (llamar en bucle). */
+export async function downloadUpdateStep(): Promise<UpdateStatus> {
+  if (appEnvironment.useMockApi) return MOCK
+  return (await apiRequest<{ data: UpdateStatus }>('/admin/actualizaciones/descargar', { method: 'POST' })).data
 }
 
 export async function setAutomaticUpdates(automatica: boolean): Promise<UpdateStatus> {

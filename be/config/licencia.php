@@ -7,9 +7,12 @@
 | privada vive solo en el PC del proveedor (scripts/licencias/licencia.php).
 */
 return [
-    'claves_publicas' => [
+    'claves_publicas' => array_values(array_filter([
         'UQboI9uLD0d7DQ7x6ZdfLwm3cEwKRtRYvUzrGn362pA',
-    ],
+        // SOLO pruebas (scripts/e2e_actualizacion.mjs): una llave temporal extra. Con
+        // APP_ENV=production (todo PC instalado) se ignora siempre.
+        env('APP_ENV') !== 'production' ? (string) env('LICENCIA_CLAVE_PRUEBA', '') : '',
+    ])),
 
     // Días antes del vencimiento en que empieza el aviso, y días de gracia
     // después (todo funciona); pasada la gracia, el sistema queda en solo consulta.

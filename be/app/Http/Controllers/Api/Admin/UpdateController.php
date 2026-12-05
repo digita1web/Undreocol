@@ -36,6 +36,21 @@ class UpdateController extends Controller
         return response()->json(['data' => $estado]);
     }
 
+    /** «Descargar versión nueva»: un pedazo por llamada; la pantalla repite hasta completar. */
+    public function download(Request $request, AuditLogger $auditLogger): JsonResponse
+    {
+        try {
+            $estado = $this->actualizaciones->downloadStep();
+        } catch (\RuntimeException $error) {
+            throw ValidationException::withMessages(['actualizacion' => [$error->getMessage()]]);
+        }
+        if ($estado['descarga']['lista'] ?? false) {
+            $auditLogger->write($request->user(), 'update.downloaded', "Versión {$estado['disponible']['version']} descargada y verificada.");
+        }
+
+        return response()->json(['data' => $estado]);
+    }
+
     public function update(Request $request, AuditLogger $auditLogger): JsonResponse
     {
         $validated = $request->validate(['automatica' => ['required', 'boolean']]);

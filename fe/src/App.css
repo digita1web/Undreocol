@@ -5400,6 +5400,29 @@ button[disabled] {
   gap: 8px;
 }
 
+.update-actions .primary .icon { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+
+/* Barra de descarga, confirmación y etapas de la instalación */
+.update-progress-box { margin-top: 10px; }
+.update-bar { height: 10px; border-radius: 999px; background: rgba(0, 112, 77, 0.14); overflow: hidden; }
+.update-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #00704d, #10b981); transition: width 0.4s ease; }
+.update-progress-box .setting-card-note { margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+.update-progress-box .icon { width: 16px; height: 16px; vertical-align: -3px; color: #00704d; }
+.update-confirm { margin-top: 10px; padding: 12px; border: 1px solid rgba(0, 112, 77, 0.3); border-radius: 10px; background: #ffffff; }
+.update-confirm p { margin: 0 0 8px; }
+.update-install-steps { padding: 12px; border-radius: 10px; background: #fef3c7; color: #78350f; }
+.update-install-steps p { margin: 0 0 8px; }
+.update-install-steps ol { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 6px; font-size: 13px; }
+.update-install-steps li { position: relative; padding-left: 24px; opacity: 0.6; }
+.update-install-steps li::before { content: ''; position: absolute; left: 2px; top: 3px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; }
+.update-install-steps li.hecho { opacity: 1; }
+.update-install-steps li.hecho::before { background: #00704d; border-color: #00704d; }
+.update-install-steps li.activo { opacity: 1; font-weight: 700; }
+.update-install-steps li.activo::before { border-top-color: transparent; animation: update-girar 0.9s linear infinite; }
+@keyframes update-girar { to { transform: rotate(360deg); } }
+.update-done { padding: 10px 12px; border-radius: 10px; background: var(--tone-success-bg, #e7f6ef); color: #065f46; font-weight: 600; }
+.update-done p { margin: 0 0 8px; }
+
 .update-auto {
   display: flex !important;
   gap: 8px;

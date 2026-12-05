@@ -176,6 +176,84 @@ class UpdateTest extends TestCase
         unlink($pem);
     }
 
+    /** Servidor que respeta HTTP Range (206), como GitHub; cuenta cuántas veces se pidió el paquete. */
+    private function servidorPorPedazos(string $manifiesto, string $zip, array &$pedidos): void
+    {
+        Http::fake(function ($request) use ($manifiesto, $zip, &$pedidos) {
+            if (str_ends_with($request->url(), '.json')) {
+                return Http::response($manifiesto);
+            }
+            $pedidos[] = $request->header('Range')[0] ?? '';
+            if (preg_match('/bytes=(\d+)-(\d+)/', $request->header('Range')[0] ?? '', $r)) {
+                return Http::response(substr($zip, (int) $r[1], (int) $r[2] - (int) $r[1] + 1), 206);
+            }
+
+            return Http::response($zip);
+        });
+    }
+
+    public function test_download_from_settings_goes_in_pieces_resumes_and_is_reused_to_install(): void
+    {
+        $this->zip = str_repeat('paquete-de-prueba-', 300);   // 5400 bytes
+        config(['actualizaciones.bloque_descarga' => 2048]);
+        $pedidos = [];
+        $this->servidorPorPedazos($this->manifiesto(), $this->zip, $pedidos);
+        Sanctum::actingAs(User::query()->where('role', 'admin')->firstOrFail());
+        $this->postJson('/api/admin/actualizaciones/buscar')->assertOk()
+            ->assertJsonPath('data.descarga.descargados', 0)->assertJsonPath('data.descarga.lista', false);
+
+        $this->postJson('/api/admin/actualizaciones/descargar')->assertOk()->assertJsonPath('data.descarga.descargados', 2048);
+        // «Se cerró la ventana»: el avance queda guardado y sigue donde iba.
+        $this->getJson('/api/admin/actualizaciones')->assertJsonPath('data.descarga.descargados', 2048);
+        $this->postJson('/api/admin/actualizaciones/descargar')->assertOk()->assertJsonPath('data.descarga.descargados', 4096);
+        $this->postJson('/api/admin/actualizaciones/descargar')->assertOk()
+            ->assertJsonPath('data.descarga.descargados', 5400)->assertJsonPath('data.descarga.lista', true);
+        $this->assertSame(['bytes=0-2047', 'bytes=2048-4095', 'bytes=4096-5399'], $pedidos);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'update.downloaded']);
+        // Otra llamada ya no descarga nada.
+        $this->postJson('/api/admin/actualizaciones/descargar')->assertOk()->assertJsonPath('data.descarga.lista', true);
+        $this->assertCount(3, $pedidos);
+
+        // «Instalar ahora»: la tarea usa el archivo ya descargado (no lo vuelve a pedir).
+        $this->postJson('/api/admin/actualizaciones/aplicar')->assertOk()->assertJsonPath('data.solicitada', true);
+        $this->artisan('undreocol:actualizacion', ['--preparar' => true])->expectsOutputToContain('VERSION=2099.01.01-abc1234')->assertSuccessful();
+        $this->assertCount(3, $pedidos);
+        $this->assertSame($this->zip, file_get_contents(app(UpdateService::class)->carpeta().'/UndreoCol-Actualizacion.zip'));
+        $this->artisan('undreocol:actualizacion', ['--terminar' => 'ok', '--mensaje' => 'Listo.'])->assertSuccessful();
+        $this->assertDirectoryDoesNotExist(app(UpdateService::class)->carpeta());
+    }
+
+    public function test_a_tampered_download_from_settings_is_discarded_and_can_start_over(): void
+    {
+        $this->zip = str_repeat('A', 3000);
+        config(['actualizaciones.bloque_descarga' => 2048]);
+        $pedidos = [];
+        $this->servidorPorPedazos($this->manifiesto(), str_repeat('B', 3000), $pedidos);   // mismo tamaño, otro contenido
+        Sanctum::actingAs(User::query()->where('role', 'admin')->firstOrFail());
+        $this->postJson('/api/admin/actualizaciones/buscar')->assertOk();
+        $this->postJson('/api/admin/actualizaciones/descargar')->assertOk();
+        $this->postJson('/api/admin/actualizaciones/descargar')->assertUnprocessable()
+            ->assertJsonPath('errors.actualizacion.0', fn ($m) => str_contains($m, 'huella'));
+        $this->getJson('/api/admin/actualizaciones')->assertJsonPath('data.descarga.descargados', 0)->assertJsonPath('data.descarga.lista', false);
+    }
+
+    public function test_a_server_without_ranges_still_works(): void
+    {
+        $this->servidor($this->manifiesto());   // responde 200 con el archivo entero
+        Sanctum::actingAs(User::query()->where('role', 'admin')->firstOrFail());
+        $this->postJson('/api/admin/actualizaciones/buscar')->assertOk();
+        $this->postJson('/api/admin/actualizaciones/descargar')->assertOk()->assertJsonPath('data.descarga.lista', true);
+    }
+
+    public function test_downloading_without_a_new_version_is_a_clear_error(): void
+    {
+        $this->servidor($this->manifiesto(['orden' => 0]));
+        Sanctum::actingAs(User::query()->where('role', 'admin')->firstOrFail());
+        $this->postJson('/api/admin/actualizaciones/buscar')->assertOk()->assertJsonPath('data.descarga', null);
+        $this->postJson('/api/admin/actualizaciones/descargar')->assertUnprocessable()
+            ->assertJsonPath('errors.actualizacion.0', 'No hay una versión nueva para descargar. Pulse «Buscar ahora».');
+    }
+
     public function test_support_can_request_the_update_from_the_console(): void
     {
         $this->servidor($this->manifiesto());

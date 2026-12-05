@@ -19,6 +19,13 @@ return [
     'noche_desde' => 1,
     'noche_hasta' => 5,
 
+    // «Descargar versión nueva» baja el paquete en pedazos de este tamaño: cada pedazo cabe en
+    // una petición (máx. 60 s) aun con internet lento, y si se corta sigue donde iba.
+    'bloque_descarga' => 2 * 1024 * 1024,
+
+    // Tarea de Windows que instala; «Instalar ahora» la arranca al momento (vacío = esperar a que corra sola).
+    'tarea_windows' => env('UNDREOCOL_TAREA_ACTUALIZACION', 'UndreoCol - Actualizaciones'),
+
     // Tamaño máximo aceptado del paquete (protección: no llenar el disco).
     'tamano_maximo' => 300 * 1024 * 1024,
 ];
