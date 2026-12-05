@@ -72,3 +72,19 @@ select:focus-visible {
   outline: 3px solid rgba(0, 112, 77, 0.25);
   outline-offset: 2px;
 }
+
+/* Modo liviano (app/modoLiviano.ts): equipos con poca memoria o procesador lento.
+   Sin animaciones, transiciones ni desenfoques: el contenido queda en su estado final
+   (duración 0 en vez de quitar la animación, así nada se queda invisible a medio entrar). */
+html.modo-liviano *,
+html.modo-liviano *::before,
+html.modo-liviano *::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  scroll-behavior: auto !important;
+}

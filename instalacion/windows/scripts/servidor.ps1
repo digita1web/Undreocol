@@ -1,13 +1,12 @@
 ﻿# Supervisor del servidor de UndreoCol. Lo inicia la tarea "UndreoCol - Servidor"
 # al encender el PC (sin necesidad de iniciar sesión) y reinicia lo que se caiga.
-#   Windows:       4 procesos php-cgi (FastCGI) + Caddy (HTTPS)
+#   Windows:       php-cgi (FastCGI, uno por puerto del Caddyfile: 2 a 4 según la memoria) + Caddy (HTTPS)
 #   -ModoPhp http: php -S + Caddy; SOLO para las pruebas en Linux.
 [CmdletBinding()]
 param(
     [string]$Raiz = 'C:\UndreoCol',
     [switch]$HerramientasDelSistema,
-    [ValidateSet('fastcgi', 'http')][string]$ModoPhp = 'fastcgi',
-    [int]$ProcesosPhp = 4
+    [ValidateSet('fastcgi', 'http')][string]$ModoPhp = 'fastcgi'
 )
 . (Join-Path $PSScriptRoot 'comun.ps1')
 . (Join-Path $PSScriptRoot 'copias.ps1')
@@ -25,6 +24,27 @@ $env:PHPRC = Split-Path -Parent $php
 # php-cgi se cierra solo tras N peticiones (por defecto 500, unas pocas sincronizaciones
 # con fotos): con 5000 se reinicia mucho menos, y Caddy reintenta con otro mientras tanto.
 $env:PHP_FCGI_MAX_REQUESTS = '5000'
+# Caddy (Go): límite suave de memoria; con poco tráfico usa unos 30–50 MB y así no crece.
+$env:GOMEMLIMIT = '96MiB'
+
+# Ajustes de PHP que viajan con cada actualización (el php.ini solo se escribe al instalar):
+#  - OPcache: 64 MB alcanzan para el sistema (usa unos 30); antes reservaba 128.
+#  - Caché de rutas de archivos: en Windows cada archivo PHP cuesta varias consultas al
+#    disco; con 4 MB y 10 min se evitan casi todas (mucho más rápido en discos lentos).
+#  - Revisa si cambió un .php cada 30 s (no cada 2): al actualizar, el servidor se reinicia.
+$ajustesPhp = @(
+    '-d', 'opcache.memory_consumption=64', '-d', 'opcache.interned_strings_buffer=8',
+    '-d', 'opcache.max_accelerated_files=10000', '-d', 'opcache.revalidate_freq=30',
+    '-d', 'realpath_cache_size=4096K', '-d', 'realpath_cache_ttl=600'
+)
+
+function Puertos-Php {
+    # Los mismos puertos que Caddy usa (Escribir-Caddyfile): así nunca quedan distintos.
+    $texto = Get-Content -Raw -Path $caddyfile
+    $puertos = @([regex]::Matches($texto, '127\.0\.0\.1:(9\d{3})') | ForEach-Object { [int]$_.Groups[1].Value } | Sort-Object -Unique)
+    if ($puertos.Count -eq 0) { $puertos = @(0..((Procesos-PhpRecomendados) - 1) | ForEach-Object { 9000 + $_ }) }
+    return $puertos
+}
 
 $procesos = @{}
 function Lanzar {
@@ -43,12 +63,14 @@ function Lanzar {
 function Lanzar-Todo {
     if ($ModoPhp -eq 'fastcgi') {
         $cgi = Ruta-Herramienta 'php-cgi'
-        for ($i = 0; $i -lt $ProcesosPhp; $i++) {
-            Lanzar -Nombre "php-cgi-$i" -Exe $cgi -Argumentos @('-b', "127.0.0.1:$(9000 + $i)") -Dir (Join-Path $script:Be 'public')
+        $puertos = Puertos-Php
+        Log "php-cgi: $($puertos.Count) procesos ($($puertos -join ', '))" 'servidor.log'
+        foreach ($puerto in $puertos) {
+            Lanzar -Nombre "php-cgi-$($puerto - 9000)" -Exe $cgi -Argumentos ($ajustesPhp + @('-b', "127.0.0.1:$puerto")) -Dir (Join-Path $script:Be 'public')
         }
     } else {
         $router = Join-Path $script:Be 'vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php'
-        Lanzar -Nombre 'php-servidor' -Exe $php -Argumentos @('-S', '127.0.0.1:8000', $router) -Dir (Join-Path $script:Be 'public')
+        Lanzar -Nombre 'php-servidor' -Exe $php -Argumentos ($ajustesPhp + @('-S', '127.0.0.1:8000', $router)) -Dir (Join-Path $script:Be 'public')
     }
     Lanzar -Nombre 'caddy' -Exe $caddy -Argumentos @('run', '--config', $caddyfile, '--adapter', 'caddyfile') -Dir $script:Config
 }

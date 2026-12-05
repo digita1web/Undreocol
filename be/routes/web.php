@@ -13,6 +13,5 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Sin función anónima: así las rutas se pueden cachear (route:cache) en producción.
+Route::view('/', 'welcome');

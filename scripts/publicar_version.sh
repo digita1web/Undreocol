@@ -9,9 +9,9 @@
 #      manifiesto firmado). Es la «más reciente»: de ahí se actualizan los PC instalados.
 #   2. El INSTALADOR (etiqueta fija «instalador»): UndreoCol-Instalador.exe (~100 MB: casi
 #      todo son PHP, Caddy, restic y Visual C++, que casi nunca cambian). La página lo descarga
-#      de ahí. Se vuelve a subir SOLO si cambió algo de la instalación desde el último
-#      publicado (scripts de instalación, programas incluidos, licencia) o con --instalador.
-#      Un PC instalado con un instalador algo viejo se pone al día solo (Ajustes → Actualizaciones).
+#      de ahí. Se sube con CADA versión nueva (decisión del usuario, 2026-12-05: el botón de
+#      la página siempre baja la más reciente). Con --sin-instalador se omite (p. ej. con
+#      internet lento: los PC nuevos igual se ponen al día solos en Ajustes → Actualizaciones).
 #
 # Pide un token de GitHub (permiso «repo» o «Contents: Read and write»). NO se guarda.
 # Seguro ante cortes (T37, T38, T40): la versión se crea como BORRADOR, los archivos suben con
@@ -35,12 +35,6 @@ for a in "$@"; do
 done
 ETIQUETA="${ETIQUETA:-v$(date +%Y.%m.%d)}"
 API="https://api.github.com/repos/$REPO"
-# Lo que usa una instalación NUEVA (si cambia, hay que volver a subir el instalador).
-RUTAS_INSTALADOR=(instalacion/exe instalacion/windows/versiones.psd1 instalacion/windows/plantillas
-  instalacion/windows/scripts/instalar.ps1 instalacion/windows/scripts/comun.ps1 instalacion/windows/scripts/servidor.ps1
-  instalacion/windows/scripts/restaurar.ps1 instalacion/windows/scripts/copias.ps1 instalacion/windows/scripts/configurar-copias.ps1
-  instalacion/construir_instalador.sh LICENSE)
-
 for f in UndreoCol-Actualizacion.zip UndreoCol-Actualizacion.json UndreoCol-Instalador.exe UndreoCol-Instalador.exe.sha256; do
   [ -f "$CARPETA/$f" ] || { echo "No encuentro $CARPETA/$f. Primero arme el instalador: instalacion/construir_instalador.sh $CARPETA"; exit 1; }
 done
@@ -146,11 +140,10 @@ HACE_FALTA="no"; MOTIVO=""
 if [ "$MODO_INSTALADOR" = "si" ]; then HACE_FALTA="si"; MOTIVO="se pidió con --instalador"
 elif [ "$MODO_INSTALADOR" = "no" ]; then MOTIVO="se pidió no subirlo"
 elif [ -z "$IDI" ]; then HACE_FALTA="si"; MOTIVO="todavía no hay instalador publicado aparte"
-elif [ -z "$ANTERIOR" ] || ! git -C "$RAIZ" cat-file -e "$ANTERIOR^{commit}" 2>/dev/null || [[ "$VERSION" == *sin-commit* ]] || ! git -C "$RAIZ" cat-file -e "$COMMIT^{commit}" 2>/dev/null; then
-  HACE_FALTA="si"; MOTIVO="no se puede saber qué cambió desde el instalador publicado"
-elif ! git -C "$RAIZ" diff --quiet "$ANTERIOR" "$COMMIT" -- "${RUTAS_INSTALADOR[@]}"; then
-  HACE_FALTA="si"; MOTIVO="cambió la instalación: $(git -C "$RAIZ" diff --name-only "$ANTERIOR" "$COMMIT" -- "${RUTAS_INSTALADOR[@]}" | head -3 | tr '\n' ' ')"
-else MOTIVO="la instalación no cambió desde $ANTERIOR (los PC nuevos se ponen al día solos)"
+elif [ -n "$ANTERIOR" ] && [ "$ANTERIOR" = "$COMMIT" ] && [[ "$VERSION" != *sin-commit* ]]; then
+  MOTIVO="el instalador publicado ya es el de esta versión ($COMMIT)"
+else
+  HACE_FALTA="si"; MOTIVO="versión nueva: la página descargará la más reciente"
 fi
 echo "== Instalador: $([ "$HACE_FALTA" = si ] && echo "SE SUBE" || echo "no hace falta subirlo") — $MOTIVO."
 

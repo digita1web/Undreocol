@@ -276,14 +276,14 @@ Los scripts de Windows se revisaron y se probaron en Linux con los mismos pasos 
 **Instalación**
 - [ ] `INSTALAR.bat` → 1: pide administrador, termina en **LISTO**, sin errores rojos.
 - [ ] `C:\UndreoCol\herramientas\php\php.exe -v` muestra PHP 8.4.28 y `php -m` incluye curl, gd, mbstring, openssl, pdo_sqlite, sqlite3.
-- [ ] Hay 4 procesos `php-cgi.exe` y 1 `caddy.exe` (Administrador de tareas → Detalles).
+- [ ] Hay 2 procesos `php-cgi.exe` (PC de 4 GB; 3 con hasta 9 GB, 4 con más) y 1 `caddy.exe` (Administrador de tareas → Detalles). La cantidad sale en `C:\UndreoCol\datos\logs\servidor.log` («php-cgi: N procesos»).
 - [ ] Programador de tareas: existe **UndreoCol - Servidor** (al iniciar el sistema, usuario SYSTEM, "Ejecutándose") y, tras configurar copias, **UndreoCol - Copia diaria**.
 - [ ] **Reiniciar el PC sin iniciar sesión en Windows**: pasados 2 minutos, desde otro equipo `https://IP/api/health` responde `"status":"ok"`.
 - [ ] Firewall: la regla "UndreoCol HTTPS (red privada)" existe y está solo en perfil **Privado**. Con la red en Pública, otro equipo **no** entra.
 - [ ] El navegador del propio PC abre `https://IP` sin advertencia (el instalador agrega la CA al PC).
 - [ ] Pantallas de login, inicio, suscriptores; crear un suscriptor; imprimir un recibo (PDF con logo; usa gd).
 - [ ] `http://IP/ca.crt` se descarga; `https://IP/api/health` por **HTTP/2** (Chrome → F12 → Red → Protocolo `h2`).
-- [ ] Mientras un celular sincroniza varias lecturas con foto, cierre un `php-cgi.exe` en el Administrador de tareas: la sincronización termina sin error (Caddy reintenta con otro proceso) y en 1–2 s vuelve a haber 4 procesos.
+- [ ] Mientras un celular sincroniza varias lecturas con foto, cierre un `php-cgi.exe` en el Administrador de tareas: la sincronización termina sin error (Caddy reintenta con otro proceso) y en 1–2 s vuelve a haber la misma cantidad de procesos.
 - [ ] `datos\logs\instalacion.log` termina con "El servidor responde por HTTPS en la dirección de los celulares" (la prueba en Windows usa otra rama del código que la de Linux).
 
 **Celulares (Android gama baja, mínimo 2 modelos distintos)**

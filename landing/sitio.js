@@ -15,6 +15,26 @@
   // Descarga y enlaces legales
   if (c.descarga) $('boton-descarga').href = c.descarga
   if (c.versiones) $('enlace-versiones').href = c.versiones
+
+  // Versión que baja el botón («Versión 2026.12.05 · 5 de diciembre de 2026»). Si GitHub no
+  // responde, no se muestra nada: el botón funciona igual.
+  var textoVersion = $('version-descarga')
+  if (c.infoDescarga && textoVersion && window.fetch) {
+    fetch(c.infoDescarga, { headers: { Accept: 'application/vnd.github+json' } })
+      .then(function (r) { if (!r.ok) throw new Error('version'); return r.json() })
+      .then(function (info) {
+        var m = /Versión:\s*(\d{4}\.\d{2}\.\d{2})/.exec(info.body || '')
+        var exe = (info.assets || []).filter(function (a) { return a.name === 'UndreoCol-Instalador.exe' })[0]
+        if (!m) return
+        var fecha = exe && exe.updated_at ? new Date(exe.updated_at) : null
+        var texto = 'Versión ' + m[1]
+        if (fecha && !isNaN(fecha.getTime())) texto += ' · ' + fecha.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })
+        if (exe && exe.size) texto += ' · ' + Math.round(exe.size / 1048576) + ' MB'
+        textoVersion.textContent = texto
+        textoVersion.hidden = false
+      })
+      .catch(function () { /* sin versión visible; la descarga sigue funcionando */ })
+  }
   if (c.avisoLegal) $('enlace-aviso').href = c.avisoLegal
   if (c.licencia) $('enlace-licencia').href = c.licencia
 

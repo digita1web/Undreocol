@@ -115,7 +115,9 @@ function Invocar-Restic {
     )
     if (-not $ArchivoClave) { $ArchivoClave = Join-Path $script:Config 'restic.clave' }
     $anteriores = @{}
-    $vars = @{ RESTIC_REPOSITORY = $Destino.Repo; RESTIC_PASSWORD_FILE = $ArchivoClave; RESTIC_CACHE_DIR = (Join-Path $script:Datos 'restic-cache') }
+    # GOGC/GOMEMLIMIT: restic (Go) usa menos memoria durante la copia, a cambio de algo más
+    # de procesador; importa en PC de 4 GB, donde la copia corre mientras se trabaja.
+    $vars = @{ RESTIC_REPOSITORY = $Destino.Repo; RESTIC_PASSWORD_FILE = $ArchivoClave; RESTIC_CACHE_DIR = (Join-Path $script:Datos 'restic-cache'); GOGC = '50'; GOMEMLIMIT = '256MiB' }
     foreach ($k in $Destino.Entorno.Keys) { $vars[$k] = $Destino.Entorno[$k] }
     foreach ($k in $vars.Keys) { $anteriores[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $vars[$k]) }
     try {

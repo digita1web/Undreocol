@@ -179,6 +179,10 @@ await waitFor(`(window.__opened ?? []).length === 3`, 'se abre el correo')
 const mailUrl = (await opened())[2]
 if (!mailUrl.startsWith('mailto:casa.recibo@correo.com?subject=') || !decodeURIComponent(mailUrl).includes('Valor a pagar')) fail('El correo no se abre con la dirección, el asunto y el recibo', { mailUrl })
 if (decodeURIComponent(mailUrl).includes('*Valor')) fail('El correo no debe llevar las marcas de negrilla de WhatsApp')
+// Con señal, las 3 constancias (WhatsApp, reenvío y correo) salen solas de la cola. Se espera
+// antes de cambiar de pantalla: recargar en el mismo instante dejaba la última para la
+// siguiente sincronización (no se pierde, pero la prueba corta la red enseguida).
+await waitFor(`new Promise((resolve) => { const r = indexedDB.open('undreocol-offline'); r.onsuccess = () => { const q = r.result.transaction('shares').objectStore('shares').count(); q.onsuccess = () => resolve(q.result === 0) } })`, 'las constancias con señal salen de la cola', 20000)
 
 // ---------- 6. Sin lectura del mes ----------
 await openDetail('Casa Sin Lectura')
@@ -200,7 +204,8 @@ await clickButton('Enviar por WhatsApp')
 await waitFor(`(window.__opened ?? []).length === 1`, 'WhatsApp sin red')
 await waitFor(`document.body.innerText.includes('Ya se envió por WhatsApp')`, 'aviso «Ya se envió» sin red')
 for (let t = 0; t < 20 && (await storeCount('shares')) !== 1; t++) await sleep(250) // se guarda justo después de abrir WhatsApp
-if ((await storeCount('shares')) !== 1) fail('Sin red, la constancia debe quedar en la cola del celular', { shares: await storeCount('shares'), queue: await storeCount('queue') })
+const sharesInPhone = () => ev(`new Promise((resolve) => { const r = indexedDB.open('undreocol-offline'); r.onsuccess = () => { const q = r.result.transaction('shares').objectStore('shares').getAll(); q.onsuccess = () => resolve(q.result.map((i) => ({ channel: i.channel, customer: i.customerId, attempts: i.attempts, message: i.message ?? null }))) } })`)
+if ((await storeCount('shares')) !== 1) fail('Sin red, la constancia debe quedar en la cola del celular', { shares: await sharesInPhone(), queue: await storeCount('queue') })
 await sleep(1500) // sin red, la sincronización automática no debe sacarla de la cola
 if ((await storeCount('shares')) !== 1) fail('Sin red, la constancia salió de la cola')
 

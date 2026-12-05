@@ -6,6 +6,18 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 
 ## [Sin publicar]
 
+### Cambiado
+- **Menos memoria y menos procesador para PC de 4 GB** (medido con Lighthouse de Google, procesador 4× más lento):
+  - **Modo liviano automático** en equipos con 4 GB o menos (o 2 núcleos, o «reducir animaciones» de Windows): sin animaciones, transiciones ni desenfoques de vidrio. La página pública pasó de **6,1 s a 0,4 s** de navegador bloqueado y el panel del administrador de unos 0,55 s a 0,34–0,51 s. Todo se ve igual, solo deja de moverse.
+  - La foto de portada pasó de **3 MB a 195 KB** (el navegador ya no descomprime una imagen de 2808 px).
+  - El servidor deja **2 procesos PHP** en un PC de 4 GB (antes siempre 4; 3 hasta 9 GB, 4 con más), OPcache de 64 MB (antes 128), caché de archivos de PHP (más rápido en discos lentos), límite de memoria para Caddy y para las copias de seguridad (restic), y Laravel guarda en caché rutas y eventos. Llega a los PC ya instalados con la actualización normal.
+- **El botón de descarga de la página siempre baja la versión más reciente:** `publicar_version.sh` sube el instalador con cada versión (antes solo cuando cambiaba la instalación) y la página muestra debajo del botón «Versión AAAA.MM.DD · fecha · tamaño».
+
+### Corregido
+- **Sincronización del celular:** lo que se guardaba mientras otra sincronización estaba en curso (una segunda lectura seguida, una constancia de recibo) esperaba hasta la sincronización automática de cada minuto. Ahora sale apenas termina la que estaba corriendo.
+
+## [2026.12.05] — 2026-12-05
+
 ### Corregido
 - **Lectores: ahora se ve por qué no se guardó un lector.** Los errores del servidor (sistema sin activar en «solo consulta», usuario repetido, zona ya asignada) salían detrás de la ventana: parecía que se guardaba y luego no aparecía. Ahora salen dentro de la ventana. Además: si el administrador elige la manzana y olvida pulsar «Agregar», se agrega sola al guardar; el botón dice qué falta; y al guardar la lista se vuelve a pedir al servidor.
 - **Actualizaciones de la app:** el navegador seguía con la versión vieja hasta recargar a mano. Ahora busca una versión nueva al abrir, al volver a la pestaña y cada 30 minutos, y muestra «Hay una versión nueva de UndreoCol · Actualizar» (no recarga sola, para no perder lo que se esté escribiendo).

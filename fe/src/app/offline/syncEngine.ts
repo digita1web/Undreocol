@@ -210,10 +210,19 @@ export async function discardReading(clientUuid: string) {
 }
 
 let running: Promise<SyncSummary> | null = null
+let rerun: Promise<SyncSummary> | null = null
 
-/** Sends pending readings. Safe to call often; concurrent calls share one run. */
+/**
+ * Sends pending readings. Safe to call often. A call made while a run is in
+ * progress waits for it and then runs ONE more time, so whatever was queued in
+ * the meantime (a second reading, a receipt record) goes out right away instead
+ * of waiting for the next automatic sync. Calls during that wait share it.
+ */
 export function syncNow(): Promise<SyncSummary> {
-  if (running) return running
+  if (running) {
+    rerun ??= running.catch(() => undefined).then(() => { rerun = null; return syncNow() })
+    return rerun
+  }
   const work = async () => {
     if (typeof navigator !== 'undefined' && 'locks' in navigator && navigator.locks) {
       return await navigator.locks.request('undreocol-sync', () => doSync())

@@ -177,17 +177,36 @@ function Normalizar-RutaCaddy([string]$ruta) {
     return ($ruta -replace '\\', '/')
 }
 
+function Procesos-PhpRecomendados {
+    # Cuántos php-cgi dejar encendidos según la memoria del PC. Cada uno ocupa memoria
+    # aunque no haga nada; un acueducto pequeño casi nunca tiene más de 2 peticiones a la
+    # vez (las demás esperan milisegundos en la cola). 4 GB → 2 · hasta 8 GB → 3 · más → 4.
+    param([double]$MemoriaGb = -1)
+    if ($MemoriaGb -lt 0) {
+        $MemoriaGb = 8
+        try {
+            if ($script:EsWindows) { $MemoriaGb = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB }
+            elseif (Test-Path '/proc/meminfo') { $MemoriaGb = [double](((Get-Content '/proc/meminfo' -TotalCount 1) -replace '\D', '')) / 1MB }
+        } catch { }
+    }
+    if ($MemoriaGb -le 5) { return 2 }
+    if ($MemoriaGb -le 9) { return 3 }
+    return 4
+}
+
 function Escribir-Caddyfile {
     # Genera Caddyfile a partir de la plantilla.
-    #   Modo 'fastcgi' (Windows): 4 procesos php-cgi en 127.0.0.1:9000-9003.
+    #   Modo 'fastcgi' (Windows): N procesos php-cgi en 127.0.0.1:9000… (N según la memoria del
+    #   PC: Procesos-PhpRecomendados). servidor.ps1 lanza exactamente los puertos de este archivo.
     #   Modo 'http' (solo pruebas en Linux): php -S en 127.0.0.1:8000.
     param(
         [Parameter(Mandatory)][string]$Ip,
         [int]$PuertoHttps = 443,
         [int]$PuertoHttp = 80,
         [ValidateSet('fastcgi', 'http')][string]$ModoPhp = 'fastcgi',
-        [int]$ProcesosPhp = 4
+        [int]$ProcesosPhp = 0
     )
+    if ($ProcesosPhp -le 0) { $ProcesosPhp = Procesos-PhpRecomendados }
     $plantilla = Get-Content -Raw -Path (Join-Path $script:Paquete 'plantillas/Caddyfile.plantilla') -Encoding UTF8
     if ($ModoPhp -eq 'fastcgi') {
         $puertos = 0..($ProcesosPhp - 1) | ForEach-Object { "127.0.0.1:$(9000 + $_)" }
@@ -428,12 +447,17 @@ function Copiar-Scripts {
 }
 
 function Optimizar-App {
-    # Cachea la configuración y las vistas (más rápido con PHP-CGI). Las rutas no se
-    # cachean: routes/web.php tiene una función anónima. DESPUÉS de migrar/sembrar:
-    # con la configuración en caché, env() ya no lee el .env (lo usa el seeder).
+    # Cachea configuración, rutas, eventos y vistas: cada petición a PHP-CGI arranca más
+    # rápido y con menos memoria. DESPUÉS de migrar/sembrar: con la configuración en
+    # caché, env() ya no lee el .env (lo usa el seeder). Si la caché de rutas o eventos
+    # fallara, se borra y el sistema funciona igual (solo un poco más lento).
     $null = Artisan -Argumentos @('optimize:clear') -Silencioso
     $null = Artisan -Argumentos @('config:cache') -Silencioso
     $null = Artisan -Argumentos @('view:cache') -Silencioso
+    foreach ($cache in @('route', 'event')) {
+        try { $null = Artisan -Argumentos @("${cache}:cache") -Silencioso }
+        catch { $null = Artisan -Argumentos @("${cache}:clear") -Silencioso -IgnorarError; Log "Aviso: no se pudo cachear $cache ($($_.Exception.Message)); sigue sin caché." }
+    }
 }
 
 function Actualizar-UrlEnEnv {
