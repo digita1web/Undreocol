@@ -6,6 +6,10 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 
 ## [Sin publicar]
 
+Nada todavía.
+
+## [2026.12.05-2] — 2026-12-05
+
 ### Cambiado
 - **Menos memoria y menos procesador para PC de 4 GB** (medido con Lighthouse de Google, procesador 4× más lento):
   - **Modo liviano automático** en equipos con 4 GB o menos (o 2 núcleos, o «reducir animaciones» de Windows): sin animaciones, transiciones ni desenfoques de vidrio. La página pública pasó de **6,1 s a 0,4 s** de navegador bloqueado y el panel del administrador de unos 0,55 s a 0,34–0,51 s. Todo se ve igual, solo deja de moverse.

@@ -2,7 +2,7 @@
 
 > Sistema para acueductos comunitarios de Colombia. **Software propietario de Mateo Castro**, de uso por suscripción ([LICENSE](LICENSE), [AVISO-LEGAL.md](AVISO-LEGAL.md)).
 > **Stack:** Laravel 12 (PHP 8.4) + SQLite · React 19 + Vite 8 + TypeScript (app instalable con service worker) · Caddy (HTTPS local) · restic (copias cifradas).
-> **Última versión publicada:** v2026.12.05 (actualización automática; desde la próxima, el instalador de la página se sube con cada versión) ([Releases](https://github.com/digita1web/Undreocol/releases)) · **Página:** <https://digita1web.github.io/Undreocol/> · **Panel de licencias:** <https://undreocol-licencias.undreocol-servidor-licencias.workers.dev/panel>
+> **Última versión publicada:** v2026.12.05-2 (el instalador de la página se sube con cada versión) ([Releases](https://github.com/digita1web/Undreocol/releases)) · **Página:** <https://digita1web.github.io/Undreocol/> · **Panel de licencias:** <https://undreocol-licencias.undreocol-servidor-licencias.workers.dev/panel>
 
 Este documento explica **cómo está armado** el sistema. Para el estado y lo pendiente: [CONTINUIDAD.md](CONTINUIDAD.md). Para cómo se trabaja, las reglas y las trampas: [HARNESS.md](HARNESS.md). Para la instalación: [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md).
 

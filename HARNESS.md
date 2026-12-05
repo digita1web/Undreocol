@@ -422,7 +422,7 @@ instalacion/construir_instalador.sh [salida]   # paquete + PHP/Caddy/restic/VC++
 - **Publicar:** `scripts/publicar_version.sh vAAAA.MM.DD [carpeta]`.
   - Crea la versión como **borrador** (o vuelve a borrador la existente), sube los dos archivos con reintentos (no vuelve a subir los idénticos), compara la huella de GitHub con la local y solo entonces publica con la etiqueta correcta (T37, T38).
   - Pide el token en pantalla y no lo guarda.
-  - Última versión: **v2026.12.05** (solo la actualización, `fb64dd98…`). Instalador en la publicación fija «instalador»: `fec617c3…` (2026.11.24) hasta la próxima publicación, que lo reemplaza.
+  - Última versión: **v2026.12.05-2** (`6a88409c…`). Instalador en la publicación fija «instalador»: 2026.12.05-21c5622 (`4561dc6c…`).
   - Comprobar después: `curl -L .../releases/download/instalador/UndreoCol-Instalador.exe.sha256` debe dar la misma huella que la del archivo local.
 - Trampa: GitHub ofrece una plantilla «Static HTML» al activar Pages, que publica **todo** el repositorio (404 por falta de `index.html` en la raíz). No se usa; el flujo correcto es `pagina.yml`. `deploy-pages@v5` va con `upload-pages-artifact@v4`.
 
