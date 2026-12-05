@@ -6,7 +6,19 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 
 ## [Sin publicar]
 
+### Agregado
+- **Actualizar desde el sistema, con avance:** en *Ajustes → Actualizaciones*, «Buscar ahora» y luego **«Descargar versión nueva»** con barra (porcentaje, MB, velocidad y tiempo restante). Baja en pedazos: si se corta el internet o se cierra la ventana, **sigue donde iba**; al terminar comprueba la firma y la huella. Luego **«Instalar ahora»** (confirmación dentro de la tarjeta) arranca la instalación **al momento** (antes esperaba hasta 10 minutos) y muestra cada etapa hasta **«¡Listo!»**, con copia de seguridad antes y vuelta atrás sola si algo falla.
+- **Prueba de carga con usuarios simulados** (`scripts/carga_usuarios.mjs`): lectores y administradores trabajando a la vez sobre 2 procesos PHP, y cuadre de los datos directo en la base.
+
+### Seguridad
+- Librerías al día: Laravel 12.75 y Symfony 7.4.24/25 (7 avisos conocidos, entre ellos 2 de bloqueo del servicio con peticiones armadas) y DOMPurify 3.5.1 (aviso alto). `composer audit` y `npm audit`: 0 avisos.
+- Se quitaron las rutas públicas `/auth/otp/*` (cambio de contraseña por código de correo): no se usaban, porque los PC no envían correo, y eran una puerta abierta de más.
+- Prueba fija de que la página pública **nunca** expone nombres, direcciones, códigos, celulares ni correos de suscriptores, ni con un token de administrador.
+
 ### Corregido
+- **Dos cajeros cobrando a la vez:** algunos pagos fallaban con «database is locked» (y uno quedó guardado aunque la pantalla mostró error, lo que invitaba a cobrarlo dos veces). Las transacciones de SQLite ahora toman el turno de escritura al empezar (IMMEDIATE) y esperan hasta 15 s en vez de fallar. Con la prueba de carga: 60 de 60 pagos, 0 errores.
+- **Fotos y archivos subidos rotos en Windows:** las fotos de lectores y de la junta, la imagen del mapa y los soportes se sirven en `/storage/...`, y el servidor del PC no tenía esa ruta. Ahora Caddy los entrega (sin listar la carpeta).
+- Los errores normales del usuario (comprobante repetido, fuera de zona) ya no llenan el registro como si fueran fallas del sistema.
 - **Pantalla de entrada:** si el celular no llega al PC de la oficina ya no muestra «Failed to fetch» (en inglés): dice que no hay conexión con el PC y qué revisar (Wi‑Fi de la oficina, PC encendido, certificado instalado). Y solo dice «contraseña incorrecta» cuando de verdad lo es; demasiados intentos o un error del servidor se dicen tal cual.
 
 ## [2026.12.05-2] — 2026-12-05

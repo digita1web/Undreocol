@@ -44,7 +44,14 @@ return [
             // Producción en Windows (instalacion/windows): WAL + espera ante
             // bloqueos, porque varios procesos PHP escriben a la vez. Sin valor
             // (desarrollo y pruebas) se usan los de SQLite.
-            'busy_timeout' => env('DB_BUSY_TIMEOUT'),
+            // Varios procesos PHP escriben a la vez (2 a 4 php-cgi): si la base está ocupada, se
+            // espera hasta 15 s en vez de fallar con «database is locked».
+            'busy_timeout' => env('DB_BUSY_TIMEOUT', 15000),
+            // IMMEDIATE: la transacción toma el turno de escritura AL EMPEZAR, así la espera de
+            // arriba sí funciona. Con DEFERRED (el modo de SQLite por defecto) una transacción que
+            // primero lee y luego escribe falla al instante si otro escribió en el medio: lo
+            // encontró la prueba de carga (scripts/carga_usuarios.mjs) con 2 cajeros cobrando a la vez.
+            'transaction_mode' => env('DB_TRANSACTION_MODE', 'IMMEDIATE'),
             'journal_mode' => env('DB_JOURNAL_MODE'),
             'synchronous' => env('DB_SYNCHRONOUS'),
         ],

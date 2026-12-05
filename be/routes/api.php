@@ -16,7 +16,6 @@ use App\Http\Controllers\Api\Admin\ReportController;
 use App\Http\Controllers\Api\Admin\SettingController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\HealthController;
-use App\Http\Controllers\Api\OtpController;
 use App\Http\Controllers\Api\Petugas\AccountController as PetugasAccountController;
 use App\Http\Controllers\Api\Petugas\CustomerController as PetugasCustomerController;
 use App\Http\Controllers\Api\Petugas\DashboardController as PetugasDashboardController;
@@ -34,8 +33,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/health', HealthController::class);
 
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
-Route::post('/auth/otp/request', [OtpController::class, 'requestCode'])->middleware('throttle:10,1');
-Route::post('/auth/otp/reset', [OtpController::class, 'resetPassword'])->middleware('throttle:10,1');
+// (Se quitaron /auth/otp/*: el código por correo nunca llegaba porque los PC no envían correo;
+// la recuperación es /auth/recuperar con la cuenta del acueducto. Menos puertas abiertas.)
 Route::post('/auth/recuperar', [\App\Http\Controllers\Api\AccountRecoveryController::class, 'recover'])->middleware('throttle:5,15');
 
 Route::prefix('publik')->group(function () {

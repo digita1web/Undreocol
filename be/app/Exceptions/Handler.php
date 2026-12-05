@@ -21,6 +21,19 @@ class Handler extends ExceptionHandler
     ];
 
     /**
+     * Reglas del negocio que el usuario ve como mensaje (comprobante repetido, fuera de zona,
+     * lectura rechazada): no son fallas del sistema y no se registran como ERROR. Así el
+     * registro solo muestra lo que de verdad hay que revisar.
+     *
+     * @var array<int, class-string<Throwable>>
+     */
+    protected $dontReport = [
+        BusinessRuleException::class,
+        ReadingRejected::class,
+        ReadingConflict::class,
+    ];
+
+    /**
      * Register the exception handling callbacks for the application.
      */
     public function register(): void

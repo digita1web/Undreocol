@@ -25,6 +25,16 @@ https://{{IP}}:{{PUERTO_HTTPS}} {
 {{BLOQUE_PHP}}
 	}
 
+	# Archivos públicos que se suben desde el sistema (fotos de lectores y de la junta,
+	# imagen del mapa, soportes): datos\storage\app\public. Laravel arma estas direcciones
+	# como /storage/...; sin esta ruta caían en la app y las imágenes salían rotas.
+	# Sin listado de carpetas (file_server sin browse).
+	handle_path /storage/* {
+		root * {{STORAGE_PUBLICO}}
+		header X-Content-Type-Options nosniff
+		file_server
+	}
+
 	# El frontend compilado (PWA). Cualquier ruta desconocida vuelve a index.html
 	# para que el navegador de React resuelva /admin/..., /lector/..., /sitio.
 	handle {

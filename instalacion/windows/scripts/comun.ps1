@@ -225,6 +225,7 @@ function Escribir-Caddyfile {
         FE_DIST             = (Normalizar-RutaCaddy $script:FeDist)
         LOGS                = (Normalizar-RutaCaddy $script:Logs)
         CA_DIR              = (Normalizar-RutaCaddy $script:CaddyDatos)
+        STORAGE_PUBLICO     = (Normalizar-RutaCaddy (Join-Path $script:Storage 'app/public'))
         BLOQUE_PHP          = $bloque
     }
     $destino = Join-Path $script:Config 'Caddyfile'

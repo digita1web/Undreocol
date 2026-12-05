@@ -23,6 +23,11 @@ echo "== Comprobaciones HTTPS"
 c -s --cacert "$D/root.crt" "https://$IP:$HTTPS_PUERTO/api/health"; echo
 test "$(c -s -o /dev/null -w '%{http_code}' --cacert "$D/root.crt" "https://$IP:$HTTPS_PUERTO/admin/inicio")" = 200 && echo "SPA /admin/inicio: 200"
 c -sI --cacert "$D/root.crt" "https://$IP:$HTTPS_PUERTO/sw.js" | grep -i "^cache-control"
+# Fotos y archivos subidos (Laravel los publica en /storage/...): deben llegar tal cual, no la app.
+mkdir -p "$A/datos/storage/app/public/officer-photos" && echo "foto-de-prueba" > "$A/datos/storage/app/public/officer-photos/prueba.txt"
+test "$(c -s --cacert "$D/root.crt" "https://$IP:$HTTPS_PUERTO/storage/officer-photos/prueba.txt")" = "foto-de-prueba" \
+  && echo "/storage/... entrega los archivos subidos (fotos de lectores, mapa, soportes)" || { echo "/storage/ no entrega los archivos subidos"; exit 1; }
+test "$(c -s -o /dev/null -w '%{http_code}' --cacert "$D/root.crt" "https://$IP:$HTTPS_PUERTO/storage/")" != 200 && echo "/storage/ no lista la carpeta (correcto)"
 test "$(c -s -o /dev/null -w '%{http_code}' "https://$IP:$HTTPS_PUERTO/api/health" || true)" != 200 && echo "Sin la CA, el navegador/curl NO confía (correcto)"
 c -s -o "$TRAB/ca.crt" "http://$IP:$HTTP_PUERTO/ca.crt"; cmp "$TRAB/ca.crt" "$D/root.crt" && echo "http://IP/ca.crt entrega el certificado raíz exacto"
 c -s "http://$IP:$HTTP_PUERTO/conectar" | grep -q "Conectar este celular" && echo "http://IP/conectar entrega la guía del código QR" || { echo "Falta la guía /conectar"; exit 1; }
