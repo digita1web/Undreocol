@@ -6,7 +6,8 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 
 ## [Sin publicar]
 
-Nada todavía.
+### Corregido
+- **Pantalla de entrada:** si el celular no llega al PC de la oficina ya no muestra «Failed to fetch» (en inglés): dice que no hay conexión con el PC y qué revisar (Wi‑Fi de la oficina, PC encendido, certificado instalado). Y solo dice «contraseña incorrecta» cuando de verdad lo es; demasiados intentos o un error del servidor se dicen tal cual.
 
 ## [2026.12.05-2] — 2026-12-05
 

@@ -37,8 +37,14 @@ export async function login(email: string, password: string): Promise<AuthSessio
     return session
   }
 
-  const response = await fetch(`${appEnvironment.apiBaseUrl}/auth/login`, { body: JSON.stringify({ login: email, password }), headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, method: 'POST' })
-  if (!response.ok) throw new Error('Usuario/correo o contraseña incorrectos.')
+  const response = await fetchOficina(`${appEnvironment.apiBaseUrl}/auth/login`, { body: JSON.stringify({ login: email, password }), headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, method: 'POST' })
+  if (!response.ok) {
+    // Solo 401/422 son «datos incorrectos»; lo demás se dice tal cual para no confundir.
+    if (response.status === 401 || response.status === 422) throw new Error('Usuario/correo o contraseña incorrectos.')
+    if (response.status === 429) throw new Error('Demasiados intentos seguidos. Espere un minuto y vuelva a intentar.')
+    const payload = await response.json().catch(() => ({})) as { message?: string }
+    throw new Error(payload.message ? `El servidor respondió: ${payload.message}` : `El PC de la oficina respondió con un error (${response.status}). Intente de nuevo en un momento.`)
+  }
   const payload = await response.json() as { must_change_password?: boolean; token: string; user?: { role?: string; name?: string; email?: string } }
   const role: AppRole = payload.user?.role === 'petugas' ? 'petugas' : 'admin'
   const session: StoredSession = { mustChangePassword: Boolean(payload.must_change_password), role, token: payload.token, user: payload.user, lastActivityAt: Date.now() }
@@ -47,11 +53,23 @@ export async function login(email: string, password: string): Promise<AuthSessio
   return session
 }
 
+/** Mensaje cuando el celular o el navegador no logran comunicarse con el PC de la oficina. */
+export const SIN_CONEXION_OFICINA = 'No se pudo conectar con el PC de la oficina. Revise que este celular esté en el Wi‑Fi de la oficina, que el PC esté encendido y que el certificado esté instalado (en el PC: Registros → Conectar un celular).'
+
+/** fetch que convierte el error de red del navegador («Failed to fetch», en inglés) en un mensaje claro. */
+async function fetchOficina(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init)
+  } catch {
+    throw new Error(SIN_CONEXION_OFICINA)
+  }
+}
+
 /** «¿Olvidó su contraseña?» del administrador (correo de la cuenta + contraseña nueva del proveedor). */
 export async function recoverAccount(correo: string, contrasena: string): Promise<string> {
   if (appEnvironment.useMockApi) return 'Modo de prueba: no se cambió nada.'
 
-  const response = await fetch(`${appEnvironment.apiBaseUrl}/auth/recuperar`, {
+  const response = await fetchOficina(`${appEnvironment.apiBaseUrl}/auth/recuperar`, {
     body: JSON.stringify({ contrasena, correo }),
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     method: 'POST',
