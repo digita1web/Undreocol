@@ -3,6 +3,7 @@
 #
 #   scripts/publicar_version.sh vAAAA.MM.DD [carpeta] [--instalador | --sin-instalador]
 #   ej.: scripts/publicar_version.sh v2026.11.24-2
+#   scripts/publicar_version.sh --solo-limpiar   (solo quita instaladores viejos, ver 3.)
 #
 # Dos publicaciones distintas (así cada versión sube ~26 MB y no ~130 MB):
 #   1. La VERSIÓN (v...): solo la actualización automática (UndreoCol-Actualizacion.zip y su
@@ -18,15 +19,19 @@
 # reintentos, se comprueba la huella SHA-256 en GitHub y solo entonces se publica. El
 # instalador se reemplaza sin dejar la descarga rota: se sube con otro nombre, se comprueba y
 # recién ahí se cambia por el anterior. Si algo falla, basta volver a ejecutar el mismo comando.
+#   3. LIMPIEZA: al final quita UndreoCol-Instalador.exe (y su .sha256) de TODAS las demás
+#      publicaciones, para que nadie baje un instalador viejo desde «ver todas las versiones»
+#      (decisión del usuario, 2026-12-06). Los paquetes de actualización no se tocan.
 set -euo pipefail
 
 REPO="digita1web/Undreocol"
 RAMA="acueducto-colombia"
 ETIQUETA_INSTALADOR="instalador"
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ETIQUETA=""; CARPETA="$HOME/UndreoCol-instaladores"; MODO_INSTALADOR="auto"
+ETIQUETA=""; CARPETA="$HOME/UndreoCol-instaladores"; MODO_INSTALADOR="auto"; SOLO_LIMPIAR=""
 for a in "$@"; do
   case "$a" in
+    --solo-limpiar) SOLO_LIMPIAR=1 ;;
     --instalador) MODO_INSTALADOR="si" ;;
     --sin-instalador) MODO_INSTALADOR="no" ;;
     v*) ETIQUETA="$a" ;;
@@ -35,6 +40,8 @@ for a in "$@"; do
 done
 ETIQUETA="${ETIQUETA:-v$(date +%Y.%m.%d)}"
 API="https://api.github.com/repos/$REPO"
+command -v python3 >/dev/null || { echo "Falta python3"; exit 1; }
+if [ -z "$SOLO_LIMPIAR" ]; then
 for f in UndreoCol-Actualizacion.zip UndreoCol-Actualizacion.json UndreoCol-Instalador.exe UndreoCol-Instalador.exe.sha256; do
   [ -f "$CARPETA/$f" ] || { echo "No encuentro $CARPETA/$f. Primero arme el instalador: instalacion/construir_instalador.sh $CARPETA"; exit 1; }
 done
@@ -53,6 +60,7 @@ PY
 )" || { echo "El manifiesto no corresponde al paquete de $CARPETA. Vuelva a armar el instalador."; exit 1; }
 COMMIT="${VERSION##*-}"   # «2026.11.24-635ad57» → 635ad57 (con «-sin-commit» no hay commit fiable)
 echo "== Versión $VERSION"
+fi
 
 read -rsp "Pegue su token de GitHub (no se verá al escribir) y presione Enter: " TOKEN; echo
 [ -n "$TOKEN" ] || { echo "No escribió el token."; exit 1; }
@@ -103,8 +111,36 @@ subir() {
   [ "${digest:-}" = "sha256:$huella" ] || { echo "La huella de $nombre en GitHub no coincide con la local. Vuelva a ejecutar el comando."; exit 1; }
 }
 
+# Quita los instaladores de todas las publicaciones menos la fija «instalador».
+limpiar_instaladores_viejos() {
+  local lista viejos id nombre etiqueta quitados=0
+  lista="$(consultar "$API/releases?per_page=100")" || sin_conexion
+  viejos="$(printf '%s' "$lista" | FIJA="$ETIQUETA_INSTALADOR" python3 -c '
+import sys, json, os
+for r in json.load(sys.stdin):
+    if r["tag_name"] == os.environ["FIJA"]:
+        continue
+    for a in r.get("assets", []):
+        if a["name"].lower().endswith((".exe", ".exe.sha256")):
+            print(a["id"], a["name"], r["tag_name"])')"
+  while read -r id nombre etiqueta; do
+    [ -n "${id:-}" ] || continue
+    api -X DELETE "$API/releases/assets/$id" >/dev/null && { echo "== Quitado $nombre viejo de $etiqueta."; quitados=$((quitados + 1)); }
+  done <<< "$viejos"
+  # Comprobación: ya no debe quedar ningún .exe fuera de «instalador».
+  lista="$(consultar "$API/releases?per_page=100")" || sin_conexion
+  if printf '%s' "$lista" | FIJA="$ETIQUETA_INSTALADOR" python3 -c '
+import sys, json, os
+sys.exit(1 if any(a["name"].lower().endswith(".exe") for r in json.load(sys.stdin) if r["tag_name"] != os.environ["FIJA"] for a in r.get("assets", [])) else 0)'; then
+    echo "== Instaladores viejos: $quitados quitado(s). Solo queda el de la publicación «$ETIQUETA_INSTALADOR»."
+  else
+    echo "Quedó algún instalador viejo sin quitar. Vuelva a ejecutar el comando."; exit 1
+  fi
+}
+
 echo "== Comprobando el acceso a $REPO..."
 api "$API" >/dev/null || { echo "El token no tiene acceso al repositorio (necesita permiso «repo» o «Contents: Read and write»)."; exit 1; }
+if [ -n "$SOLO_LIMPIAR" ]; then limpiar_instaladores_viejos; exit 0; fi
 LISTA="$(consultar "$API/releases?per_page=100")" || sin_conexion
 
 # ================================================================ 1. versión (actualización automática)
@@ -188,6 +224,9 @@ elif [ -n "$IDI" ] && [ "$ANTERIOR" = "$COMMIT" ]; then
   C="$(CUERPO="$CUERPO_I" python3 -c 'import json,os; print(json.dumps({"body": os.environ["CUERPO"], "make_latest": "false"}))')"
   api -X PATCH "$API/releases/$IDI" -d "$C" >/dev/null && echo "== Texto del instalador actualizado a $ETIQUETA."
 fi
+
+# ================================================================ 3. limpieza de instaladores viejos
+limpiar_instaladores_viejos
 
 echo
 echo "LISTO."
