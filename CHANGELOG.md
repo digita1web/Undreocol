@@ -4,6 +4,8 @@ Aquí anoto lo que va cambiando en UndreoCol, de lo más nuevo a lo más viejo. 
 
 ## Sin publicar
 
+## 2026.12.06-3 (6 de diciembre de 2026)
+
 ### Arreglos
 - **Actualizaciones más claras y más seguras de encontrar.** En Ajustes → Actualizaciones ahora se ve la versión instalada y la última publicada, así se sabe si el PC está al día. Si no pudo revisar, sale un recuadro rojo con el motivo y qué hacer, en vez de una línea pequeña. Al pulsar «Buscar ahora» siempre responde: hay versión nueva, ya tiene la última o cuál fue el problema.
 - Si el internet falla un momento, la búsqueda y la descarga reintentan solas. Si Windows no reconoce el certificado de GitHub (pasa en PC sin actualizar o con la hora mal), igual descarga, porque la firma y la huella de la actualización se comprueban de todas formas antes de instalar.
