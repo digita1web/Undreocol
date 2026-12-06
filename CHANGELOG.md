@@ -6,6 +6,8 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 
 ## [Sin publicar]
 
+## [2026.12.05-4] — 2026-12-06
+
 ### Agregado
 - **Medidor y suscriptores nuevos desde la app del lector («Escanear»):** el fontanero toma la foto del medidor y escribe la **serie** impresa (ej.: 26 012680).
   - Si ya está registrada, se abre la lectura de ese suscriptor.
