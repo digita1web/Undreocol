@@ -89,6 +89,7 @@ export const receiptRealRepository = {
   async cancelReceipt(receiptId: string): Promise<Receipt> {
     const response = await apiRequest<{ data: { customer_id: number; customer_name: string; id: number; meter_reading_id: number | null; officer_id: number; officer_name: string; period: string; printed: boolean; receipt_number: string; status: string } }>('/admin/receipts/cancel', {
       body: JSON.stringify({ receipt_id: Number(receiptId) }),
+      idempotencyKey: createIdempotencyKey('receipt-cancel'),
       method: 'POST',
     })
     const d = response.data

@@ -53,9 +53,13 @@ class ReceiptBatchService
                 throw new BusinessRuleException('Algunos recibos no se encontraron.');
             }
 
-            if ($receipts->contains(fn (Receipt $receipt) => $receipt->status !== 'queued')) {
-                throw new BusinessRuleException('Los recibos impresos o anulados no pueden entrar en un lote nuevo.');
+            // Reimprimir (decisión del usuario, 2026-12-06): un recibo ya impreso puede volver a un
+            // lote las veces que el administrador quiera. Sale IGUAL a como se imprimió (se conserva su
+            // instantánea) y queda en el registro. Los anulados no.
+            if ($receipts->contains(fn (Receipt $receipt) => ! in_array($receipt->status, ['queued', 'printed'], true))) {
+                throw new BusinessRuleException('Los recibos anulados no se pueden imprimir.');
             }
+            $reimpresos = $receipts->where('status', 'printed')->pluck('receipt_number')->values();
 
             if ($receipts->contains(fn (Receipt $receipt) => (int) $receipt->period_month !== $month || (int) $receipt->period_year !== $year)) {
                 throw new BusinessRuleException('Todos los recibos deben ser del mismo periodo del lote.');
@@ -92,6 +96,15 @@ class ReceiptBatchService
             ]);
 
             foreach ($receipts as $receipt) {
+                if ($receipt->status === 'printed') {
+                    // Reimpresión: mismo contenido que la primera vez; solo entra en este lote.
+                    $receipt->update([
+                        'receipt_batch_id' => $batch->id,
+                        'template_snapshot' => $receipt->template_snapshot ?: $this->snapshot($receipt),
+                    ]);
+
+                    continue;
+                }
                 $receipt->update([
                     'printed_at' => now(),
                     'printed_by' => $admin->id,
@@ -121,6 +134,9 @@ class ReceiptBatchService
             }
 
             $this->auditLogger->write($admin, 'receipt.batch_printed', "Lote {$batch->batch_number} con {$receiptCount} recibos impreso.");
+            if ($reimpresos->isNotEmpty()) {
+                $this->auditLogger->write($admin, 'receipt.reprinted', 'Reimpresos en el lote '.$batch->batch_number.': '.$reimpresos->join(', ').'.');
+            }
 
             return $batch;
         });

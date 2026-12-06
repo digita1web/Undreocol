@@ -368,6 +368,39 @@ class ReceiptWorkflowTest extends TestCase
         $this->assertSame(['receipts.batch-pdf'], $vistas);
     }
 
+    /** El administrador puede reimprimir un recibo las veces que quiera; sale igual a la primera vez. */
+    public function test_a_printed_receipt_can_be_reprinted_as_many_times_as_needed_with_the_same_content(): void
+    {
+        $this->seed(PamsimasSeeder::class);
+        $admin = User::query()->where('role', 'admin')->firstOrFail();
+        $officer = User::query()->where('role', 'petugas')->firstOrFail();
+        $customer = $this->unmeteredCustomerFor($officer);
+        Sanctum::actingAs($officer);
+        $this->postJson('/api/petugas/meter-readings', ['current_meter' => 410, 'customer_id' => $customer->id, 'period_month' => 6, 'period_year' => 2027, 'previous_meter' => 400])->assertCreated();
+        $receipt = Receipt::query()->where('customer_id', $customer->id)->where('period_month', 6)->where('period_year', 2027)->firstOrFail();
+
+        Sanctum::actingAs($admin);
+        $lote = fn (string $llave) => $this->withHeader('Idempotency-Key', $llave)
+            ->postJson('/api/admin/receipts/batches', ['officer_id' => $officer->id, 'period' => '2027-06', 'receipt_ids' => [$receipt->id]]);
+        $primero = $lote('reimprimir-1')->assertCreated()->json('data');
+        $original = Receipt::findOrFail($receipt->id);
+
+        foreach (['reimprimir-2', 'reimprimir-3'] as $llave) {
+            $otro = $lote($llave)->assertCreated()->json('data');
+            $this->assertNotSame($primero['id'], $otro['id']);
+            $this->assertNotNull(\App\Models\ReceiptBatch::findOrFail($otro['id'])->file_path);
+        }
+        $despues = Receipt::findOrFail($receipt->id);
+        $this->assertSame('printed', $despues->status);
+        $this->assertEquals($original->template_snapshot, $despues->template_snapshot);
+        $this->assertEquals($original->printed_at, $despues->printed_at);
+        $this->assertSame(2, \App\Models\ActivityLog::query()->where('action', 'receipt.reprinted')->count());
+
+        // «Anular impresión» sigue funcionando (con su llave) y deja el recibo sin imprimir.
+        $this->withHeader('Idempotency-Key', 'anular-1')->postJson('/api/admin/receipts/cancel', ['receipt_id' => $receipt->id])
+            ->assertOk()->assertJsonPath('data.printed', false);
+    }
+
     private function unmeteredCustomerFor(User $officer): Customer
     {
         return Customer::query()

@@ -55,7 +55,9 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
   const selectedRows = receipts.filter((row) => selectedIds.includes(row.customer_id))
   const summaryOfficerLabel = appliedOfficer || 'Todos los lectores'
   const summaryMonthLabel = receipts[0]?.period_label ?? '-'
-  const selectableRows = paginatedRows.filter((row) => !row.printed)
+  // Los impresos también se pueden volver a imprimir (salen iguales a la primera vez).
+  const selectableRows = paginatedRows
+  const reimpresiones = selectedRows.filter((row) => row.printed).length
   const isAllSelected = selectableRows.length > 0 && selectableRows.every((row) => selectedIds.includes(row.customer_id))
 
   const loadInitialReceipts = useEffectEvent(() => {
@@ -108,13 +110,6 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
   }
 
   function toggleCustomer(customerId: string) {
-    const row = receipts.find((item) => item.customer_id === customerId)
-
-    if (row?.printed) {
-      notify('Un recibo ya impreso no se puede seleccionar de nuevo.')
-      return
-    }
-
     setSelectedIds((currentIds) =>
       currentIds.includes(customerId) ? currentIds.filter((item) => item !== customerId) : [...currentIds, customerId],
     )
@@ -143,7 +138,9 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
       source: row,
     }))))
 
-    notify(`${selectedIds.length} facturas listas para imprimir.`)
+    notify(reimpresiones > 0
+      ? `${selectedIds.length} recibos listos para imprimir (${reimpresiones} ${reimpresiones === 1 ? 'es reimpresión' : 'son reimpresiones'}: salen iguales a la primera vez).`
+      : `${selectedIds.length} recibos listos para imprimir.`)
     setPage('receipt-bulk')
   }
 
@@ -185,7 +182,7 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
             </button>
           </div>
         )}
-        subtitle="Solo aparecen facturas con lectura guardada. Seleccione un lector e imprima 3 recibos por hoja A4."
+        subtitle="Solo aparecen recibos con lectura guardada. Un recibo ya impreso se puede imprimir de nuevo las veces que necesite: sale igual a la primera vez."
         title="Imprimir recibos"
       />
 
@@ -259,7 +256,6 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
               <td>
                 <input
                   checked={selectedIds.includes(row.customer_id)}
-                  disabled={row.printed}
                   onChange={() => toggleCustomer(row.customer_id)}
                   type="checkbox"
                 />
@@ -290,8 +286,8 @@ export function ReceiptsPage({ notify, setPage }: ReceiptsPageProps) {
 
       {selectedIds.length > 0 && (
         <div className="selection-bar">
-          <strong>{selectedIds.length} facturas seleccionadas</strong>
-          <span>Listo para la hoja A4</span>
+          <strong>{selectedIds.length} recibos seleccionados</strong>
+          <span>{reimpresiones > 0 ? `${reimpresiones} ya impreso${reimpresiones === 1 ? '' : 's'}: se reimprime${reimpresiones === 1 ? '' : 'n'} igual` : 'Listo para imprimir'}</span>
           <button className="primary" onClick={openPrintPreview}>Preparar {selectedIds.length} recibos</button>
         </div>
       )}
