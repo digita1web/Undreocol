@@ -147,9 +147,10 @@ else
 fi
 echo "== Instalador: $([ "$HACE_FALTA" = si ] && echo "SE SUBE" || echo "no hace falta subirlo") — $MOTIVO."
 
-if [ "$HACE_FALTA" = "si" ]; then
-  CUERPO_I="Instalador de UndreoCol para Windows 10 y 11 (64 bits).
+# «Publicación:» es lo que la página muestra debajo del botón (p. ej. «Versión 2026.12.05-4»).
+CUERPO_I="Instalador de UndreoCol para Windows 10 y 11 (64 bits).
 
+Publicación: $ETIQUETA
 Versión: $VERSION
 Commit: $COMMIT
 Huella SHA-256: $HUELLA_EXE
@@ -157,6 +158,7 @@ Huella SHA-256: $HUELLA_EXE
 Cómo instalar: descargue UndreoCol-Instalador.exe, haga doble clic y siga el asistente. Necesita el correo y la contraseña de su acueducto (o la licencia que le entregó Mateo Castro).
 Si Windows muestra «Windows protegió su PC»: «Más información» → «Ejecutar de todas formas».
 Después de instalar, el sistema se actualiza solo a la versión más reciente (Ajustes → Actualizaciones)."
+if [ "$HACE_FALTA" = "si" ]; then
   if [ -z "$IDI" ]; then
     echo "== Creando la publicación fija del instalador (etiqueta «$ETIQUETA_INSTALADOR»)..."
     C="$(RAMA="$RAMA" CUERPO="$CUERPO_I" python3 -c 'import json,os; print(json.dumps({"tag_name": "'"$ETIQUETA_INSTALADOR"'", "target_commitish": os.environ["RAMA"], "name": "UndreoCol · Instalador", "body": os.environ["CUERPO"], "draft": False, "make_latest": "false"}))')"
@@ -181,6 +183,10 @@ Después de instalar, el sistema se actualiza solo a la versión más reciente (
   C="$(CUERPO="$CUERPO_I" python3 -c 'import json,os; print(json.dumps({"body": os.environ["CUERPO"], "make_latest": "false"}))')"
   api -X PATCH "$API/releases/$IDI" -d "$C" >/dev/null
   echo "== Instalador publicado y comprobado ($HUELLA_EXE)."
+elif [ -n "$IDI" ] && [ "$ANTERIOR" = "$COMMIT" ]; then
+  # Mismo instalador con otra etiqueta: solo se actualiza el texto, para que la página diga la etiqueta nueva.
+  C="$(CUERPO="$CUERPO_I" python3 -c 'import json,os; print(json.dumps({"body": os.environ["CUERPO"], "make_latest": "false"}))')"
+  api -X PATCH "$API/releases/$IDI" -d "$C" >/dev/null && echo "== Texto del instalador actualizado a $ETIQUETA."
 fi
 
 echo

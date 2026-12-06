@@ -19,6 +19,9 @@ window.UNDREOCOL = {
   // De aquí la página lee qué versión descarga el botón (la muestra debajo). Vacío = no se muestra.
   infoDescarga: 'https://api.github.com/repos/digita1web/Undreocol/releases/tags/instalador',
 
+  // Última versión publicada: de aquí sale el número completo (ej.: 2026.12.05-4) si el instalador no lo trae.
+  ultimaVersion: 'https://api.github.com/repos/digita1web/Undreocol/releases/latest',
+
   // Página con todas las versiones y sus huellas SHA-256.
   versiones: 'https://github.com/digita1web/Undreocol/releases',
 

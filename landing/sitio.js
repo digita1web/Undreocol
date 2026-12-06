@@ -16,22 +16,42 @@
   if (c.descarga) $('boton-descarga').href = c.descarga
   if (c.versiones) $('enlace-versiones').href = c.versiones
 
-  // Versión que baja el botón («Versión 2026.12.05 · 5 de diciembre de 2026»). Si GitHub no
-  // responde, no se muestra nada: el botón funciona igual.
+  // Versión que baja el botón («Versión 2026.12.05-4 · 6 de diciembre de 2026 · 99 MB»): la etiqueta
+  // completa, para distinguir varias versiones del mismo día. Si GitHub no responde, no se muestra
+  // nada: el botón funciona igual.
   var textoVersion = $('version-descarga')
-  if (c.infoDescarga && textoVersion && window.fetch) {
-    fetch(c.infoDescarga, { headers: { Accept: 'application/vnd.github+json' } })
+  var pedirJson = function (url) {
+    return fetch(url, { headers: { Accept: 'application/vnd.github+json' } })
       .then(function (r) { if (!r.ok) throw new Error('version'); return r.json() })
+  }
+  // Instaladores publicados antes de «Publicación:»: se toma la etiqueta de la última versión,
+  // solo si es del mismo armado (su texto trae la misma «AAAA.MM.DD-commit»).
+  var etiquetaDe = function (info) {
+    var p = /Publicación:\s*v?(\d{4}\.\d{2}\.\d{2}(?:-\d+)?)/.exec(info.body || '')
+    if (p) return Promise.resolve(p[1])
+    var v = /Versión:\s*(\d{4}\.\d{2}\.\d{2})(-[0-9a-f]{7,40})?/.exec(info.body || '')
+    if (!v) return Promise.resolve(null)
+    if (!v[2] || !c.ultimaVersion) return Promise.resolve(v[1])
+    return pedirJson(c.ultimaVersion)
+      .then(function (ultima) {
+        var t = /^v?(\d{4}\.\d{2}\.\d{2}(?:-\d+)?)$/.exec(ultima.tag_name || '')
+        return t && (ultima.body || '').indexOf(v[1] + v[2]) !== -1 ? t[1] : v[1]
+      })
+      .catch(function () { return v[1] })
+  }
+  if (c.infoDescarga && textoVersion && window.fetch) {
+    pedirJson(c.infoDescarga)
       .then(function (info) {
-        var m = /Versión:\s*(\d{4}\.\d{2}\.\d{2})/.exec(info.body || '')
-        var exe = (info.assets || []).filter(function (a) { return a.name === 'UndreoCol-Instalador.exe' })[0]
-        if (!m) return
-        var fecha = exe && exe.updated_at ? new Date(exe.updated_at) : null
-        var texto = 'Versión ' + m[1]
-        if (fecha && !isNaN(fecha.getTime())) texto += ' · ' + fecha.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })
-        if (exe && exe.size) texto += ' · ' + Math.round(exe.size / 1048576) + ' MB'
-        textoVersion.textContent = texto
-        textoVersion.hidden = false
+        return etiquetaDe(info).then(function (etiqueta) {
+          if (!etiqueta) return
+          var exe = (info.assets || []).filter(function (a) { return a.name === 'UndreoCol-Instalador.exe' })[0]
+          var fecha = exe && exe.updated_at ? new Date(exe.updated_at) : null
+          var texto = 'Versión ' + etiqueta
+          if (fecha && !isNaN(fecha.getTime())) texto += ' · ' + fecha.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })
+          if (exe && exe.size) texto += ' · ' + Math.round(exe.size / 1048576) + ' MB'
+          textoVersion.textContent = texto
+          textoVersion.hidden = false
+        })
       })
       .catch(function () { /* sin versión visible; la descarga sigue funcionando */ })
   }

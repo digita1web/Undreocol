@@ -6,6 +6,9 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 
 ## [Sin publicar]
 
+### Corregido
+- **Página de descarga:** debajo del botón ahora sale la versión completa (ej.: «Versión 2026.12.05-4»), no solo la fecha, que era igual para todas las versiones del mismo día. `publicar_version.sh` anota «Publicación: vAAAA.MM.DD-N» en el instalador y, si se publica otra etiqueta con el mismo instalador, actualiza ese texto.
+
 ## [2026.12.05-4] — 2026-12-06
 
 ### Agregado
