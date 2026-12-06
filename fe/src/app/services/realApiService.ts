@@ -4,7 +4,7 @@ import { getSession } from './authService'
 import type { CustomerPageInput, CustomerRepository } from './customerRepository'
 
 type LaravelRegion = { id?: number; code?: string | null; kampung?: string | null; name?: string | null; parent?: LaravelRegion | null }
-type LaravelCustomer = { address: string; customer_code: string; dusun?: LaravelRegion | null; dusun_id?: number | null; name: string; rt?: LaravelRegion | null; rt_id?: number | null; status: 'aktif' | 'menunggak' | 'nonaktif' }
+type LaravelCustomer = { address: string; customer_code: string; dusun?: LaravelRegion | null; dusun_id?: number | null; name: string; rt?: LaravelRegion | null; rt_id?: number | null; status: 'aktif' | 'menunggak' | 'nonaktif'; document_number?: string | null; lote?: string | null; meter_serial?: string | null; meter_manufactured_on?: string | null; contact_phone?: string | null; contact_email?: string | null; contact_consent_at?: string | null }
 type LaravelPaginator<T> = {
   current_page?: number
   data: T[]
@@ -50,11 +50,19 @@ function mapCustomer(customer: LaravelCustomer): Customer {
   const rt = customer.rt?.code ?? customer.rt?.name ?? 'Manzana sin asignar'
   const kampung = customer.rt?.kampung ?? '-'
   const rw = customer.rt?.parent?.code ?? customer.rt?.parent?.name
-  return { address: customer.address, area: rw ? `${dusun} / ${rw} / ${rt} - ${kampung}` : `${dusun} / ${rt} - ${kampung}`, dusunId: customer.dusun_id ?? customer.dusun?.id, id: customer.customer_code, name: customer.name, rtId: customer.rt_id ?? customer.rt?.id, status: customer.status === 'aktif' ? 'Aktif' : customer.status === 'menunggak' ? 'Menunggak' : 'Nonaktif' }
+  return { address: customer.address, area: rw ? `${dusun} / ${rw} / ${rt} - ${kampung}` : `${dusun} / ${rt} - ${kampung}`, dusunId: customer.dusun_id ?? customer.dusun?.id, id: customer.customer_code, name: customer.name, rtId: customer.rt_id ?? customer.rt?.id, status: customer.status === 'aktif' ? 'Aktif' : customer.status === 'menunggak' ? 'Menunggak' : 'Nonaktif', contactConsentAt: customer.contact_consent_at ?? null, contactEmail: customer.contact_email ?? null, contactPhone: customer.contact_phone ?? null, documentNumber: customer.document_number ?? null, lote: customer.lote ?? null, meterManufacturedOn: customer.meter_manufactured_on?.slice(0, 10) ?? null, meterSerial: customer.meter_serial ?? null }
 }
 
 function toPayload(customer: Customer) {
-  return { address: customer.address, customer_code: customer.id, dusun_id: customer.dusunId, name: customer.name, rt_id: customer.rtId, status: customer.status === 'Aktif' ? 'aktif' : customer.status === 'Menunggak' ? 'menunggak' : 'nonaktif' }
+  return {
+    address: customer.address, customer_code: customer.id, dusun_id: customer.dusunId, name: customer.name, rt_id: customer.rtId,
+    status: customer.status === 'Aktif' ? 'aktif' : customer.status === 'Menunggak' ? 'menunggak' : 'nonaktif',
+    document_number: customer.documentNumber || null, lote: customer.lote || null,
+    meter_serial: customer.meterSerial || null, meter_manufactured_on: customer.meterManufacturedOn || null,
+    // El celular y el correo solo viajan cuando el administrador marca la autorización: así editar
+    // un suscriptor que ya autorizó en campo no pide autorizar otra vez.
+    ...(customer.officeConsent ? { contact_email: customer.contactEmail || null, contact_phone: customer.contactPhone || null, office_consent: true } : {}),
+  }
 }
 
 export const realCustomerRepository: CustomerRepository = {

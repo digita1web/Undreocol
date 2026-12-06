@@ -36,6 +36,7 @@ export type Page =
   | 'field-customers'
   | 'field-customer-detail'
   | 'field-meter'
+  | 'field-scan'
   | 'field-sync'
   | 'field-profile'
   | 'field-help'
@@ -59,6 +60,17 @@ export type Customer = {
   area: string
   rtId?: number
   status: 'Aktif' | 'Menunggak' | 'Nonaktif'
+  /** Cédula (solo dígitos). Obligatoria para suscriptores nuevos; solo la ve la oficina. */
+  documentNumber?: string | null
+  lote?: string | null
+  /** Serie impresa en el medidor («26012680»). */
+  meterSerial?: string | null
+  meterManufacturedOn?: string | null
+  contactPhone?: string | null
+  contactEmail?: string | null
+  contactConsentAt?: string | null
+  /** Solo al guardar: el suscriptor autorizó en la oficina guardar su celular/correo (Ley 1581). */
+  officeConsent?: boolean
   meterStart?: number
   meterEnd?: number
   meterUsage?: number

@@ -55,6 +55,9 @@ final class FieldCustomerPresenter
             'billingPeriod' => $bill ? sprintf('%04d-%02d', $bill->period_year, $bill->period_month) : null,
             'lateFeeAmount' => (float) ($bill?->lateFeeAmount() ?? 0),
             'billStatus' => $billStatus,
+            // Para identificar el medidor al escanear (la cédula NO viaja al celular).
+            'meterSerial' => $customer->meter_serial,
+            'lote' => $customer->lote,
             'lastReceiptShare' => ($share = $customer->latestReceiptShare) ? [
                 'channel' => $share->channel,
                 'period' => $share->period,

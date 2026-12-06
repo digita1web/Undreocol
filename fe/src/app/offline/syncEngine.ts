@@ -1,7 +1,7 @@
 import { apiRequest, NetworkError } from '../services/apiClient'
 import { getSession } from '../services/authService'
 import type { FieldCustomer, FieldMeterHistory } from '../../modules/petugas/data/petugasData'
-import { consentDelete, consentPut, consentsByOwner, photoDelete, photoPut, photosByOwner, queueByOwner, queueDelete, queueGet, queuePut, shareDelete, sharePut, sharesByOwner, type ConsentMethod, type QueuedConsent, type QueuedReading, type QueuedShare, type ShareChannel } from './offlineDb'
+import { assignmentDelete, assignmentPut, assignmentsByOwner, consentDelete, consentPut, consentsByOwner, photoDelete, photoPut, photosByOwner, queueByOwner, queueDelete, queueGet, queuePut, registrationDelete, registrationPut, registrationsByOwner, shareDelete, sharePut, sharesByOwner, type ConsentMethod, type QueuedAssignment, type QueuedConsent, type QueuedReading, type QueuedRegistration, type QueuedShare, type ShareChannel } from './offlineDb'
 
 /** Server rejections after which a receipt record is dropped (the message already left). */
 const SHARE_MAX_REJECTIONS = 5
@@ -295,6 +295,9 @@ async function doSync(): Promise<SyncSummary> {
 
   summary.remaining = (await queueByOwner(owner)).filter((item) => item.status === 'pending').length
   if (!summary.offline) await sendConsents(owner, summary)
+  // Suscriptores nuevos y medidores asignados en campo (después de las autorizaciones).
+  if (!summary.offline) await sendRegistrations(owner, summary)
+  if (!summary.offline) await sendAssignments(owner, summary)
   // After the consents: a receipt may only be recorded once its authorization is in.
   if (!summary.offline) await sendShares(owner, summary)
   if (!summary.offline) await uploadPhotos(owner, summary)
@@ -393,6 +396,116 @@ async function sendShares(owner: string, summary: SyncSummary) {
       else await sharePut({ ...item, attempts: item.attempts + 1, message: error instanceof Error ? error.message : 'No se pudo registrar el envío.' })
     }
   }
+}
+
+/**
+ * Suscriptores nuevos de campo: un envío por registro (datos + firma + primera lectura con foto,
+ * todo o nada). created/duplicate = confirmado. Un rechazo (cédula o medidor ya registrados,
+ * manzana ajena) queda con el mensaje para que el lector lo corrija o lo descarte.
+ */
+async function sendRegistrations(owner: string, summary: SyncSummary) {
+  for (const item of await registrationsByOwner(owner)) {
+    const form = new FormData()
+    const campos: Record<string, string | number | null> = {
+      client_uuid: item.clientUuid, consent_uuid: item.consentUuid, reading_uuid: item.readingUuid, name: item.name,
+      document_number: item.documentNumber, phone: item.phone, email: item.email, rt_id: item.rtId, lote: item.lote,
+      meter_serial: item.meterSerial, meter_manufactured_on: item.meterManufacturedOn, consent_method: item.consentMethod,
+      witness_name: item.witnessName, text_version: item.textVersion, accepted_at: item.acceptedAt,
+      current_meter: item.currentMeter, period_month: item.periodMonth, period_year: item.periodYear, recorded_at: item.createdAt,
+    }
+    for (const [clave, valor] of Object.entries(campos)) if (valor !== null && valor !== '') form.append(clave, String(valor))
+    if (item.signature) form.append('signature', item.signature, `${item.consentUuid}.png`)
+    if (item.photo && item.currentMeter !== null) form.append('photo', item.photo, `${item.readingUuid}.jpg`)
+    try {
+      const response = await apiRequest<{ data: FieldCustomer; status: 'created' | 'duplicate' }>('/petugas/customers', { body: form, method: 'POST' })
+      await registrationDelete(item.clientUuid)
+      summary.customers.push(response.data)
+    } catch (error) {
+      if (error instanceof NetworkError) {
+        summary.offline = true
+        return
+      }
+      await registrationPut({ ...item, attempts: item.attempts + 1, message: error instanceof Error ? error.message : 'No se pudo registrar el suscriptor.' })
+    }
+  }
+}
+
+async function sendAssignments(owner: string, summary: SyncSummary) {
+  for (const item of await assignmentsByOwner(owner)) {
+    try {
+      const response = await apiRequest<{ data: FieldCustomer }>('/petugas/meters/assign', {
+        body: JSON.stringify({ customer_id: item.customerBackendId, meter_manufactured_on: item.meterManufacturedOn, meter_serial: item.meterSerial, replace: item.replace }),
+        method: 'POST',
+      })
+      await assignmentDelete(item.clientUuid)
+      summary.customers.push(response.data)
+    } catch (error) {
+      if (error instanceof NetworkError) {
+        summary.offline = true
+        return
+      }
+      await assignmentPut({ ...item, attempts: item.attempts + 1, message: error instanceof Error ? error.message : 'No se pudo asignar el medidor.' })
+    }
+  }
+}
+
+/** Guarda en el celular un suscriptor nuevo de campo. No toca la red; syncNow() lo envía. */
+export async function enqueueRegistration(input: Omit<QueuedRegistration, 'attempts' | 'clientUuid' | 'consentUuid' | 'readingUuid' | 'createdAt' | 'owner' | 'acceptedAt'>): Promise<QueuedRegistration> {
+  const owner = currentOwner()
+  if (!owner) throw new Error('No hay una sesión activa.')
+  const now = new Date().toISOString()
+  const item: QueuedRegistration = { ...input, acceptedAt: now, attempts: 0, clientUuid: newUuid(), consentUuid: newUuid(), createdAt: now, owner, readingUuid: newUuid() }
+  await registrationPut(item)
+  notifyQueueChanged()
+  return item
+}
+
+export async function listRegistrations(): Promise<QueuedRegistration[]> {
+  const owner = currentOwner()
+  return owner ? await registrationsByOwner(owner) : []
+}
+
+export async function discardRegistration(clientUuid: string) {
+  await registrationDelete(clientUuid)
+  notifyQueueChanged()
+}
+
+/** Guarda en el celular la serie asignada a un suscriptor existente. */
+export async function enqueueAssignment(input: { customer: FieldCustomer; meterManufacturedOn: string | null; meterSerial: string; replace: boolean }): Promise<QueuedAssignment> {
+  const owner = currentOwner()
+  if (!owner) throw new Error('No hay una sesión activa.')
+  if (!input.customer.backendId) throw new Error('El suscriptor no tiene identificador del servidor; sincronice la ruta con señal.')
+  const item: QueuedAssignment = {
+    attempts: 0, clientUuid: newUuid(), createdAt: new Date().toISOString(), customerBackendId: input.customer.backendId, customerId: input.customer.id,
+    meterManufacturedOn: input.meterManufacturedOn, meterSerial: input.meterSerial, owner, replace: input.replace,
+  }
+  await assignmentPut(item)
+  notifyQueueChanged()
+  return item
+}
+
+export async function listAssignments(): Promise<QueuedAssignment[]> {
+  const owner = currentOwner()
+  return owner ? await assignmentsByOwner(owner) : []
+}
+
+export async function discardAssignment(clientUuid: string) {
+  await assignmentDelete(clientUuid)
+  notifyQueueChanged()
+}
+
+/** Pendientes de suscriptores y medidores (para la sincronización automática). */
+export async function pendingFieldRegistryCount(): Promise<number> {
+  return (await listRegistrations().catch(() => [])).length + (await listAssignments().catch(() => [])).length
+}
+
+/** Medidores asignados en el celular se ven ya en la ruta, antes de que la oficina los confirme. */
+export function applyAssignmentsToCustomers(customers: FieldCustomer[], assignments: QueuedAssignment[]): FieldCustomer[] {
+  if (assignments.length === 0) return customers
+  return customers.map((customer) => {
+    const latest = assignments.filter((item) => item.customerBackendId === customer.backendId && !item.message).at(-1)
+    return latest ? { ...customer, meterSerial: latest.meterSerial } : customer
+  })
 }
 
 /** Photos stored on the phone that the server does not have yet. */

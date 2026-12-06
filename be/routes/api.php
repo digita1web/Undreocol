@@ -128,6 +128,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/meter-readings/sync', [MeterReadingController::class, 'sync'])->middleware('throttle:60,1');
         Route::post('/meter-readings/photo', [MeterReadingController::class, 'photo'])->middleware('throttle:120,1');
         Route::post('/consents', [PetugasConsentController::class, 'store'])->middleware('throttle:60,1');
+        Route::post('/customers', [\App\Http\Controllers\Api\Petugas\FieldRegistrationController::class, 'store'])->middleware('throttle:60,1');
+        Route::post('/meters/assign', [\App\Http\Controllers\Api\Petugas\FieldRegistrationController::class, 'assignMeter'])->middleware('throttle:60,1');
         Route::post('/receipt-shares', [ReceiptShareController::class, 'store'])->middleware('throttle:120,1');
         // Payments are received at the office (admin), not collected in the field.
     });

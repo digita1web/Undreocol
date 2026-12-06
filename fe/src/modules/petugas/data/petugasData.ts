@@ -33,6 +33,9 @@ export type FieldCustomer = {
   contactConsentAt?: string | null
   contactEmail?: string | null
   contactPhone?: string | null
+  /** Serie impresa en el medidor («26012680»): al escanearla se abre este suscriptor. */
+  meterSerial?: string | null
+  lote?: string | null
   /** Último recibo que el lector envió (WhatsApp o correo). */
   lastReceiptShare?: { channel: 'whatsapp' | 'email'; period: string; sharedAt: string } | null
   meterHistory?: FieldMeterHistory[]
@@ -105,6 +108,8 @@ export type FieldProfile = {
   avatar: string
   photo?: string
   status: 'Aktif' | 'Nonaktif'
+  /** Manzanas asignadas (para registrar suscriptores nuevos en campo). */
+  regions?: Array<{ id: number; kampung: string | null; rt: string; rw: string | null }>
 }
 
 export const fieldCustomersSeed: FieldCustomer[] = presentationCustomers

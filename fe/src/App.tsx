@@ -68,6 +68,7 @@ const FieldCustomersPage = lazy(() => import('./modules/petugas/pages/FieldCusto
 const FieldDashboardPage = lazy(() => import('./modules/petugas/pages/FieldDashboardPage').then((module) => ({ default: module.FieldDashboardPage })))
 const FieldHelpPage = lazy(() => import('./modules/petugas/pages/FieldHelpPage').then((module) => ({ default: module.FieldHelpPage })))
 const FieldMeterPage = lazy(() => import('./modules/petugas/pages/FieldMeterPage').then((module) => ({ default: module.FieldMeterPage })))
+const FieldScanPage = lazy(() => import('./modules/petugas/pages/FieldScanPage').then((module) => ({ default: module.FieldScanPage })))
 const FieldProfilePage = lazy(() => import('./modules/petugas/pages/FieldProfilePage').then((module) => ({ default: module.FieldProfilePage })))
 const FieldSyncPage = lazy(() => import('./modules/petugas/pages/FieldSyncPage').then((module) => ({ default: module.FieldSyncPage })))
 const emptyRealPublicMap: PublicMapSettings = {
@@ -670,6 +671,23 @@ function renderFieldPage({
             })
           }
           selectedCustomerId={selectedCustomerId}
+          setPage={setPage}
+        />
+      )
+    case 'field-scan':
+      return (
+        <FieldScanPage
+          activePeriod={dashboardSummary?.period}
+          customers={customers}
+          isLoading={!customersLoaded}
+          notify={notify}
+          onCustomersChanged={(changed) => updateCustomers((current) => {
+            const ids = new Set(current.map((item) => item.id))
+            return [...current.map((item) => changed.find((c) => c.id === item.id) ?? item), ...changed.filter((c) => !ids.has(c.id))]
+          })}
+          onSelectCustomer={setSelectedCustomerId}
+          organizationName={dashboardSummary?.organizationName}
+          profile={profile}
           setPage={setPage}
         />
       )

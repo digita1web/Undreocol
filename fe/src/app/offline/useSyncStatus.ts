@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { requestPersistentStorage } from './offlineDb'
-import { listQueue, pendingConsentCount, pendingPhotoCount, pendingShareCount, QUEUE_CHANGED_EVENT, syncNow, type SyncSummary } from './syncEngine'
+import { listQueue, pendingConsentCount, pendingFieldRegistryCount, pendingPhotoCount, pendingShareCount, QUEUE_CHANGED_EVENT, syncNow, type SyncSummary } from './syncEngine'
 import { warmUpOcr } from '../ocr/meterOcr'
 
 /** Fired after a sync that confirmed readings, with the updated customers. */
@@ -72,8 +72,8 @@ export function useSyncStatus(): SyncStatus {
     window.addEventListener('offline', goOffline)
     window.addEventListener(QUEUE_CHANGED_EVENT, onQueueChanged)
     const timer = window.setInterval(() => {
-      void Promise.all([listQueue(), pendingPhotoCount(), pendingConsentCount(), pendingShareCount()]).then(([queue, photos, consents, shares]) => {
-        if (navigator.onLine && (photos > 0 || consents > 0 || shares > 0 || queue.some((item) => item.status === 'pending'))) void runSync()
+      void Promise.all([listQueue(), pendingPhotoCount(), pendingConsentCount(), pendingShareCount(), pendingFieldRegistryCount()]).then(([queue, photos, consents, shares, registros]) => {
+        if (navigator.onLine && (photos > 0 || consents > 0 || shares > 0 || registros > 0 || queue.some((item) => item.status === 'pending'))) void runSync()
       }).catch(() => undefined)
     }, AUTO_SYNC_MS)
 

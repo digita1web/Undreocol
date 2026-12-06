@@ -38,6 +38,7 @@ export const pageRoutes: Record<Page, string> = {
   'field-customers': '/lector/suscriptores',
   'field-customer-detail': '/lector/suscriptores/detalle',
   'field-meter': '/lector/lectura',
+  'field-scan': '/lector/escanear',
   'field-sync': '/lector/sincronizacion',
   'field-profile': '/lector/perfil',
   'field-help': '/lector/ayuda',

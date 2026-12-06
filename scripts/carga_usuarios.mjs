@@ -77,7 +77,7 @@ for (let z = 0; z < LECTORES; z++) {
   const manzana = (await llamar('preparación', '/admin/regions', { token: admin, method: 'POST', body: { name: `Manzana C${z}`, code: `Manzana C${z}`, kampung: `Barrio C${z}`, type: 'rt', parent_id: zona } })).json.data.id
   const creado = (await llamar('preparación', '/admin/officers', { token: admin, method: 'POST', body: { name: `Lector Carga ${z}`, phone: `30055500${String(z).padStart(2, '0')}`, username: `lector_carga_${z}`, status: 'aktif', region_ids: [manzana] } })).json
   for (let i = 0; i < POR_MANZANA; i++) {
-    await llamar('preparación', '/admin/customers', { token: admin, method: 'POST', body: { name: `Suscriptor ${z}-${i}`, address: `Calle ${z} # ${i}-10`, rt_id: manzana, status: 'aktif' } })
+    await llamar('preparación', '/admin/customers', { token: admin, method: 'POST', body: { name: `Suscriptor ${z}-${i}`, address: `Calle ${z} # ${i}-10`, rt_id: manzana, status: 'aktif', document_number: String(10000000 + (Date.now() % 80000000) + (globalThis.__cc = (globalThis.__cc ?? 0) + 1)) } })
   }
   lectores.push({ usuario: `lector_carga_${z}`, clave: creado.temporary_password })
 }

@@ -89,7 +89,7 @@ const readerLogin = await login('lector_off', created.temporary_password)
 await api('/auth/change-password', { token: readerLogin.token, method: 'POST', body: { current_password: created.temporary_password, password: READER_PASS, password_confirmation: READER_PASS } })
 const customers = []
 for (const name of ['Casa Uno', 'Casa Dos', 'Casa Tres']) {
-  const c = await api('/admin/customers', { token: admin, method: 'POST', body: { name, address: `Calle ${name}`, rt_id: manzana, status: 'aktif' } })
+  const c = await api('/admin/customers', { token: admin, method: 'POST', body: { name, address: `Calle ${name}`, rt_id: manzana, status: 'aktif', document_number: String(10000000 + (Date.now() % 80000000) + (globalThis.__cc = (globalThis.__cc ?? 0) + 1)) } })
   customers.push({ id: c.id ?? c.data?.id, code: c.customer_code ?? c.data?.customer_code, name })
 }
 const { month, year } = (await api('/admin/settings', { token: admin })).data.settings.billing_period

@@ -7,6 +7,12 @@ Cómo se trabaja y verifica: [HARNESS.md](HARNESS.md).
 ## [Sin publicar]
 
 ### Agregado
+- **Medidor y suscriptores nuevos desde la app del lector («Escanear»):** el fontanero toma la foto del medidor y escribe la **serie** impresa (ej.: 26 012680).
+  - Si ya está registrada, se abre la lectura de ese suscriptor.
+  - Si no: la asigna a un suscriptor que ya existía (así se registran los medidores de los suscriptores actuales; cambiar un medidor pide confirmar) o **registra un suscriptor nuevo**: nombre completo, **cédula**, celular WhatsApp, manzana y barrio, lote, fecha de fabricación, autorización de datos con firma o testigo y la primera lectura con foto. Queda activo de inmediato.
+  - Funciona **sin señal** (se envía solo después, sin duplicarse). Cédula y serie no se repiten: si ya existen, dice de quién son. Si la serie difiere en un solo número de otra ya registrada, la app pregunta antes de registrar.
+  - La lectura automática de la serie se probó con fotos reales y **se descartó por ahora**: en el navegador sugirió un dígito equivocado que pasaba todas las verificaciones. La serie la escribe el fontanero.
+- **Suscriptores en la oficina:** cédula **obligatoria** para los nuevos, lote, serie y fecha de fabricación del medidor, celular WhatsApp y correo con la casilla «el suscriptor autorizó» (queda la constancia de autorización en oficina). Búsqueda por cédula o serie. La cédula nunca va al celular del lector, a la página pública ni al recibo.
 - **Actualizar desde el sistema, con avance:** en *Ajustes → Actualizaciones*, «Buscar ahora» y luego **«Descargar versión nueva»** con barra (porcentaje, MB, velocidad y tiempo restante). Baja en pedazos: si se corta el internet o se cierra la ventana, **sigue donde iba**; al terminar comprueba la firma y la huella. Luego **«Instalar ahora»** (confirmación dentro de la tarjeta) arranca la instalación **al momento** (antes esperaba hasta 10 minutos) y muestra cada etapa hasta **«¡Listo!»**, con copia de seguridad antes y vuelta atrás sola si algo falla.
 - **Prueba de carga con usuarios simulados** (`scripts/carga_usuarios.mjs`): lectores y administradores trabajando a la vez sobre 2 procesos PHP, y cuadre de los datos directo en la base.
 

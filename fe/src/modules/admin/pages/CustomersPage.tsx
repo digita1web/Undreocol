@@ -25,6 +25,14 @@ type CustomerForm = {
   dusunId?: number
   rtId?: number
   status: Customer['status']
+  documentNumber?: string | null
+  lote?: string | null
+  meterSerial?: string | null
+  meterManufacturedOn?: string | null
+  contactPhone?: string | null
+  contactEmail?: string | null
+  contactConsentAt?: string | null
+  officeConsent?: boolean
 }
 
 const defaultForm: CustomerForm = {
@@ -35,6 +43,13 @@ const defaultForm: CustomerForm = {
   dusunId: undefined,
   rtId: undefined,
   status: 'Aktif' as Customer['status'],
+  documentNumber: '',
+  lote: '',
+  meterSerial: '',
+  meterManufacturedOn: '',
+  contactPhone: '',
+  contactEmail: '',
+  officeConsent: false,
 }
 
 export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdateCustomer, setPage }: CustomersPageProps) {
@@ -120,6 +135,13 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
       return
     }
 
+    const original = editingCustomerId ? pageCustomers.find((item) => item.id === editingCustomerId) : undefined
+    const cambioContacto = (form.contactPhone ?? '').trim() !== (original?.contactPhone ?? '') || (form.contactEmail ?? '').trim() !== (original?.contactEmail ?? '')
+    if (cambioContacto && ((form.contactPhone ?? '').trim() || (form.contactEmail ?? '').trim()) && !form.officeConsent) {
+      setApiError('Para guardar el celular o el correo, marque que el suscriptor lo autorizó (Ley 1581).')
+      return
+    }
+
     setIsSaving(true)
     setApiError(null)
 
@@ -131,6 +153,13 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
       dusunId: form.dusunId,
       rtId: form.rtId,
       status: form.status,
+      documentNumber: (form.documentNumber ?? '').replace(/\D+/g, ''),
+      lote: (form.lote ?? '').trim(),
+      meterSerial: (form.meterSerial ?? '').replace(/\D+/g, ''),
+      meterManufacturedOn: form.meterManufacturedOn || null,
+      contactPhone: (form.contactPhone ?? '').trim(),
+      contactEmail: (form.contactEmail ?? '').trim(),
+      officeConsent: Boolean(form.officeConsent),
     }
 
     try {
@@ -197,6 +226,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
       address: `[rw:${area.rw}] ${customer.address.replace(/^\[rw:[^\]]+\]\s*/, '')}`,
       dusunId: customer.dusunId,
       rtId: customer.rtId,
+      officeConsent: false,
     })
     setIsAddModalOpen(true)
   }
@@ -328,6 +358,18 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
                 />
               </label>
               <label>
+                Cédula{editingCustomerId ? '' : ' (obligatoria)'}
+                <input
+                  inputMode="numeric"
+                  onChange={(event) => updateField('documentNumber', event.target.value)}
+                  pattern="[0-9 .]{5,15}"
+                  placeholder="Ej.: 1.023.456.789"
+                  required={!editingCustomerId}
+                  title="De 5 a 11 dígitos"
+                  value={form.documentNumber ?? ''}
+                />
+              </label>
+              <label>
                 Dirección
                 <input
                   onChange={(event) => updateField('address', `${selectedRw ? `[rw:${selectedRw}] ` : ''}${event.target.value}`)}
@@ -408,6 +450,32 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
                   <option value="Menunggak">En mora</option>
                   <option value="Nonaktif">Inactivo</option>
                 </select>
+              </label>
+              <label>
+                Lote
+                <input maxLength={30} onChange={(event) => updateField('lote', event.target.value)} placeholder="Ej.: 7" value={form.lote ?? ''} />
+              </label>
+              <label>
+                Serie del medidor
+                <input inputMode="numeric" onChange={(event) => updateField('meterSerial', event.target.value)} pattern="[0-9 ]{6,17}" placeholder="Ej.: 26 012680" title="La que está impresa debajo de la fecha, en la carátula del medidor" value={form.meterSerial ?? ''} />
+              </label>
+              <label>
+                Fecha de fabricación del medidor
+                <input max={new Date().toISOString().slice(0, 10)} onChange={(event) => updateField('meterManufacturedOn', event.target.value)} type="date" value={form.meterManufacturedOn ?? ''} />
+              </label>
+              <label>
+                Celular WhatsApp
+                <input inputMode="tel" onChange={(event) => updateField('contactPhone', event.target.value)} placeholder="300 123 4567" type="tel" value={form.contactPhone ?? ''} />
+              </label>
+              <label>
+                Correo (opcional)
+                <input inputMode="email" onChange={(event) => updateField('contactEmail', event.target.value)} placeholder="usuario@correo.com" type="email" value={form.contactEmail ?? ''} />
+              </label>
+              <label className="checkbox-line">
+                <input checked={Boolean(form.officeConsent)} onChange={(event) => updateField('officeConsent', event.target.checked)} type="checkbox" />
+                {form.contactConsentAt && !form.officeConsent
+                  ? 'Ya autorizó sus datos. Marque solo si cambió el celular o el correo y volvió a autorizar.'
+                  : 'El suscriptor autorizó guardar su celular o correo para enviarle el recibo (Ley 1581).'}
               </label>
             </div>
             <div className="modal-foot">

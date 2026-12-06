@@ -166,7 +166,9 @@ class CustomerConsentTest extends TestCase
         $this->deleteJson("/api/admin/customers/{$customer->customer_code}/consent")->assertForbidden();
 
         Sanctum::actingAs($this->admin);
-        $this->putJson("/api/admin/customers/{$customer->customer_code}", ['name' => $customer->name, 'contact_phone' => '3001234567'])->assertStatus(200);
+        // Sin marcar la autorización se rechaza explicando por qué (antes se ignoraba en silencio).
+        $this->putJson("/api/admin/customers/{$customer->customer_code}", ['name' => $customer->name, 'contact_phone' => '3001234567'])
+            ->assertUnprocessable()->assertJsonValidationErrors('office_consent');
         $this->assertNull($customer->fresh()->contact_phone, 'El celular solo entra con autorización firmada');
     }
 }

@@ -5,7 +5,7 @@ import { readMockCustomers, writeMockCustomers } from './mockApiService'
 import { mockOfficerRepository } from './adminMockRepository'
 import { apiRequest, NetworkError } from './apiClient'
 import { cacheGet, cachePut } from '../offline/offlineDb'
-import { applyConsentsToCustomers, applyQueueToCustomers, applySharesToCustomers, currentOwner, enqueueReading, listConsents, listQueue, listShares, syncNow } from '../offline/syncEngine'
+import { applyAssignmentsToCustomers, applyConsentsToCustomers, applyQueueToCustomers, applySharesToCustomers, currentOwner, enqueueReading, listAssignments, listConsents, listQueue, listShares, syncNow } from '../offline/syncEngine'
 
 export type FieldRepository = {
   getDashboard(): Promise<FieldDashboardSummary>
@@ -249,7 +249,7 @@ export const realFieldRepository: FieldRepository = {
   },
   async getProfile() {
     return await withRouteCache('profile', async () => {
-    const response = await apiRequest<{ data: { area: string; avatar?: string | null; gender?: string | null; name: string; phone?: string | null; photo_url?: string | null; role: string; status: 'aktif' | 'nonaktif'; username: string } }>('/petugas/account')
+    const response = await apiRequest<{ data: { area: string; avatar?: string | null; gender?: string | null; name: string; phone?: string | null; photo_url?: string | null; role: string; status: 'aktif' | 'nonaktif'; username: string; regions?: Array<{ id: number; kampung: string | null; rt: string; rw: string | null }> } }>('/petugas/account')
     return {
       area: response.data.area,
       avatar: response.data.avatar ?? response.data.name.slice(0, 2).toUpperCase(),
@@ -260,6 +260,7 @@ export const realFieldRepository: FieldRepository = {
       role: response.data.role,
       status: response.data.status === 'aktif' ? 'Aktif' as const : 'Nonaktif' as const,
       username: response.data.username,
+      regions: response.data.regions ?? [],
     }
     })
   },
@@ -272,10 +273,10 @@ export const realFieldRepository: FieldRepository = {
     return [...first.data, ...pages.flatMap((page) => page.data)]
     })
     // Readings still on the phone show as recorded on top of the route.
-    const customers = applySharesToCustomers(
+    const customers = applyAssignmentsToCustomers(applySharesToCustomers(
       applyConsentsToCustomers(applyQueueToCustomers(downloaded, await listQueue().catch(() => [])), await listConsents().catch(() => [])),
       await listShares().catch(() => []),
-    )
+    ), await listAssignments().catch(() => []))
     customers.forEach((customer) => realCustomerCache.set(customer.id, customer))
     return customers
   },

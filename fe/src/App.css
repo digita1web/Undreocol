@@ -5491,3 +5491,19 @@ button[disabled] {
 .receipt-preview pre { margin: 8px 0 0; padding: 12px 14px; white-space: pre-wrap; word-break: break-word; font-family: inherit; line-height: 1.45; background: var(--surface-soft, #f4f9ff); border-radius: 8px; }
 .receipt-sent { margin: 0; font-weight: 600; color: var(--primary, #007a55); }
 .receipt-share-note { margin: 12px 0 0; }
+
+/* «Escanear medidor» (app del lector) y datos del medidor en Suscriptores */
+.scan-panel { display: grid; gap: 14px; }
+.scan-fields { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: end; }
+.scan-fields label, .scan-form label { display: grid; gap: 6px; font-weight: 600; }
+.scan-fields .primary .icon { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+.scan-result { display: grid; gap: 12px; margin-top: 14px; }
+.scan-result h3 { margin: 0; }
+.scan-choices { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.scan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 380px; overflow: auto; }
+.scan-list li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--line, #e2e8f0); border-radius: 10px; background: #fff; }
+.scan-list li span { display: grid; gap: 2px; }
+.scan-list small { color: var(--muted, #64748b); }
+.scan-form { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.checkbox-line { display: flex !important; gap: 8px; align-items: flex-start; grid-column: 1 / -1; font-weight: 500; }
+.checkbox-line input { flex: none; width: 18px; height: 18px; margin-top: 2px; }

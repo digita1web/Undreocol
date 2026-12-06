@@ -56,7 +56,7 @@ const first = await login('lector_aut', created.temporary_password)
 await api('/auth/change-password', { token: first.token, method: 'POST', body: { current_password: created.temporary_password, password: READER_PASS, password_confirmation: READER_PASS } })
 const customers = []
 for (const name of ['Casa Uno', 'Casa Dos']) {
-  const c = await api('/admin/customers', { token: admin, method: 'POST', body: { name, address: `Calle ${name}`, rt_id: manzana, status: 'aktif' } })
+  const c = await api('/admin/customers', { token: admin, method: 'POST', body: { name, address: `Calle ${name}`, rt_id: manzana, status: 'aktif', document_number: String(10000000 + (Date.now() % 80000000) + (globalThis.__cc = (globalThis.__cc ?? 0) + 1)) } })
   customers.push({ name, code: c.customer_code ?? c.data?.customer_code })
 }
 const contactOf = async (code) => {

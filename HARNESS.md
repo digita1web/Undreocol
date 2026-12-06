@@ -41,7 +41,7 @@ Las cuatro deben pasar. El CI ([.github/workflows/ci.yml](.github/workflows/ci.y
 
 | # | Comando | Qué garantiza |
 |---|---|---|
-| 1 | `cd be && php artisan test` | Backend: 137 tests (SQLite en memoria) |
+| 1 | `cd be && php artisan test` | Backend: 142 tests (SQLite en memoria) |
 | 2 | `cd fe && npm run build && npm run lint` | Tipos TypeScript + bundle; el lint no debe sumar avisos nuevos |
 | 3 | `python3 scripts/check_i18n.py` | Ningún texto visible en indonesio (sale con 1 si encuentra) |
 | 4 | Prueba de humo en navegador (sección 3) | La app real carga, inicia sesión y no muestra errores ni indonesio |
@@ -90,6 +90,8 @@ ADMIN_PASS=Prueba-2026 node scripts/e2e_autorizacion.mjs /tmp/capturas   # sale 
 ```
 
 **Prueba de «Actualizaciones»** ([scripts/e2e_actualizacion.mjs](scripts/e2e_actualizacion.mjs)). Monta su propio servidor de actualizaciones (pedazos HTTP Range, lento a propósito) con un paquete firmado por una **llave de prueba fija** (nunca la maestra; `node scripts/e2e_actualizacion.mjs --llave` la imprime). El backend debe arrancar con `UNDREOCOL_ACTUALIZACIONES=http://127.0.0.1:8765 LICENCIA_CLAVE_PRUEBA=<llave>` (la llave extra se ignora con `APP_ENV=production`) y la prueba necesita `E2E_DB=<base>` para hacer de «tarea de Windows» con artisan. Verifica barra de avance, descarga por pedazos, «Descargada y verificada», confirmación dentro de la tarjeta (ninguna ventana del navegador), que la tarea use el archivo ya descargado y el «¡Listo!» final.
+
+**Prueba de «Escanear medidor»** ([scripts/e2e_escanear.mjs](scripts/e2e_escanear.mjs)). Mismo montaje. Serie existente → abre su lectura; serie con un dígito distinto → pregunta por la parecida; serie nueva → asignar a un suscriptor existente (queda en el servidor); registrar suscriptor nuevo con foto, primera lectura y autorización de palabra (dirección «Manzana 4, Lote 7, Barrio El Prado»); cédula repetida rechazada con el dueño y nada en la cola; y **sin red** el registro queda en el celular y se envía solo.
 
 **Prueba de carga** ([scripts/carga_usuarios.mjs](scripts/carga_usuarios.mjs)). Backend con `PHP_CLI_SERVER_WORKERS=2` (como el PC de 4 GB) y `DB_JOURNAL_MODE=wal` sobre base limpia: `ADMIN_PASS=Prueba-2026 E2E_DB=<base> node scripts/carga_usuarios.mjs` (o `LECTORES=10 SUSCRIPTORES=80` para un acueducto grande). Lectores y administradores trabajando a la vez, reenvíos, conflictos, fotos, autorizaciones, recibos, impresión y 2 cajeros cobrando; cuadra los datos en la base y da tiempos p50/p95 por acción. Este PHP de Linux no trae OPcache: los tiempos son más lentos que en Windows.
 
@@ -210,6 +212,13 @@ Cada recibo impreso guarda una foto (`template_snapshot`) de los datos, el forma
 - **Servidor:** ver «Memoria» en §7 (php-cgi según la memoria, ajustes `-d` en `servidor.ps1`, `GOMEMLIMIT`, caché de rutas y eventos).
 - **Imágenes:** nada de fotos de varios MB en `fe/src/assets` (la portada pasó de 3 MB y 2808 px a 195 KB y 1600 px: el navegador las descomprime enteras en memoria).
 - **Actualizar la app:** `registerType: 'prompt'` + [app/pwa/actualizarApp.ts](fe/src/app/pwa/actualizarApp.ts): busca versión nueva al abrir, al volver a la pestaña y cada 30 min, y muestra «Hay una versión nueva · Actualizar». No recarga sola (no se pierde lo que se está escribiendo).
+
+### R15. Medidor, serie y cédula
+- `customers.document_number` (cédula, solo dígitos, única), `lote`, `meter_serial` (solo dígitos, única), `meter_manufactured_on` y `client_uuid` (registro de campo idempotente). Normalización: [CustomerIdentity](be/app/Support/CustomerIdentity.php). La cédula es **obligatoria al crear** (oficina y campo); los suscriptores viejos se editan sin ella.
+- La cédula **no** va en `FieldCustomerPresenter` (celular del lector), ni en la página pública (`PublicPrivacyTest`), ni en el recibo. El lector recibe `meterSerial` y `lote`.
+- Campo: `POST /api/petugas/customers` ([FieldRegistrationService](be/app/Services/FieldRegistrationService.php)): suscriptor + autorización en **una transacción** (sin firma no queda suscriptor a medias) y la primera lectura (anterior 0) después. `POST /api/petugas/meters/assign`: asignar o reemplazar (pide `replace`). Ambos solo en las manzanas del lector. Cola `registrations` y `assignments` (IndexedDB v5).
+- Oficina: celular/correo solo con `office_consent` (constancia `customer_consents.method = 'oficina'`); sin marcarla, 422 con mensaje. El formulario solo envía contacto cuando se marca, para no pedir autorizar otra vez al editar.
+- **OCR de la serie: probado y descartado por ahora (2026-12-05).** Con 6 fotos reales (en `~/UndreoCol-fotos-ocr/serie`, fuera del repositorio): leer la foto entera no la encuentra; con el recorte exacto de los dos renglones sí, pero es frágil (un margen distinto la pierde) y en el navegador sugirió «26 012630» por «26 012680» **pasando** la verificación (fecha válida + prefijo = año) e incluso con dos recortes de acuerdo. Para retomarlo: 30–50 fotos del recuadro, plantillas de esta tipografía (como `digitTemplates`) y medir **cero** equivocadas antes de ofrecerlo. Mientras tanto, red de seguridad: si la serie escrita difiere en un dígito de otra registrada, la app pregunta.
 
 ### R10. Licencia
 **Propietario** (decisión del usuario, 2026-11-21): © Mateo Castro, uso solo con suscripción y licencia emitida por él ([LICENSE](LICENSE)). La base PAMSIMAS es MIT: su aviso se conserva en [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), que va en el paquete como `AVISOS-DE-TERCEROS.md`.

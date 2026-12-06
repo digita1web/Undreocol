@@ -11,6 +11,7 @@ import { useInstalarApp } from '../../../app/pwa/instalarApp'
 const petugasNav: Array<{ icon: string; label: string; page: Page }> = [
   { icon: 'grid', label: 'Inicio', page: 'field-dashboard' },
   { icon: 'user', label: 'Suscriptores', page: 'field-customers' },
+  { icon: 'search', label: 'Escanear', page: 'field-scan' },
   { icon: 'chart', label: 'Lectura', page: 'field-meter' },
   { icon: 'upload', label: 'Sincronización', page: 'field-sync' },
 ]

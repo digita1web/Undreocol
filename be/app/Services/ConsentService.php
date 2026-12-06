@@ -108,6 +108,37 @@ class ConsentService
         return ['consent' => $consent, 'created' => true];
     }
 
+    /**
+     * Autorización tomada en la OFICINA (el suscriptor firmó en papel o la dio en persona
+     * ante el administrador). Queda la constancia con quién la registró y la versión del texto.
+     */
+    public function recordOffice(User $admin, Customer $customer, ?string $phone, ?string $email): CustomerConsent
+    {
+        $phone = self::normalizePhone($phone);
+        $email = $email ? mb_strtolower(trim($email)) : null;
+        if (! $phone && ! $email) {
+            throw new BusinessRuleException('Escriba un celular o un correo válido.');
+        }
+        $consent = DB::transaction(function () use ($admin, $customer, $phone, $email) {
+            $consent = CustomerConsent::create([
+                'accepted_at' => now(),
+                'client_uuid' => (string) \Illuminate\Support\Str::uuid(),
+                'customer_id' => $customer->id,
+                'email' => $email,
+                'method' => 'oficina',
+                'officer_id' => $admin->id,
+                'phone' => $phone,
+                'text_version' => CustomerConsent::TEXT_VERSIONS[array_key_last(CustomerConsent::TEXT_VERSIONS)],
+            ]);
+            $customer->forceFill(['contact_consent_at' => now(), 'contact_email' => $email, 'contact_phone' => $phone])->save();
+
+            return $consent;
+        });
+        $this->audit->write($admin, 'customer.consent.recorded', "Autorización de datos de {$customer->customer_code} (oficina).");
+
+        return $consent;
+    }
+
     /** Retira la autorización: borra celular y correo, conserva la constancia. */
     public function revoke(Customer $customer, User $actor): void
     {

@@ -82,7 +82,7 @@ const zona = (await api('/admin/regions', { token: admin, method: 'POST', body: 
 const manzana = (await api('/admin/regions', { token: admin, method: 'POST', body: { name: 'Manzana E2E', code: 'Manzana E2E', kampung: 'Barrio E2E', type: 'rt', parent_id: zona } })).data.id
 const created = await api('/admin/officers', { token: admin, method: 'POST', body: { name: 'Lector E2E', phone: '3009998877', username: 'lector_e2e', status: 'aktif', region_ids: [manzana] } })
 if (!created.temporary_password) fail('El lector nuevo no recibió contraseña temporal')
-const customer = (await api('/admin/customers', { token: admin, method: 'POST', body: { name: 'Suscriptora E2E', address: 'Calle 9 # 9-9', rt_id: manzana, status: 'aktif' } }))
+const customer = (await api('/admin/customers', { token: admin, method: 'POST', body: { name: 'Suscriptora E2E', address: 'Calle 9 # 9-9', rt_id: manzana, status: 'aktif', document_number: String(10000000 + (Date.now() % 80000000) + (globalThis.__cc = (globalThis.__cc ?? 0) + 1)) } }))
 const customerId = customer.id ?? customer.data?.id
 const customerCode = customer.customer_code ?? customer.data?.customer_code
 // The phone is no longer the password; the temporary one must be changed first.

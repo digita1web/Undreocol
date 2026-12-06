@@ -60,7 +60,7 @@ const reader = (await login(READER, READER_PASS)).token
 
 const customers = {}
 for (const [name, phone, email] of [['Casa Recibo', '3001234567', 'casa.recibo@correo.com'], ['Casa Sin Lectura', '3007654321', null], ['Casa Sin Red', '3015556666', null]]) {
-  const c = await api('/admin/customers', { token: admin, method: 'POST', body: { name, address: `Calle ${name}`, rt_id: manzana, status: 'aktif' } })
+  const c = await api('/admin/customers', { token: admin, method: 'POST', body: { name, address: `Calle ${name}`, rt_id: manzana, status: 'aktif', document_number: String(10000000 + (Date.now() % 80000000) + (globalThis.__cc = (globalThis.__cc ?? 0) + 1)) } })
   const id = c.id ?? c.data?.id
   await api('/petugas/consents', { token: reader, method: 'POST', expect: 201, body: { client_uuid: uuid(), customer_id: id, method: 'verbal', witness_name: 'Testigo Prueba', phone, email, text_version: 'v1' } })
   customers[name] = { code: c.customer_code ?? c.data?.customer_code, email, id, phone }

@@ -15,14 +15,18 @@ class Customer extends Model
     protected $fillable = [
         'address',
         'customer_code',
+        'document_number',
         'dusun_id',
         'joined_at',
+        'lote',
+        'meter_manufactured_on',
+        'meter_serial',
         'name',
         'rt_id',
         'status',
     ];
 
-    protected $casts = ['contact_consent_at' => 'datetime', 'joined_at' => 'date'];
+    protected $casts = ['contact_consent_at' => 'datetime', 'joined_at' => 'date', 'meter_manufactured_on' => 'date'];
 
     // contact_phone, contact_email y contact_consent_at NO están en $fillable a propósito:
     // solo los escribe ConsentService (con autorización), nunca un formulario.

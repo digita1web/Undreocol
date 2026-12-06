@@ -7,8 +7,11 @@ use App\Http\Requests\Api\Admin\StoreCustomerRequest;
 use App\Http\Requests\Api\Admin\UpdateCustomerRequest;
 use App\Models\Bill;
 use App\Models\Customer;
+use App\Services\ConsentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CustomerController extends Controller
 {
@@ -25,9 +28,12 @@ class CustomerController extends Controller
             ->with(['dusun', 'rt.parent'])
             ->when($validated['search'] ?? null, function ($query, string $search) {
                 $query->where(function ($nested) use ($search) {
+                    $digitos = preg_replace('/\D+/', '', $search);
                     $nested->where('name', 'like', "%{$search}%")
                         ->orWhere('customer_code', 'like', "%{$search}%")
-                        ->orWhere('address', 'like', "%{$search}%");
+                        ->orWhere('address', 'like', "%{$search}%")
+                        // Por cédula o serie del medidor (con o sin puntos y espacios).
+                        ->when(strlen($digitos) >= 4, fn ($q) => $q->orWhere('document_number', 'like', "%{$digitos}%")->orWhere('meter_serial', 'like', "%{$digitos}%"));
                 });
             })
             ->when($validated['dusun_id'] ?? null, fn ($query, $dusunId) => $query->where('dusun_id', $dusunId))
@@ -45,14 +51,42 @@ class CustomerController extends Controller
         ]);
     }
 
-    public function store(StoreCustomerRequest $request): JsonResponse
+    public function store(StoreCustomerRequest $request, ConsentService $consents): JsonResponse
     {
-        $customer = Customer::create([
-            ...$request->validated(),
-            'customer_code' => Customer::nextCustomerCode(),
-        ]);
+        $datos = $request->validated();
+        $this->exigirAutorizacion($datos);
+        $customer = DB::transaction(function () use ($datos, $request, $consents) {
+            $customer = Customer::create([
+                ...collect($datos)->except(self::CONTACTO)->all(),
+                'customer_code' => Customer::nextCustomerCode(),
+            ]);
+            $this->guardarContacto($customer, $datos, $request, $consents);
 
-        return response()->json($customer->load(['dusun', 'rt.parent']), 201);
+            return $customer;
+        });
+
+        return response()->json($customer->fresh(['dusun', 'rt.parent']), 201);
+    }
+
+    private const CONTACTO = ['contact_phone', 'contact_email', 'office_consent'];
+
+    /** Celular o correo escritos en la oficina: solo si el suscriptor lo autorizó (Ley 1581). */
+    private function exigirAutorizacion(array $datos): void
+    {
+        $hayContacto = ! empty($datos['contact_phone']) || ! empty($datos['contact_email']);
+        if ($hayContacto && empty($datos['office_consent'])) {
+            throw ValidationException::withMessages(['office_consent' => 'Para guardar el celular o el correo, marque que el suscriptor lo autorizó.']);
+        }
+        if (! empty($datos['contact_phone']) && ConsentService::normalizePhone($datos['contact_phone']) === null) {
+            throw ValidationException::withMessages(['contact_phone' => 'El celular debe tener 10 dígitos y empezar por 3.']);
+        }
+    }
+
+    private function guardarContacto(Customer $customer, array $datos, Request $request, ConsentService $consents): void
+    {
+        if (! empty($datos['office_consent']) && (! empty($datos['contact_phone']) || ! empty($datos['contact_email']))) {
+            $consents->recordOffice($request->user(), $customer, $datos['contact_phone'] ?? null, $datos['contact_email'] ?? null);
+        }
     }
 
     public function show(Customer $customer): JsonResponse
@@ -86,9 +120,14 @@ class CustomerController extends Controller
         ]);
     }
 
-    public function update(UpdateCustomerRequest $request, Customer $customer): JsonResponse
+    public function update(UpdateCustomerRequest $request, Customer $customer, ConsentService $consents): JsonResponse
     {
-        $customer->update($request->validated());
+        $datos = $request->validated();
+        $this->exigirAutorizacion($datos);
+        DB::transaction(function () use ($customer, $datos, $request, $consents) {
+            $customer->update(collect($datos)->except(self::CONTACTO)->all());
+            $this->guardarContacto($customer, $datos, $request, $consents);
+        });
 
         return response()->json($customer->fresh(['dusun', 'rt.parent']));
     }

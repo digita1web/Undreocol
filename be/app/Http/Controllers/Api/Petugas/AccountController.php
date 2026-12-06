@@ -28,6 +28,13 @@ class AccountController extends Controller
             'data' => [
                 'area' => $areas->isEmpty() ? 'Sin zona asignada' : $areas->join(', '),
                 'areas' => $areas,
+                // Manzanas del lector (para registrar un suscriptor nuevo en campo, aun sin señal).
+                'regions' => $officer->assignedRegions->where('type', 'rt')->map(fn ($region) => [
+                    'id' => $region->id,
+                    'kampung' => $region->kampung,
+                    'rt' => $region->code ?? $region->name,
+                    'rw' => $region->parent?->code ?? $region->parent?->name,
+                ])->values(),
                 'avatar' => $officer->avatar,
                 'gender' => $officer->gender,
                 'name' => $officer->name,

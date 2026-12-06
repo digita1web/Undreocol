@@ -9,6 +9,12 @@ const guideCards = [
     note: 'La lectura no puede ser menor que la del periodo anterior.',
   },
   {
+    icon: 'search',
+    title: 'Escanear medidor',
+    points: ['Abra Escanear y tome la foto del medidor.', 'Escriba la serie impresa debajo de la fecha (ej.: 26 012680) y pulse Buscar suscriptor.', 'Si ya está registrado, se abre su lectura. Si no: elíjalo de la lista («Es de un suscriptor que ya existe») o registre uno nuevo.', 'Suscriptor nuevo: nombre completo, cédula, celular WhatsApp, manzana, lote, autorización con firma y, si puede, la primera lectura.'],
+    note: 'Si la serie se parece a otra ya registrada (un número distinto), la app pregunta: revísela en el medidor. Sin señal también funciona.',
+  },
+  {
     icon: 'upload',
     title: 'Trabajar sin señal',
     points: ['Antes de salir, abra la app con señal (por ejemplo, con el Wi‑Fi de la oficina) para descargar su ruta.', 'Sin señal, las lecturas, autorizaciones y envíos quedan guardados en el celular.', 'Al volver la señal se envían solos. En Sincronización ve lo que falta por enviar.'],

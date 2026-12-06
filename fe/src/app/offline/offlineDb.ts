@@ -16,7 +16,7 @@
  */
 
 const DB_NAME = 'undreocol-offline'
-const DB_VERSION = 4
+const DB_VERSION = 5
 
 export type QueueStatus = 'pending' | 'conflict' | 'rejected'
 
@@ -95,6 +95,48 @@ export type QueuedShare = {
   sharedAt: string
 }
 
+/** Suscriptor nuevo registrado en campo (con medidor, autorización y primera lectura), sin confirmar. */
+export type QueuedRegistration = {
+  attempts: number
+  clientUuid: string
+  consentUuid: string
+  readingUuid: string
+  createdAt: string
+  owner: string
+  message?: string
+  name: string
+  documentNumber: string
+  phone: string
+  email: string | null
+  rtId: number
+  lote: string
+  meterSerial: string
+  meterManufacturedOn: string | null
+  consentMethod: ConsentMethod
+  witnessName: string | null
+  textVersion: string
+  acceptedAt: string
+  signature: Blob | null
+  currentMeter: number | null
+  periodMonth: number | null
+  periodYear: number | null
+  photo: Blob | null
+}
+
+/** Serie asignada a un suscriptor que ya existía, sin confirmar. */
+export type QueuedAssignment = {
+  attempts: number
+  clientUuid: string
+  createdAt: string
+  owner: string
+  message?: string
+  customerBackendId: number
+  customerId: string
+  meterSerial: string
+  meterManufacturedOn: string | null
+  replace: boolean
+}
+
 export type CachedEntry<T> = { key: string; savedAt: string; value: T }
 
 let dbPromise: Promise<IDBDatabase> | null = null
@@ -126,6 +168,9 @@ function openDb(): Promise<IDBDatabase> {
           const shares = db.createObjectStore('shares', { keyPath: 'clientUuid' })
           shares.createIndex('owner', 'owner')
         }
+        for (const store of ['registrations', 'assignments']) {
+          if (!db.objectStoreNames.contains(store)) db.createObjectStore(store, { keyPath: 'clientUuid' }).createIndex('owner', 'owner')
+        }
       }
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => { dbPromise = null; reject(request.error ?? new Error('No se pudo abrir el almacenamiento del celular.')) }
@@ -135,7 +180,7 @@ function openDb(): Promise<IDBDatabase> {
   return dbPromise
 }
 
-function run<T>(storeName: 'cache' | 'queue' | 'photos' | 'consents' | 'shares',mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+function run<T>(storeName: 'cache' | 'queue' | 'photos' | 'consents' | 'shares' | 'registrations' | 'assignments',mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
   return openDb().then((db) => new Promise<T | undefined>((resolve, reject) => {
     const tx = db.transaction(storeName, mode)
     const request = action(tx.objectStore(storeName))
@@ -208,6 +253,19 @@ export async function shareDelete(clientUuid: string) {
 
 export async function sharesByOwner(owner: string): Promise<QueuedShare[]> {
   const items = await run<QueuedShare[]>('shares', 'readonly', (store) => store.index('owner').getAll(owner) as IDBRequest<QueuedShare[]>)
+  return (items ?? []).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+}
+
+export async function registrationPut(item: QueuedRegistration) { await run('registrations', 'readwrite', (store) => store.put(item)) }
+export async function registrationDelete(clientUuid: string) { await run('registrations', 'readwrite', (store) => store.delete(clientUuid)) }
+export async function registrationsByOwner(owner: string): Promise<QueuedRegistration[]> {
+  const items = await run<QueuedRegistration[]>('registrations', 'readonly', (store) => store.index('owner').getAll(owner) as IDBRequest<QueuedRegistration[]>)
+  return (items ?? []).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+}
+export async function assignmentPut(item: QueuedAssignment) { await run('assignments', 'readwrite', (store) => store.put(item)) }
+export async function assignmentDelete(clientUuid: string) { await run('assignments', 'readwrite', (store) => store.delete(clientUuid)) }
+export async function assignmentsByOwner(owner: string): Promise<QueuedAssignment[]> {
+  const items = await run<QueuedAssignment[]>('assignments', 'readonly', (store) => store.index('owner').getAll(owner) as IDBRequest<QueuedAssignment[]>)
   return (items ?? []).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 }
 
