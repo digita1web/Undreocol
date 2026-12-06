@@ -260,4 +260,66 @@ class UpdateTest extends TestCase
         $this->artisan('undreocol:actualizacion', ['--pedir' => true])->expectsOutputToContain('pedida')->assertSuccessful();
         $this->assertTrue(app(UpdateService::class)->state()['solicitada']);
     }
+
+    /** «Última publicada» se muestra aunque el PC ya esté al día: así se sabe que revisó bien. */
+    public function test_the_latest_published_version_is_shown_even_when_up_to_date(): void
+    {
+        $this->servidor($this->manifiesto(['orden' => 0, 'version' => '2026.12.06-ae45077']));
+        $estado = app(UpdateService::class)->check(true);
+        $this->assertNull($estado['disponible']);
+        $this->assertNull($estado['error']);
+        $this->assertSame('2026.12.06-ae45077', $estado['ultima']['version']);
+    }
+
+    /** La publicación se fija al buscar: si sale otra versión mientras descarga, no se mezclan los pedazos. */
+    public function test_the_package_is_downloaded_from_the_exact_release_found(): void
+    {
+        $manifiesto = $this->manifiesto();
+        $zip = $this->zip;
+        $ultima = 'v1';
+        Http::fake(function ($request) use ($manifiesto, $zip, &$ultima) {
+            $url = $request->url();
+            if ($url === 'https://descargas.prueba/UndreoCol-Actualizacion.json') {
+                return Http::response('', 302, ['Location' => "https://github.prueba/download/{$ultima}/UndreoCol-Actualizacion.json"]);
+            }
+            if ($url === 'https://github.prueba/download/v1/UndreoCol-Actualizacion.json') {
+                return Http::response($manifiesto);
+            }
+            if ($url === 'https://github.prueba/download/v1/UndreoCol-Actualizacion.zip') {
+                return Http::response($zip);
+            }
+
+            return Http::response('otra versión', 200);   // cualquier otra publicación: contenido distinto
+        });
+        $servicio = app(UpdateService::class);
+        $this->assertSame('2099.01.01-abc1234', $servicio->check(true)['disponible']['version']);
+        $ultima = 'v2';   // sale otra versión mientras tanto
+        for ($i = 0; $i < 5 && ! ($estado = $servicio->downloadStep())['descarga']['lista']; $i++);
+        $this->assertTrue($estado['descarga']['lista']);
+        Http::assertSent(fn ($r) => $r->url() === 'https://github.prueba/download/v1/UndreoCol-Actualizacion.zip');
+        Http::assertNotSent(fn ($r) => str_contains($r->url(), '/v2/UndreoCol-Actualizacion.zip'));
+    }
+
+    /** Windows sin el certificado raíz de GitHub: se repite sin verificarlo (la firma y la huella sí se verifican). */
+    public function test_a_windows_certificate_problem_falls_back_and_still_verifies_the_signature(): void
+    {
+        $bueno = $this->manifiesto();
+        $falso = $this->manifiesto([], sodium_crypto_sign_secretkey(sodium_crypto_sign_keypair()));
+        $responder = $bueno;
+        $intentos = 0;
+        Http::fake(function () use (&$responder, &$intentos) {
+            if (++$intentos % 2 === 1) {
+                throw new ConnectionException('cURL error 60: SSL certificate problem: unable to get local issuer certificate');
+            }
+
+            return Http::response($responder);
+        });
+        $estado = app(UpdateService::class)->check(true);
+        $this->assertSame('2099.01.01-abc1234', $estado['disponible']['version']);
+        $this->assertNull($estado['error']);
+
+        // Con el respaldo, una firma falsa sigue sin pasar.
+        $responder = $falso;
+        $this->assertStringContainsString('firma', app(UpdateService::class)->check(true)['error']);
+    }
 }

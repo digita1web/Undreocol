@@ -16,6 +16,8 @@ export type UpdateStatus = {
   resultado: { estado: 'ok' | 'error', fecha: string, mensaje: string, version: string | null } | null
   revisado: string | null
   solicitada: boolean
+  /** Última versión publicada (aunque no sea más nueva): para mostrar que está al día. */
+  ultima?: { fecha: string | null, version: string } | null
   ventana: string
 }
 

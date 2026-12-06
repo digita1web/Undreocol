@@ -7,6 +7,7 @@ use App\Support\HttpSalida;
 use App\Support\UpdateVersion;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Actualizaciones automáticas (OTA).
@@ -62,6 +63,9 @@ class UpdateService
             'iniciada' => ! empty($g['iniciada_en']) && ! empty($g['solicitada']),
             'en_curso' => $this->enCurso($g),
             'revisado' => $g['revisado'] ?? null,
+            // La última versión publicada, aunque no sea más nueva que la instalada: así el
+            // administrador ve las dos y sabe que está al día (no solo que «no salió nada»).
+            'ultima' => isset($g['ultima']['version']) ? ['version' => $g['ultima']['version'], 'fecha' => $g['ultima']['fecha'] ?? null] : null,
             'error' => $g['error'] ?? null,
             'resultado' => $g['resultado'] ?? null,
             'ventana' => sprintf('%d:00 a %d:59 a. m.', config('actualizaciones.noche_desde'), (int) config('actualizaciones.noche_hasta') - 1),
@@ -80,18 +84,34 @@ class UpdateService
             return $this->state();
         }
         try {
-            $respuesta = HttpSalida::cliente(15)->get(config('actualizaciones.origen').'/UndreoCol-Actualizacion.json');
+            // «…/releases/latest/download/archivo» redirige a «…/releases/download/vX/archivo». Se lee
+            // esa redirección para fijar la publicación EXACTA: el paquete se baja de ahí aunque
+            // mientras tanto salga otra versión (si no, los pedazos podrían mezclarse).
+            $url = config('actualizaciones.origen').'/UndreoCol-Actualizacion.json';
+            $base = config('actualizaciones.origen');
+            $respuesta = $this->pedir(fn (bool $sinVerificar) => $this->cliente(15, $sinVerificar)->withoutRedirecting()->get($url));
+            $destino = (string) $respuesta->header('Location');
+            if ($respuesta->redirect() && preg_match('#^https://[^\s]+/UndreoCol-Actualizacion\.json$#', $destino)) {
+                $base = substr($destino, 0, strrpos($destino, '/'));
+                $respuesta = $this->pedir(fn (bool $sinVerificar) => $this->cliente(15, $sinVerificar)->get($destino));
+            }
             if ($respuesta->status() === 404) {
-                $this->merge(['revisado' => now()->toIso8601String(), 'error' => null, 'disponible' => null]);
+                $this->merge(['revisado' => now()->toIso8601String(), 'error' => null, 'disponible' => null, 'ultima' => null]);
 
                 return $this->state();
             }
             if (! $respuesta->successful()) {
-                throw new \RuntimeException('El servidor de actualizaciones respondió '.$respuesta->status().'.');
+                throw new \RuntimeException('El servidor de actualizaciones respondió '.$respuesta->status().'. Intente de nuevo en unos minutos.');
             }
-            $manifiesto = $this->verifyManifest(trim($respuesta->body()));
+            $manifiesto = $this->verifyManifest(trim($respuesta->body())) + ['base' => $base];
             $nueva = $manifiesto['orden'] > UpdateVersion::installed()['orden'];
-            $this->merge(['revisado' => now()->toIso8601String(), 'error' => null, 'disponible' => $nueva ? $manifiesto : null]);
+            // Si ya se estaba bajando esta misma versión, se conserva (sigue donde iba).
+            $anterior = $this->stored()['disponible'] ?? null;
+            if ($nueva && is_array($anterior) && ($anterior['sha256'] ?? '') === $manifiesto['sha256'] && ! empty($anterior['base'])) {
+                $manifiesto['base'] = $anterior['base'];
+            }
+            $this->merge(['revisado' => now()->toIso8601String(), 'error' => null, 'disponible' => $nueva ? $manifiesto : null,
+                'ultima' => ['version' => $manifiesto['version'], 'fecha' => $manifiesto['fecha']]]);
         } catch (\Throwable $error) {
             $this->merge(['revisado' => now()->toIso8601String(), 'error' => $this->textoError($error)]);
         }
@@ -291,7 +311,7 @@ class UpdateService
         $destino = $this->carpeta().DIRECTORY_SEPARATOR.$m['archivo'];
         $parcial = $destino.'.part';
         @unlink($parcial);
-        $respuesta = HttpSalida::cliente(600)->sink($parcial)->get(config('actualizaciones.origen').'/'.$m['archivo']);
+        $respuesta = $this->pedir(fn (bool $sinVerificar) => $this->cliente(600, $sinVerificar)->sink($parcial)->get($this->urlPaquete($m)));
         if (! $respuesta->successful()) {
             @unlink($parcial);
             throw new \RuntimeException('el servidor respondió '.$respuesta->status());
@@ -341,8 +361,8 @@ class UpdateService
         $pedazo = $parcial.'.pedazo';
         @unlink($pedazo);
         try {
-            $respuesta = HttpSalida::cliente(50)->withHeaders(['Range' => "bytes={$desde}-{$hasta}"])
-                ->sink($pedazo)->get(config('actualizaciones.origen').'/'.$m['archivo']);
+            $respuesta = $this->pedir(fn (bool $sinVerificar) => $this->cliente(50, $sinVerificar)->withHeaders(['Range' => "bytes={$desde}-{$hasta}"])
+                ->sink($pedazo)->get($this->urlPaquete($m)));
         } catch (\Throwable $error) {
             @unlink($pedazo);
             throw new \RuntimeException('Se cortó la descarga ('.$this->textoError($error).'). Pulse «Continuar»: sigue desde donde iba.');
@@ -399,11 +419,67 @@ class UpdateService
     private function textoError(\Throwable $error): string
     {
         $m = $error->getMessage();
+        if (self::esErrorDeCertificado($error)) {
+            return 'Windows no reconoce el certificado de seguridad de GitHub. Actualice Windows o revise la fecha y la hora del PC.';
+        }
+        if (str_contains($m, 'cURL error 28') || str_contains($m, 'timed out')) {
+            return 'El internet está muy lento: GitHub no respondió a tiempo. Intente de nuevo.';
+        }
+        if (str_contains($m, 'cURL error 6') || str_contains($m, 'resolve host')) {
+            return 'Este PC no tiene internet en este momento (no encuentra github.com). Revise la conexión.';
+        }
         if (str_contains($m, 'cURL error') || $error instanceof ConnectionException) {
             return 'Sin conexión con el servidor de actualizaciones.';
         }
 
         return mb_substr($m, 0, 300);
+    }
+
+    /** De dónde se baja el paquete: la publicación fijada al buscar (o el origen, en pruebas). */
+    private function urlPaquete(array $m): string
+    {
+        return rtrim((string) ($m['base'] ?? config('actualizaciones.origen')), '/').'/'.$m['archivo'];
+    }
+
+    private function cliente(int $segundos, bool $sinVerificar): \Illuminate\Http\Client\PendingRequest
+    {
+        $cliente = HttpSalida::cliente($segundos);
+
+        return $sinVerificar ? $cliente->withOptions(['verify' => false]) : $cliente;
+    }
+
+    /**
+     * Hace la petición con dos respaldos:
+     *  - un corte de internet de un momento: reintenta una vez;
+     *  - Windows sin el certificado raíz de GitHub (PC desactualizado o con la hora mal): repite
+     *    sin verificar el certificado. Es seguro SOLO aquí, porque el manifiesto va firmado con la
+     *    llave maestra y el paquete se compara con la huella firmada antes de instalar.
+     */
+    private function pedir(callable $hacer): \Illuminate\Http\Client\Response
+    {
+        try {
+            return $hacer(false);
+        } catch (\Throwable $error) {
+            if (self::esErrorDeCertificado($error)) {
+                Log::warning('Actualizaciones: certificado de GitHub no reconocido por Windows; se usa el respaldo (firma y huella se verifican igual).');
+
+                return $hacer(true);
+            }
+            if ($error instanceof ConnectionException) {
+                usleep(1_500_000);
+
+                return $hacer(false);
+            }
+            throw $error;
+        }
+    }
+
+    private static function esErrorDeCertificado(\Throwable $error): bool
+    {
+        $m = $error->getMessage();
+
+        return str_contains($m, 'cURL error 60') || str_contains($m, 'cURL error 77') || str_contains($m, 'cURL error 35')
+            || stripos($m, 'SSL certificate') !== false || stripos($m, 'certificate verify') !== false;
     }
 
     private function deB64u(string $texto): string

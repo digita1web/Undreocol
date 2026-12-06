@@ -67,7 +67,8 @@ export function UpdatesCard({ notify }: { notify: (message: string) => void }) {
     try {
       const nuevo = await action()
       setStatus(nuevo)
-      if (okMessage) notify(okMessage(nuevo))
+      const mensaje = okMessage?.(nuevo)
+      if (mensaje) notify(mensaje)
     } catch (actionError) {
       setError(actionError instanceof Error ? actionError.message : 'No se pudo completar.')
     } finally {
@@ -130,7 +131,10 @@ export function UpdatesCard({ notify }: { notify: (message: string) => void }) {
         <p className="setting-card-note">Las actualizaciones automáticas están desactivadas en este PC.</p>
       ) : (
         <>
-          <p className="setting-card-note">Versión instalada: <strong>{status.instalada}</strong></p>
+          <p className="setting-card-note" data-testid="updates-versions">
+            Versión instalada: <strong>{status.instalada}</strong>
+            {status.ultima && <> · Última publicada: <strong>{status.ultima.version}</strong></>}
+          </p>
 
           {status.disponible && !instalando ? (
             <div className="update-available">
@@ -161,8 +165,8 @@ export function UpdatesCard({ notify }: { notify: (message: string) => void }) {
                 </div>
               )}
             </div>
-          ) : !instalando && (
-            <p className="setting-card-note">Está al día.{status.revisado ? ` Revisado: ${fechaHora(status.revisado)}.` : ''}</p>
+          ) : !instalando && !status.error && (
+            <p className="update-uptodate" data-testid="updates-uptodate"><Icon name="check" /> Tiene la versión más reciente.{status.revisado ? ` Revisado: ${fechaHora(status.revisado)}.` : ''}</p>
           )}
 
           {instalando && (
@@ -185,7 +189,12 @@ export function UpdatesCard({ notify }: { notify: (message: string) => void }) {
               )}
             </div>
           )}
-          {status.error && <p className="setting-card-note">Aviso: {status.error}</p>}
+          {status.error && !instalando && (
+            <div className="error-panel" data-testid="updates-error" role="alert">
+              <p><strong>No se pudo revisar si hay una versión nueva.</strong> {status.error}</p>
+              <p className="setting-card-note">Revise que este PC tenga internet y pulse «Buscar ahora». Sus datos no se afectan.</p>
+            </div>
+          )}
           {error && <p className="error-panel" role="alert">{error}</p>}
 
           {!instalando && (
@@ -199,7 +208,7 @@ export function UpdatesCard({ notify }: { notify: (message: string) => void }) {
               {status.disponible && descarga?.lista && fase === 'reposo' && (
                 <button className="primary small" disabled={isBusy} onClick={() => setFase('confirmar')} type="button">Instalar ahora</button>
               )}
-              <button className="ghost small" disabled={isBusy || fase === 'descargando'} onClick={() => void run(searchUpdates)} type="button">{isBusy && fase === 'reposo' ? 'Buscando...' : 'Buscar ahora'}</button>
+              <button className="ghost small" disabled={isBusy || fase === 'descargando'} onClick={() => void run(searchUpdates, (s) => s.error ? '' : s.disponible ? `Hay una versión nueva: ${s.disponible.version}. Pulse «Descargar versión nueva».` : `Ya tiene la versión más reciente${s.ultima ? ` (${s.ultima.version})` : ''}.`)} type="button">{isBusy && fase === 'reposo' ? 'Buscando...' : 'Buscar ahora'}</button>
             </div>
           )}
           <label className="update-auto">
