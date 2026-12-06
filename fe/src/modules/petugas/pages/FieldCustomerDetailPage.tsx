@@ -9,6 +9,7 @@ import type { SetPage } from '../../../types'
 import type { FieldCustomer } from '../data/petugasData'
 import { getFieldPaymentStatus } from '../data/petugasData'
 import { formatDate, formatMoney, formatMonthYear, statusLabel } from '../../../utils/locale'
+import { formatSerial } from '../../../app/ocr/meterSerial'
 
 type FieldCustomerDetailPageProps = {
   customer: FieldCustomer
@@ -47,6 +48,9 @@ export function FieldCustomerDetailPage({ customer, notify, onCustomerUpdated, r
             <dd>{customer.kampung}</dd>
             <dt>Dirección</dt>
             <dd>{customer.address}</dd>
+            <dt>Serie del medidor</dt>
+            <dd data-testid="detalle-serie">{customer.meterSerial ? formatSerial(customer.meterSerial) : 'Sin registrar (use Escanear)'}</dd>
+            {customer.lote && (<><dt>Lote</dt><dd>{customer.lote}</dd></>)}
             <dt>Última lectura</dt>
             <dd>{customer.meterSubmittedAt ?? 'Sin lectura este mes'}</dd>
             <dt>Estado de la factura</dt>

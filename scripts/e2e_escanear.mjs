@@ -92,8 +92,13 @@ async function llenarRegistro({ nombre, cedula, telefono, lote, lectura }) {
   await waitFor(`!!document.querySelector('[data-testid=scan-register]')`, 'formulario de registro')
   await ev(`(() => { ${SET} const f = document.querySelector('[data-testid=scan-register]'); const campo = (t) => [...f.querySelectorAll('label')].find((l) => l.textContent.trim().startsWith(t)).querySelector('input,select');
     setVal(campo('Nombre completo'), ${JSON.stringify(nombre)}); setVal(campo('Cédula'), ${JSON.stringify(cedula)}); setVal(campo('Celular WhatsApp'), ${JSON.stringify(telefono)});
-    setVal(campo('Manzana y barrio'), ${JSON.stringify(String(manzana))}); setVal(campo('Lote'), ${JSON.stringify(lote)}); setVal(campo('Primera lectura'), ${JSON.stringify(lectura)});
+    setVal(campo('Lote'), ${JSON.stringify(lote)}); setVal(campo('Primera lectura'), ${JSON.stringify(lectura)});
     [...f.querySelectorAll('input[type=radio]')][1].click() })()`)
+  // Manzana escrita: «4» sugiere «Manzana 4 · El Prado».
+  await ev(`(() => { ${SET} setVal(document.querySelector('[data-testid=scan-manzana]'), '4') })()`)
+  await waitFor(`[...document.querySelectorAll('.manzana-sugerencias button')].some((b) => b.innerText.includes('Manzana 4'))`, 'sugerencia de manzana')
+  await ev(`[...document.querySelectorAll('.manzana-sugerencias button')].find((b) => b.innerText.includes('Manzana 4')).click()`)
+  await waitFor(`document.querySelector('[data-testid=scan-manzana]').value.includes('El Prado')`, 'manzana elegida')
   await waitFor(`[...document.querySelectorAll('[data-testid=scan-register] label')].some((l) => l.textContent.trim().startsWith('Nombre del testigo'))`, 'campo testigo')
   await ev(`(() => { ${SET} const f = document.querySelector('[data-testid=scan-register]'); setVal([...f.querySelectorAll('label')].find((l) => l.textContent.trim().startsWith('Nombre del testigo')).querySelector('input'), 'Testigo Prueba'); [...f.querySelectorAll('input[type=checkbox]')].at(-1).click() })()`)
 }

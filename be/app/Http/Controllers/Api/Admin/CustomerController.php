@@ -113,6 +113,12 @@ class CustomerController extends Controller
                     'rt' => $customer->rt?->code ?? $customer->rt?->name,
                     'rw' => $customer->rt?->parent?->code ?? $customer->rt?->parent?->name,
                     'status' => $customer->status,
+                    // Identidad y medidor (solo la oficina ve la cédula).
+                    'document_number' => $customer->document_number,
+                    'lote' => $customer->lote,
+                    'meter_serial' => $customer->meter_serial,
+                    'meter_manufactured_on' => $customer->meter_manufactured_on?->toDateString(),
+                    'contact_phone' => $customer->contact_phone,
                 ],
                 'current_bill' => $history->first(),
                 'history' => $history,

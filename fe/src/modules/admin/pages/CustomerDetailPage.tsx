@@ -6,6 +6,7 @@ import { TableCard } from '../../../components/TableCard'
 import { getAdminCustomerDetail, type AdminCustomerDetail } from '../services/adminApi'
 import type { Customer, SetPage } from '../../../types'
 import { formatLongDate, formatMoney, formatMonthYear } from '../../../utils/locale'
+import { formatSerial } from '../../../app/ocr/meterSerial'
 
 export function CustomerDetailPage({ setPage }: { setPage: SetPage }) {
   const selectedCustomer = readSelectedCustomer()
@@ -57,6 +58,11 @@ export function CustomerDetailPage({ setPage }: { setPage: SetPage }) {
             <span><small>Zona</small><b>{area.dusun} / {area.rw} / {area.rt}</b></span>
             <span><small>Barrio</small><b>{area.kampung}</b></span>
             <span><small>Desde</small><b>{formatDate(detail?.customer.joinedAt)}</b></span>
+            <span><small>Serie del medidor</small><b>{detail?.customer.meterSerial ? formatSerial(detail.customer.meterSerial) : 'Sin registrar'}</b></span>
+            {detail?.customer.meterManufacturedOn && <span><small>Medidor fabricado</small><b>{formatDate(detail.customer.meterManufacturedOn)}</b></span>}
+            <span><small>Lote</small><b>{detail?.customer.lote || '-'}</b></span>
+            <span><small>Cédula</small><b>{detail?.customer.documentNumber ? Number(detail.customer.documentNumber).toLocaleString('es-CO') : 'Sin registrar'}</b></span>
+            <span><small>Celular WhatsApp</small><b>{detail?.customer.contactPhone || 'Sin autorizar'}</b></span>
           </div>
         </article>
 

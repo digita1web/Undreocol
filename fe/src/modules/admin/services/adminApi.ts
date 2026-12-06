@@ -465,6 +465,11 @@ export async function getAdminCustomerDetail(customerCode: string, signal?: Abor
       rt?: string | null
       rw?: string | null
       status: 'aktif' | 'menunggak' | 'nonaktif'
+      document_number?: string | null
+      lote?: string | null
+      meter_serial?: string | null
+      meter_manufactured_on?: string | null
+      contact_phone?: string | null
     }
     history: LaravelBillDetail[]
   }
@@ -476,6 +481,11 @@ export async function getAdminCustomerDetail(customerCode: string, signal?: Abor
     id: payload.customer.customer_code,
     joinedAt: payload.customer.joined_at ?? undefined,
     name: payload.customer.name,
+    contactPhone: payload.customer.contact_phone ?? null,
+    documentNumber: payload.customer.document_number ?? null,
+    lote: payload.customer.lote ?? null,
+    meterManufacturedOn: payload.customer.meter_manufactured_on ?? null,
+    meterSerial: payload.customer.meter_serial ?? null,
     status: payload.customer.status === 'aktif' ? 'Aktif' : payload.customer.status === 'menunggak' ? 'Menunggak' : 'Nonaktif',
   }
 

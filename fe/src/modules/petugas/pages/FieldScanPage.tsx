@@ -5,7 +5,7 @@ import { formatSerial } from '../../../app/ocr/meterSerial'
 import { Icon } from '../../../components/Icon'
 import type { SetPage } from '../../../types'
 import { normalizeColombianPhone } from '../../../utils/locale'
-import { SerialPhotoCapture } from '../components/SerialPhotoCapture'
+import { CameraCapture } from '../components/CameraCapture'
 import { SignaturePad, type SignaturePadHandle } from '../components/SignaturePad'
 import { CONSENT_TEXT_VERSION, consentText } from '../data/consentText'
 import type { FieldCustomer, FieldProfile } from '../data/petugasData'
@@ -51,7 +51,24 @@ export function FieldScanPage({ activePeriod, customers, isLoading = false, noti
     return customers.filter((c) => !q || `${c.name} ${c.id} ${c.address}`.toLowerCase().includes(q))
       .sort((a, b) => Number(Boolean(a.meterSerial)) - Number(Boolean(b.meterSerial))).slice(0, 30)
   }, [buscar, customers])
-  const manzanas = profile.regions ?? []
+  const manzanas = useMemo(() => profile.regions ?? [], [profile.regions])
+  // Manzana escrita: «4», «manzana 4» o «prado» encuentran «Manzana 4 · El Prado».
+  const [manzanaTexto, setManzanaTexto] = useState('')
+  const normalizar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\bmanzana\b|\bmz\.?\b/g, ' ').replace(/\s+/g, ' ').trim()
+  const etiquetaManzana = (m: { kampung: string | null; rt: string }) => {
+    const barrio = m.kampung
+    return barrio ? `${m.rt} · ${barrio}` : m.rt
+  }
+  const manzanasQueCoinciden = useMemo(() => {
+    const q = normalizar(manzanaTexto)
+    if (!q) return manzanas.slice(0, 8)
+    return manzanas.filter((m) => {
+      const rt = normalizar(m.rt)
+      return rt === q || rt.split(' ').includes(q) || `${rt} ${normalizar(m.kampung ?? '')}`.includes(q)
+    }).slice(0, 8)
+  }, [manzanaTexto, manzanas])
+  const manzanaElegida = manzanas.find((m) => String(m.id) === form.rtId) ?? null
+  const pasoActual = paso === 'serie' ? (foto ? 2 : 1) : 3
   // Si la serie no existe pero hay una que difiere en UN dígito, se pregunta antes de registrar:
   // la lectura automática o el dedo pudieron confundir un número.
   const parecidos = useMemo(() => encontrado ? [] : customers.filter((c) => {
@@ -141,8 +158,36 @@ export function FieldScanPage({ activePeriod, customers, isLoading = false, noti
   return (
     <>
       <div className="page-header simple-header"><div><h1>Escanear medidor</h1><p className="muted">Tome la foto, escriba la serie del medidor y el sistema busca al suscriptor.</p></div></div>
+      <ol className="scan-steps" aria-label="Pasos">
+        {['Foto del medidor', 'Escriba la serie', 'Suscriptor'].map((nombre, i) => (
+          <li className={i + 1 < pasoActual ? 'hecho' : i + 1 === pasoActual ? 'activo' : ''} key={nombre}><span>{i + 1 < pasoActual ? '✔' : i + 1}</span>{nombre}</li>
+        ))}
+      </ol>
+      <details className="panel scan-guide" open={!foto && paso === 'serie'}>
+        <summary>¿Cómo se hace?</summary>
+        <div className="scan-guide-body">
+          <svg aria-label="Dónde está la serie en el medidor" className="scan-guide-dial" role="img" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" fill="#e0f2fe" r="56" stroke="#2563eb" strokeWidth="5" />
+            <circle cx="60" cy="60" fill="#fff" r="46" />
+            <rect fill="#f1f5f9" height="12" rx="2" stroke="#94a3b8" width="62" x="29" y="30" />
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <rect fill={i < 5 ? '#334155' : '#ef4444'} height="8" key={i} rx="1" width="6" x={31 + i * 7.4} y="32" />)}
+            <text fill="#475569" fontSize="5" x="26" y="56">Medidor de Agua</text>
+            <text fill="#475569" fontSize="5" x="26" y="63">LXSG-13D4</text>
+            <circle cx="88" cy="62" fill="none" r="7" stroke="#ef4444" strokeWidth="1" />
+            <rect fill="#fef3c7" height="17" rx="2" stroke="#f59e0b" strokeWidth="1.5" width="38" x="52" y="74" />
+            <text fill="#92400e" fontSize="5.2" fontWeight="700" x="55" y="81">2026.08.10</text>
+            <text fill="#92400e" fontSize="5.2" fontWeight="700" x="55" y="88">26 012680</text>
+          </svg>
+          <ol>
+            <li>Abra la tapa y limpie el vidrio con la mano o un trapo.</li>
+            <li>Tome la foto <strong>de frente</strong>, sin reflejo del sol (tápelo con la mano si hace falta).</li>
+            <li>La <strong>serie</strong> está abajo, en el recuadro naranja del dibujo: el renglón de abajo (ej.: <strong>26 012680</strong>). El de arriba es la fecha de fabricación.</li>
+            <li>Escríbala y pulse <strong>Buscar suscriptor</strong>.</li>
+          </ol>
+        </div>
+      </details>
       <section className="panel scan-panel">
-        <SerialPhotoCapture onPhoto={setFoto} />
+        <CameraCapture onPhoto={setFoto} />
         <div className="scan-fields">
           <label>
             Serie del medidor
@@ -214,13 +259,28 @@ export function FieldScanPage({ activePeriod, customers, isLoading = false, noti
             <label>Cédula<input inputMode="numeric" onChange={(e) => setForm({ ...form, documento: e.target.value })} placeholder="1.023.456.789" value={form.documento} /></label>
             <label>Celular WhatsApp<input inputMode="tel" onChange={(e) => setForm({ ...form, telefono: e.target.value })} placeholder="300 123 4567" type="tel" value={form.telefono} /></label>
             <label>Correo (opcional)<input inputMode="email" onChange={(e) => setForm({ ...form, email: e.target.value })} type="email" value={form.email} /></label>
-            <label>
-              Manzana y barrio
-              <select className="input-select" onChange={(e) => setForm({ ...form, rtId: e.target.value })} value={form.rtId}>
-                <option value="">Elija la manzana</option>
-                {manzanas.map((m) => <option key={m.id} value={m.id}>{m.rt}{m.kampung ? ` · Barrio ${m.kampung}` : ''}</option>)}
-              </select>
-            </label>
+            <div className="manzana-buscador">
+              <label>
+                Manzana y barrio
+                <input
+                  autoComplete="off"
+                  data-testid="scan-manzana"
+                  onChange={(e) => { setManzanaTexto(e.target.value); setForm({ ...form, rtId: '' }) }}
+                  placeholder="Escriba el número o el barrio (ej.: 4)"
+                  value={manzanaElegida ? etiquetaManzana(manzanaElegida) : manzanaTexto}
+                />
+              </label>
+              {!manzanaElegida && (
+                manzanasQueCoinciden.length > 0 ? (
+                  <ul className="manzana-sugerencias" role="listbox">
+                    {manzanasQueCoinciden.map((m) => (
+                      <li key={m.id}><button onClick={() => { setForm({ ...form, rtId: String(m.id) }); setManzanaTexto('') }} role="option" type="button"><strong>{m.rt}</strong>{m.kampung ? <small>Barrio {m.kampung}</small> : null}</button></li>
+                    ))}
+                  </ul>
+                ) : manzanaTexto.trim() !== '' && <p className="field-error">«{manzanaTexto.trim()}» no está en su ruta. Pida a la oficina que agregue esa manzana.</p>
+              )}
+              {manzanaElegida && <button className="link" onClick={() => setForm({ ...form, rtId: '' })} type="button">Cambiar manzana</button>}
+            </div>
             <label>Lote<input onChange={(e) => setForm({ ...form, lote: e.target.value })} placeholder="Ej.: 7" value={form.lote} /></label>
             <label>Primera lectura (m³, opcional)<input inputMode="numeric" onChange={(e) => setForm({ ...form, lectura: e.target.value })} placeholder="Ej.: 0" value={form.lectura} /></label>
           </div>
