@@ -4,6 +4,8 @@ Aquí anoto lo que va cambiando en UndreoCol, de lo más nuevo a lo más viejo. 
 
 ## Sin publicar
 
+## 2026.12.06-2 (6 de diciembre de 2026)
+
 ### Nuevo
 - **Reimprimir recibos.** En Facturación → Imprimir recibos ahora se puede marcar un recibo que ya se imprimió y volver a imprimirlo las veces que el administrador quiera. Sale igual a la primera vez (mismos valores, formato y logo) y cada reimpresión queda anotada en el registro de actividad.
 
