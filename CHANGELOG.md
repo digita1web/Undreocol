@@ -4,6 +4,8 @@ Aquí anoto lo que va cambiando en UndreoCol, de lo más nuevo a lo más viejo. 
 
 ## Sin publicar
 
+## 2026.12.06 (6 de diciembre de 2026)
+
 ### Nuevo
 - **El lector puede crear la manzana desde el celular.** Si al registrar un suscriptor nuevo la manzana no está en su ruta, ya no se queda bloqueado: la escribe, toca «+ Crear» y pone el barrio. Al sincronizar, la manzana se crea en la oficina dentro de la zona del lector, queda en su ruta y el suscriptor llega con su dirección completa. Si esa manzana ya existía no se repite, y si es de la ruta de otro lector la app dice de quién es. En el registro de actividad queda quién la creó.
 
