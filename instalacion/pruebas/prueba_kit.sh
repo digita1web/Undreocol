@@ -56,8 +56,10 @@ grep -q "Acta de instalación y entrega" "$ACTA" && grep -q "Comprobaciones" "$A
 echo "== Diagnóstico para soporte (sin secretos)"
 kit -Accion recoger > "$TRAB/kit7.out" 2>&1 || { cat "$TRAB/kit7.out"; bad "no recogió el diagnóstico"; }
 ZIP="$(ls -t "$KIT"/acueductos/*/diagnostico-*.zip | head -1)"
-unzip -l "$ZIP" | grep -q "diagnostico.txt" && unzip -l "$ZIP" | grep -q "logs/" && ok "diagnóstico con registros: $(basename "$ZIP")" || bad "diagnóstico incompleto"
-unzip -l "$ZIP" | grep -Eq "\.env|restic\.clave|r2\.env" && bad "el diagnóstico lleva archivos secretos" || ok "no lleva .env, ni la clave de las copias"
+# La lista se guarda primero: con «unzip | grep -q» y pipefail, grep corta la tubería y falla al azar.
+LISTA_ZIP="$(unzip -l "$ZIP")"
+grep -q "diagnostico.txt" <<<"$LISTA_ZIP" && grep -q "logs/" <<<"$LISTA_ZIP" && ok "diagnóstico con registros: $(basename "$ZIP")" || bad "diagnóstico incompleto"
+grep -Eq "\.env|restic\.clave|r2\.env" <<<"$LISTA_ZIP" && bad "el diagnóstico lleva archivos secretos" || ok "no lleva .env, ni la clave de las copias"
 rm -rf "$TRAB/diag"; mkdir -p "$TRAB/diag"; unzip -q "$ZIP" -d "$TRAB/diag"
 CLAVE_COPIAS="$(tr -d '\n' < "$B/datos/config/restic.clave")"; APPKEY="$(grep '^APP_KEY=' "$B/app/be/.env" | cut -d= -f2-)"
 grep -rqF "$CLAVE_COPIAS" "$TRAB/diag" && bad "la clave de las copias aparece en el diagnóstico" || ok "la clave de las copias NO aparece"
