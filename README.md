@@ -1,6 +1,6 @@
 > [!CAUTION]
-> **SOFTWARE PROPIETARIO — USO PROHIBIDO SIN AUTORIZACIÓN.** © 2026 Mateo Castro. Todos los derechos reservados.
-> Este código es público **solo para consulta**. **No** es libre ni de código abierto. Está prohibido usarlo, copiarlo, instalarlo, distribuirlo, modificarlo o crear obras derivadas sin autorización escrita de Mateo Castro. El uso no autorizado puede tener consecuencias civiles y penales (derecho de autor, Colombia). Lea el [AVISO LEGAL](AVISO-LEGAL.md) y la [licencia](LICENSE).
+> **Software propietario. No se puede usar sin mi autorización.** © 2026 Mateo Castro. Todos los derechos reservados.
+> El código está publicado solo para que se pueda consultar. No es software libre ni de código abierto. No se puede usar, copiar, instalar, distribuir, modificar ni tomar como base para otro programa sin una autorización mía por escrito. Usarlo sin permiso puede traer consecuencias civiles y penales por derecho de autor en Colombia. Más detalles en el [aviso legal](AVISO-LEGAL.md) y en la [licencia](LICENSE).
 
 <p align="center">
   <img src="undreocol_brand_kit/logo/logo.svg" alt="Logo de UndreoCol" width="120">
@@ -9,81 +9,79 @@
 <h1 align="center">UndreoCol</h1>
 
 <p align="center">
-  Sistema para <strong>acueductos comunitarios de Colombia</strong>: suscriptores, lectura de medidores, recibos, pagos en la oficina, caja y reportes.
+  Programa para manejar un acueducto comunitario en Colombia: suscriptores, lecturas de medidores, recibos, pagos, caja e informes.
 </p>
 
-UndreoCol está pensado para el acueducto de un barrio o una vereda. Se instala **una vez por acueducto**, en un PC Windows de la oficina, con su propia base de datos SQLite y sin Docker. La interfaz está en español, los valores en pesos colombianos (COP) y la hora es la de Colombia (`America/Bogota`). No es un servicio en la nube: los datos quedan en el PC del acueducto y en sus copias de seguridad.
+Hice UndreoCol pensando en los acueductos de barrio y de vereda, donde casi siempre hay un solo PC en la oficina, internet que va y viene, y lectores que recorren calles sin señal. Por eso el programa se instala en el PC del acueducto y los datos se quedan ahí, no en la nube. Cada acueducto tiene su propia instalación, su base de datos y sus copias de seguridad. Todo está en español, en pesos colombianos y con la hora de Colombia.
 
-**Software propietario de Mateo Castro.** Para usarlo, el acueducto contrata una **suscripción** y recibe un **correo y una contraseña** para activar su PC. Comuníquese con Mateo Castro para contratarla.
+UndreoCol se usa por suscripción. El acueducto que la contrata recibe un correo y una contraseña para activar su PC. Si le interesa, escríbame por la [página](https://digita1web.github.io/Undreocol/).
 
 ---
 
 ## Qué hace
 
-- **Factura editable con logo:** logo, nombre, NIT, teléfono, correo, página web, **color**, notas y firmante se cambian en *Ajustes → Formato del recibo*. PDF en hoja carta con **1, 2 o 4 facturas por hoja**, a elegir. Cada factura impresa conserva el formato con que se imprimió.
-- **Tarifa sencilla:** `total = consumo (m³) × valor del m³ + cargo fijo`. El cargo fijo tiene nombre editable (por defecto *Mantenimiento alcantarillado*, $ 5.000) y hay un recargo por mora configurable. No maneja estratos ni subsidios.
-- **Pagos solo en la oficina:** el administrador los registra en *Facturación → Registrar pagos*, por Nequi, Daviplata o transferencia (efectivo opcional), con número de comprobante. No hay pagos en línea y el lector no recibe dinero.
-- **App del lector que funciona sin señal:** el lector descarga su ruta con señal, registra lecturas en el barrio sin cobertura y estas se envían solas al volver la conexión (por ejemplo, con el Wi‑Fi de la oficina). Reenviar nunca duplica una lectura.
-- **Recibo por WhatsApp o correo:** el suscriptor autoriza el uso de sus datos con su firma en el celular del lector (Ley 1581) y desde ahí el lector le envía el recibo del mes por WhatsApp o correo, también sin señal. Cada envío queda registrado.
-- **Foto obligatoria del medidor y OCR en el celular:** sin foto no se guarda la lectura. El OCR (Tesseract.js, sin conexión) **solo sugiere** el número; el lector siempre lo confirma o lo escribe.
-- **Conflictos que revisa el administrador:** si ya existe una lectura del suscriptor en ese mes, no se sobrescribe; el administrador decide en *Facturación → Conflictos de lecturas*, y puede ver la foto.
-- **Instalador para Windows:** HTTPS en la red local con certificado propio, arranque automático al encender el PC, copias de seguridad **cifradas** a una memoria USB y a Cloudflare R2 dos veces al día (1:00 p. m. y 4:30 p. m.), restauración en un PC nuevo y actualización sin perder datos.
-- **Sitio público de transparencia** (`/sitio`): información del acueducto, transparencia, red de agua, historial de fallas, reclamos y preguntas frecuentes.
-- **Licencia por suscripción:** el PC se activa con el correo y la contraseña del acueducto (servidor de licencias en línea del proveedor) y se renueva solo; la licencia firmada se valida sin internet y queda atada a ese PC. Avisa 15 días antes de vencer y da 10 días de gracia; después queda en **solo consulta** (se puede ver e imprimir, no registrar). Los datos nunca se borran ni se bloquean.
-- **Seguridad básica:** sin contraseñas por defecto; el administrador y los lectores deben cambiar la contraseña temporal al primer ingreso.
+- **Recibo a la medida del acueducto.** En *Ajustes → Formato del recibo* se cambian el logo, el nombre, el NIT, el teléfono, el color, las notas y quién firma. Se imprime en hoja carta, con 1, 2 o 4 recibos por hoja. Un recibo ya impreso no cambia aunque después se modifiquen los ajustes.
+- **Tarifa sencilla.** Consumo en m³ por el valor del m³, más un cargo fijo (por defecto «Mantenimiento alcantarillado», $5.000, con nombre editable) y recargo por mora si se quiere. No maneja estratos ni subsidios.
+- **Los pagos se reciben en la oficina.** El administrador los registra con el número de comprobante: Nequi, Daviplata, transferencia y, si el acueducto quiere, efectivo. No hay pagos por internet y el lector nunca recibe plata.
+- **La app del lector funciona sin señal.** El lector baja su ruta con el Wi‑Fi de la oficina, toma las lecturas en la calle y, cuando vuelve a tener señal, se envían solas. Aunque se envíe dos veces, la lectura nunca queda repetida.
+- **Escanear medidor y registrar suscriptores en la calle.** El fontanero toma la foto del medidor y la cámara le avisa con un semáforo (rojo, amarillo o verde) si la foto va a salir bien. En verde la toma sola. Luego escribe la serie del medidor: si ya está registrada, abre la lectura de ese suscriptor; si no, puede asignársela a uno que ya existe o registrar uno nuevo con su cédula, celular, manzana y lote.
+- **Recibo por WhatsApp o correo.** El suscriptor autoriza el uso de sus datos firmando en el celular del lector, como pide la Ley 1581. Desde ahí el lector le manda el recibo del mes, incluso sin señal. Cada envío queda registrado.
+- **Foto obligatoria en cada lectura.** Sin foto no se guarda. El celular sugiere el número que ve en la foto, pero el lector siempre lo revisa.
+- **Las lecturas dudosas las decide la oficina.** Si llegan dos lecturas del mismo suscriptor en el mismo mes, ninguna reemplaza a la otra. El administrador las compara, con la foto, en *Facturación → Conflictos de lecturas*.
+- **Instalador para Windows.** Deja el sistema funcionando con conexión segura (https) en la red de la oficina, arranca solo al prender el PC, saca copias de seguridad cifradas dos veces al día (a una memoria USB y a internet) y se actualiza sin perder datos.
+- **Página pública de transparencia** (`/sitio`): información del acueducto, recaudo y gastos, la red de agua, fallas, reclamos y preguntas frecuentes. Nunca muestra datos personales de los suscriptores.
+- **Licencia por suscripción.** El PC se activa una vez con el correo y la contraseña del acueducto y después se renueva solo. Avisa 15 días antes de vencer y da 10 días de espera. Si no se renueva, el sistema queda en solo consulta: se puede ver e imprimir, pero no registrar. Los datos nunca se borran ni se bloquean.
+- **Sin contraseñas por defecto.** El administrador y cada lector cambian su contraseña temporal la primera vez que entran.
 
-## Estado actual
+## Cómo va
 
 | Parte | Estado |
 |---|---|
-| Interfaz en español, recibo editable, logo, pesos (COP) | ✅ Hecho |
-| Pagos en la oficina y lector solo de lecturas | ✅ Hecho |
-| Lectura sin conexión, sincronización sin duplicados y conflictos | ✅ Hecho (probado con la red cortada en un navegador real) |
-| Autorización de datos y recibo por WhatsApp o correo desde el celular | ✅ Hecho (probado en navegador, con y sin red). Falta probarlo en celulares Android reales |
-| Foto obligatoria y OCR en el celular | ✅ Hecho. **Falta medir la precisión** con fotos reales de medidores en campo |
-| Instalador de Windows, HTTPS local, copias, restauración y actualización | 🟡 **Hecho y probado en Linux.** En Windows: se instaló en una máquina virtual con Windows 10 (2026-11-28) y un PC con Windows 11 lo bloqueó el Control Inteligente de Aplicaciones (falta la firma digital). **Falta la lista completa en un PC real, celulares Android reales y una cuenta real de Cloudflare R2** |
-| Cloudflare Tunnel (sincronizar desde cualquier lugar) | ⏳ Opcional, cuando haya presupuesto |
-| Medidores digitales | ⏳ Futuro |
+| Recibo, tarifa, pagos en la oficina, caja e informes | Listo |
+| App del lector sin señal, sin lecturas repetidas, conflictos | Listo, probado cortando la red en un navegador real |
+| Autorización de datos y recibo por WhatsApp o correo | Listo. Me falta probarlo en celulares Android de verdad |
+| Escanear medidor, semáforo de la cámara y registro de suscriptores | Listo. Me falta probar el semáforo con medidores reales en la calle |
+| Instalador, copias, restauración y actualización | Probado a fondo en Linux y en una máquina virtual con Windows 10. Me falta la revisión completa en un PC de oficina real, con celulares reales y una cuenta real de Cloudflare R2 |
+| Sincronizar desde cualquier lugar (Cloudflare Tunnel) | Para más adelante |
+| Medidores digitales | Para más adelante |
 
-> ⚠️ **Antes de usarlo con datos reales** hay que completar la lista de verificación manual en el PC Windows y en al menos dos celulares Android ([Anexo A de la guía de instalación](docs/INSTALACION-WINDOWS.md#anexo-a--lista-de-verificación-manual-para-quien-instala-en-el-pc-real)). Los scripts de Windows solo se han ejecutado con PowerShell 7 sobre Linux.
+Antes de usarlo con datos reales hay que hacer la revisión a mano en el PC de la oficina y en por lo menos dos celulares Android. La lista está en el [anexo A de la guía de instalación](docs/INSTALACION-WINDOWS.md#anexo-a--lista-de-verificación-manual-para-quien-instala-en-el-pc-real).
 
-El estado detallado, los pendientes y la hoja de ruta están en [CONTINUIDAD.md](CONTINUIDAD.md) (secciones 2 y 5).
+## Instalarlo en un acueducto
 
-## Instalación para un acueducto
+Baje `UndreoCol-Instalador.exe` desde la página <https://digita1web.github.io/Undreocol/>, ábralo con doble clic y siga los pasos, como cualquier programa. Tenga a mano el correo y la contraseña del acueducto. La guía completa, escrita para quien maneja la oficina, está en [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md).
 
-Descargue **`UndreoCol-Instalador.exe`** desde la página **<https://digita1web.github.io/Undreocol/>** (o desde *Releases*), haga doble clic y siga el asistente, como cualquier programa. Necesita el correo y la contraseña de su acueducto. La guía paso a paso, escrita para el encargado del acueducto, está en **[docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md)**.
+Lo que se necesita:
 
-Requisitos mínimos:
-
-| Necesita | Detalle |
+| Qué | Detalle |
 |---|---|
-| PC de la oficina | Windows 10 u 11 de 64 bits, 4 GB de memoria o más, 5 GB libres; encendido durante la jornada. Mejor un PC solo para el acueducto. |
-| Wi‑Fi de la oficina | El PC y los celulares de los lectores en la misma red (el PC, mejor por cable). |
-| Internet en el PC | Solo para instalar y para la copia a internet. |
-| Celulares de los lectores | Android, con Chrome. |
+| PC de la oficina | Windows 10 u 11 de 64 bits, 4 GB de memoria o más y 5 GB libres. Que esté prendido durante la jornada. Mejor si es solo para el acueducto. |
+| Wi‑Fi de la oficina | El PC y los celulares de los lectores en la misma red. El PC, mejor conectado por cable. |
+| Internet en el PC | Solo para instalar, actualizar y la copia a internet. |
+| Celulares de los lectores | Android con Chrome. |
 | Memoria USB | De 8 GB o más, solo para las copias. |
-| Cuenta de Cloudflare | Gratis; para la copia a internet (R2). |
-| Acceso al router | Para reservar la dirección (IP) del PC. |
-| Papel y esfero | Para la hoja de claves, que se guarda bajo llave. |
+| Cuenta de Cloudflare | Gratis, para la copia a internet. |
+| Acceso al router | Para dejarle fija la dirección (IP) al PC. |
+| Papel y lapicero | Para la hoja de claves, que se guarda bajo llave. |
 
-## Para desarrolladores
+## Para quien trabaje en el código
 
-### Estructura
+### Carpetas
 
-| Carpeta | Contenido |
+| Carpeta | Qué hay |
 |---|---|
-| [`be/`](be/) | Backend: Laravel 12 + PHP 8.4, base SQLite |
-| [`fe/`](fe/) | Frontend: React + Vite + TypeScript (app instalable con service worker) |
-| [`instalacion/`](instalacion/) | Instalador de Windows: `.exe` (NSIS, `construir_instalador.sh`), scripts de PowerShell, plantillas, `versiones.psd1` y pruebas en Linux |
-| [`landing/`](landing/) | Página pública (GitHub Pages): descarga y contacto |
-| [`scripts/`](scripts/) | Verificaciones: `check_i18n.py`, prueba de humo y pruebas de punta a punta en navegador |
-| [`undreocol_brand_kit/`](undreocol_brand_kit/) | Logo, íconos y colores de la marca |
+| [`be/`](be/) | El servidor: Laravel 12, PHP 8.4 y SQLite |
+| [`fe/`](fe/) | La aplicación web: React, Vite y TypeScript. Se puede instalar en el celular y funciona sin señal |
+| [`instalacion/`](instalacion/) | El instalador de Windows (NSIS), los scripts de PowerShell y sus pruebas en Linux |
+| [`landing/`](landing/) | La página pública de descarga y contacto (GitHub Pages) |
+| [`scripts/`](scripts/) | Revisiones y pruebas en navegador, y el script para publicar versiones |
+| [`undreocol_brand_kit/`](undreocol_brand_kit/) | Logo, íconos y colores |
 
-### Entorno
+### Lo que hay que tener
 
-PHP 8.4 con `pdo_sqlite`, `sqlite3`, `gd` y `mbstring`; Composer 2.x; Node.js 22. Detalles en [HARNESS.md §1](HARNESS.md#1-entorno-de-desarrollo).
+PHP 8.4 con `pdo_sqlite`, `sqlite3`, `gd` y `mbstring`, Composer 2 y Node.js 22.
 
-Primer arranque:
+La primera vez:
 
 ```bash
 cd be && cp .env.example .env && php artisan key:generate
@@ -91,69 +89,68 @@ touch database/database.sqlite && php artisan migrate --seed
 cd ../fe && cp .env.example .env && npm ci
 ```
 
-En `fe/.env` deje `VITE_USE_MOCK_API=false` y `VITE_REVERB_APP_KEY` **vacío** (no se usa Reverb).
+En `fe/.env` deje `VITE_USE_MOCK_API=false` y `VITE_REVERB_APP_KEY` vacío.
 
-### Levantarlo en desarrollo
+### Correrlo en el computador
 
-Use `php -S` desde `be/public`, **no** `php artisan serve` (no pasa variables como `DB_DATABASE`; trampa T1 de HARNESS). Estos son los comandos de [HARNESS.md §3](HARNESS.md#3-prueba-de-humo-en-navegador):
+Use `php -S` desde `be/public`. No use `php artisan serve`, porque no pasa variables como `DB_DATABASE` y termina usando otra base de datos.
 
 ```bash
-# 1. Base limpia con el seeder de instalación real
+# 1. Una base limpia
 DB=/tmp/undreocol-smoke.sqlite; rm -f $DB; touch $DB
 cd be
 DB_CONNECTION=sqlite DB_DATABASE=$DB INITIAL_ADMIN_PASSWORD=Prueba-2026 php artisan migrate --seed --force
 
-# 2. Backend: desde be/public y con php -S
+# 2. El servidor
 cd public && DB_CONNECTION=sqlite DB_DATABASE=$DB BROADCAST_CONNECTION=log LICENCIA_EXIGIR=false \
   php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
 
-# 3. Frontend (otra terminal)
+# 3. La aplicación web, en otra terminal
 cd fe && VITE_REVERB_APP_KEY= npx vite --host 127.0.0.1 --port 5173
 ```
 
-No hay contraseñas por defecto: el administrador inicial usa `INITIAL_ADMIN_PASSWORD` o, si está vacía o es débil, se genera una aleatoria que se muestra una sola vez en la consola.
+No hay contraseña de administrador por defecto. Se toma de `INITIAL_ADMIN_PASSWORD`; si está vacía o es débil, se crea una al azar y se muestra una sola vez en la consola.
 
-### Puertas de calidad (antes de cada commit)
+### Antes de cada commit
 
-| # | Comando | Qué garantiza |
-|---|---|---|
-| 1 | `cd be && php artisan test` | Backend: 107 tests (SQLite en memoria) |
-| 2 | `cd fe && npm run build && npm run lint` | Tipos TypeScript y compilación; el lint no debe sumar avisos nuevos |
-| 3 | `python3 scripts/check_i18n.py` | Ningún texto visible en indonesio (debe dar 0) |
-| 4 | Prueba de humo en navegador ([HARNESS.md §3](HARNESS.md#3-prueba-de-humo-en-navegador)) | Obligatoria si el cambio toca pantallas; revise las capturas |
+| Qué se corre | Para qué |
+|---|---|
+| `cd be && php artisan test` | Las 142 pruebas del servidor |
+| `cd fe && npm run build && npm run lint` | Que compile y que el lint no tenga avisos nuevos |
+| `python3 scripts/check_i18n.py` | Que no se haya colado texto en indonesio (debe dar 0) |
+| Prueba en navegador | Si el cambio toca pantallas, mirar las capturas |
 
-El CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) ejecuta las tres primeras. Las pruebas de punta a punta (pago en oficina y lectura sin conexión) y las del instalador en Linux (`instalacion/pruebas/probar_todo.sh`) se describen en [HARNESS.md §3 y §8.4](HARNESS.md#84-pruebas-en-linux-los-mismos-scripts-de-powershell-con-powershell-7). Allí están también las reglas del proyecto y las trampas conocidas.
+GitHub corre las tres primeras en cada push ([ci.yml](.github/workflows/ci.yml)). Las pruebas de punta a punta en navegador están en `scripts/e2e_*.mjs` y las del instalador en `instalacion/pruebas/probar_todo.sh`.
 
-### Publicar una versión nueva
+### Publicar una versión
 
 ```bash
-instalacion/construir_instalador.sh ~/UndreoCol-instaladores   # arma UndreoCol-Instalador.exe (~100 MB)
-scripts/publicar_version.sh v2026.12.15                         # lo publica en Releases (pide el token de GitHub)
+instalacion/construir_instalador.sh ~/UndreoCol-instaladores   # arma el instalador (unos 100 MB)
+scripts/publicar_version.sh v2026.12.15                         # lo sube a GitHub (pide el token)
 ```
 
-La página pública descarga siempre la versión más reciente. Las cuentas de cada acueducto se crean y renuevan en el **panel de licencias en línea** (`servidor-licencias/`, Cloudflare); el gestor de licencias local (`scripts/licencias/gestor-licencias.sh`) sigue sirviendo para emitir claves a mano.
+La página siempre descarga la versión más reciente, y el script quita los instaladores viejos para que nadie baje uno por error. Las cuentas de cada acueducto se crean y se renuevan en el panel de licencias (`servidor-licencias/`, en Cloudflare).
 
-## Documentos del proyecto
+## Otros documentos
 
-- [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md): mapa técnico del sistema (módulos, flujos, datos).
-- [CONTINUIDAD.md](CONTINUIDAD.md): estado actual, hoja de ruta, pendientes y cómo retomar el trabajo (léalo primero).
-- [HARNESS.md](HARNESS.md): entorno, puertas de calidad, reglas del proyecto, trampas conocidas y detalles técnicos del instalador.
-- [CHANGELOG.md](CHANGELOG.md): registro de cambios.
-- [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md): guía de instalación en el PC de la oficina, copias, restauración, actualización y lista de verificación manual.
+- [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md): cómo está armado el sistema por dentro.
+- [CHANGELOG.md](CHANGELOG.md): qué cambió en cada versión.
+- [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md): instalación en el PC de la oficina, copias, restauración, actualización y revisión a mano.
+- [CONTINUIDAD.md](CONTINUIDAD.md) y [HARNESS.md](HARNESS.md): mis notas de trabajo (estado, pendientes, reglas y cómo se prueba cada cosa).
 
 ## Licencia y créditos
 
-© 2026 **Mateo Castro**. Todos los derechos reservados. UndreoCol es **software propietario**: su uso requiere una suscripción vigente y una licencia emitida por Mateo Castro; está prohibido copiarlo, distribuirlo o modificarlo sin autorización escrita ([LICENSE](LICENSE)).
+© 2026 Mateo Castro. Todos los derechos reservados. UndreoCol es software propietario: para usarlo se necesita una suscripción vigente y una licencia emitida por mí. No se puede copiar, distribuir ni modificar sin mi autorización por escrito ([LICENSE](LICENSE)).
 
-**Componentes de terceros:** UndreoCol se construyó a partir de [PAMSIMAS](https://github.com/luminariadev/pamsimas) (© 2026 Rizkia Nuari Fujiana, luminariadev), bajo licencia MIT, cuyo aviso se conserva. Las bibliotecas que generan los PDF (dompdf) son LGPL, y el usuario conserva sus derechos sobre ellas. Todo el detalle está en [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). El README original de PAMSIMAS está en [docs/legacy/README-PAMSIMAS.md](docs/legacy/README-PAMSIMAS.md).
+UndreoCol partió de [PAMSIMAS](https://github.com/luminariadev/pamsimas) (© 2026 Rizkia Nuari Fujiana, luminariadev), que tiene licencia MIT, y su aviso se conserva. La biblioteca que arma los PDF (dompdf) es LGPL y quien use el programa conserva sus derechos sobre ella. Todo el detalle está en [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). El README original de PAMSIMAS está en [docs/legacy/README-PAMSIMAS.md](docs/legacy/README-PAMSIMAS.md).
 
-Programas de terceros que usa el sistema, cada uno con su propia licencia:
+Programas de otros que usa el sistema, cada uno con su licencia:
 
-| Herramienta | Uso | Licencia |
+| Programa | Para qué | Licencia |
 |---|---|---|
-| [Tesseract.js](https://github.com/naptha/tesseract.js) | OCR en el celular del lector | Apache-2.0 |
-| [Caddy](https://caddyserver.com) | Servidor web y HTTPS local (lo descarga el instalador) | Apache-2.0 |
-| [restic](https://restic.net) | Copias de seguridad cifradas (lo descarga el instalador) | BSD-2-Clause |
-| [PHP](https://www.php.net) | Intérprete del backend (lo descarga el instalador) | PHP License 3.01 |
+| [Tesseract.js](https://github.com/naptha/tesseract.js) | Leer el número del medidor en el celular | Apache-2.0 |
+| [Caddy](https://caddyserver.com) | Servidor web y conexión segura en la oficina | Apache-2.0 |
+| [restic](https://restic.net) | Copias de seguridad cifradas | BSD-2-Clause |
+| [PHP](https://www.php.net) | El lenguaje del servidor | PHP License 3.01 |
 
 Las versiones exactas y sus huellas SHA-256 están en [instalacion/windows/versiones.psd1](instalacion/windows/versiones.psd1).

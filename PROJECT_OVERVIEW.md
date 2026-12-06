@@ -1,96 +1,101 @@
-# UndreoCol — mapa técnico del sistema
+# UndreoCol por dentro
 
-> Sistema para acueductos comunitarios de Colombia. **Software propietario de Mateo Castro**, de uso por suscripción ([LICENSE](LICENSE), [AVISO-LEGAL.md](AVISO-LEGAL.md)).
-> **Stack:** Laravel 12 (PHP 8.4) + SQLite · React 19 + Vite 8 + TypeScript (app instalable con service worker) · Caddy (HTTPS local) · restic (copias cifradas).
-> **Última versión publicada:** v2026.12.05-2 (el instalador de la página se sube con cada versión) ([Releases](https://github.com/digita1web/Undreocol/releases)) · **Página:** <https://digita1web.github.io/Undreocol/> · **Panel de licencias:** <https://undreocol-licencias.undreocol-servidor-licencias.workers.dev/panel>
+UndreoCol es un programa para acueductos comunitarios de Colombia. Es software propietario, mío, y se usa por suscripción ([LICENSE](LICENSE), [AVISO-LEGAL.md](AVISO-LEGAL.md)).
 
-Este documento explica **cómo está armado** el sistema. Para el estado y lo pendiente: [CONTINUIDAD.md](CONTINUIDAD.md). Para cómo se trabaja, las reglas y las trampas: [HARNESS.md](HARNESS.md). Para la instalación: [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md).
+Está hecho con Laravel 12 (PHP 8.4) y SQLite en el servidor; React 19, Vite y TypeScript en la aplicación web, que se instala en el celular y trabaja sin señal; Caddy para la conexión segura en la oficina y restic para las copias cifradas.
+
+- Versiones: <https://github.com/digita1web/Undreocol/releases>
+- Página de descarga: <https://digita1web.github.io/Undreocol/>
+- Panel de licencias: <https://undreocol-licencias.undreocol-servidor-licencias.workers.dev/panel>
+
+Aquí explico cómo está armado. Lo pendiente lo llevo en [CONTINUIDAD.md](CONTINUIDAD.md), las reglas y la forma de probar en [HARNESS.md](HARNESS.md), y la instalación en [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md).
 
 ---
 
-## 1. Cómo se usa (en una oficina)
+## 1. Cómo se usa en una oficina
 
 ```
  PC de la oficina (Windows)                      Celulares de los lectores (Android, Chrome)
  ┌─────────────────────────────────┐             ┌────────────────────────────────────┐
- │ Caddy  https://IP  (CA propia)  │◀── Wi‑Fi ──▶│ App del lector (PWA, funciona       │
- │  ├─ fe/dist   (la app web)      │             │ sin señal: cola en IndexedDB, foto  │
- │  └─ /api → php-cgi ×2-4 (Laravel)│             │ del medidor y OCR en el celular)    │
- │ SQLite (WAL) + fotos en datos\  │             └────────────────────────────────────┘
+ │ Caddy  https://IP  (CA propia)  │◀── Wi‑Fi ──▶│ App del lector: trabaja sin señal,  │
+ │  ├─ fe/dist   (la app web)      │             │ guarda en el celular, foto del      │
+ │  └─ /api → php-cgi (Laravel)    │             │ medidor con semáforo y escáner      │
+ │ SQLite + fotos en datos\        │             └────────────────────────────────────┘
  │ restic → USB y Cloudflare R2    │── internet ──▶ copia cifrada en la nube (2 al día)
  └─────────────────────────────────┘
 ```
 
-- **Una instalación por acueducto**, en el PC de la oficina. Los datos del acueducto nunca salen de ese PC (salvo sus copias cifradas). No hay pagos en línea.
-- El único servicio en internet es el **servidor de licencias** del proveedor (Cloudflare Workers + D1): activa el PC con correo y contraseña y renueva la licencia. Sin internet, el sistema sigue funcionando con la última licencia válida.
-- El **administrador** (tesorero o junta) usa el navegador del PC. Los **lectores** usan el celular y sincronizan al llegar al Wi‑Fi de la oficina.
-- Un **sitio público** (`/sitio`) muestra a los usuarios la red de agua, el recaudo y los gastos.
+- Hay una instalación por acueducto, en el PC de la oficina. Los datos no salen de ahí, salvo en las copias cifradas. No hay pagos por internet.
+- Lo único que está en internet es mi servidor de licencias (Cloudflare Workers con D1). Sirve para activar el PC con correo y contraseña y para renovar la licencia. Si no hay internet, el sistema sigue con la última licencia válida.
+- El administrador (tesorero o junta) usa el navegador del PC. Los lectores usan el celular y sincronizan cuando llegan al Wi‑Fi de la oficina.
+- La página pública (`/sitio`) muestra la red de agua, el recaudo y los gastos, sin datos personales.
 
 ## 2. Carpetas
 
 | Carpeta | Qué hay |
 |---|---|
-| `be/` | Backend Laravel 12: API (`routes/api.php`), servicios, modelos, migraciones (SQLite), plantillas PDF (dompdf) y pruebas (`tests/Feature`, 134 pruebas) |
-| `fe/` | Frontend React: módulos `admin/` (oficina), `petugas/` (lector), `publik/` (sitio público) y `app/` (sesión, API, cola sin conexión, OCR) |
-| `instalacion/` | Instalador de Windows: `exe/undreocol.nsi` (asistente NSIS), `windows/scripts/*.ps1` (instalar, actualizar, copias, restaurar, desinstalar), `pruebas/` (las mismas en Linux) |
-| `landing/` | Página pública de descarga y contacto (GitHub Pages) |
-| `servidor-licencias/` | Servidor de licencias y panel del proveedor (Cloudflare Workers + D1): `src/`, `migrations/`, `desplegar.sh`, `crear-admin.mjs` y `pruebas/probar.sh` |
-| `scripts/` | Verificaciones (`check_i18n.py`, pruebas en navegador), `licencias/` (herramientas del proveedor) y `publicar_version.sh` |
-| `undreocol_brand_kit/` | Logo, íconos y colores de la marca |
-| `docs/` | Guía de instalación y documentos históricos de PAMSIMAS ([docs/README.md](docs/README.md)) |
+| `be/` | El servidor Laravel: la API (`routes/api.php`), servicios, modelos, migraciones, plantillas de PDF (dompdf) y 142 pruebas en `tests/Feature` |
+| `fe/` | La aplicación React: `admin/` (oficina), `petugas/` (lector), `publik/` (página pública) y `app/` (sesión, API, cola sin señal, cámara y lectura del número) |
+| `instalacion/` | El instalador de Windows: el asistente NSIS (`exe/undreocol.nsi`), los scripts de PowerShell para instalar, actualizar, copiar, restaurar y desinstalar, y sus pruebas en Linux |
+| `landing/` | La página pública de descarga y contacto (GitHub Pages) |
+| `servidor-licencias/` | El servidor de licencias y mi panel (Cloudflare Workers con D1) |
+| `scripts/` | Revisiones, pruebas en navegador, herramientas de licencias y `publicar_version.sh` |
+| `undreocol_brand_kit/` | Logo, íconos y colores |
+| `docs/` | La guía de instalación y documentos viejos de PAMSIMAS ([docs/README.md](docs/README.md)) |
 
-## 3. Módulos del backend
+Algunos nombres en el código siguen en indonesio porque vienen de PAMSIMAS (`petugas` es el lector, `publik` la página pública). En pantalla todo está en español.
 
-| Área | Controladores (`be/app/Http/Controllers/Api`) | Servicios (`be/app/Services`) |
+## 3. El servidor, por áreas
+
+| Área | Controladores (`be/app/Http/Controllers/Api`) | Servicios y apoyo |
 |---|---|---|
-| Sesión y cuentas | `AuthController`, `AccountRecoveryController` («¿Olvidó su contraseña?» con la cuenta del acueducto), `Admin/AccountController`, `Petugas/AccountController` (`OtpController` queda sin uso: los PC no envían correo) | Contraseña temporal obligatoria de cambiar (`EnsurePasswordChanged`, 423) |
-| Suscriptores y zonas | `Admin/CustomerController`, `Admin/RegionController`, `Admin/OfficerController` | — |
-| Lecturas | `Petugas/MeterReadingController` (registro, **sincronización** idempotente, fotos), `Admin/MeterReadingConflictController` | `MeterReadingService` |
-| Facturas | `Admin/ReceiptController`, `Admin/PeriodController` | `ReceiptBatchService` (lotes, instantánea congelada), `ReceiptPdfService` (V1 o V2, 1/2/4 por hoja) |
+| Entrada y cuentas | `AuthController`, `AccountRecoveryController` (recuperar la contraseña con la cuenta del acueducto), `Admin/AccountController`, `Petugas/AccountController` | Contraseña temporal que se debe cambiar (`EnsurePasswordChanged`) |
+| Suscriptores y zonas | `Admin/CustomerController` (con cédula, lote y serie del medidor), `Admin/RegionController`, `Admin/OfficerController` | `Support/CustomerIdentity` |
+| Registro en la calle | `Petugas/FieldRegistrationController`: suscriptor nuevo y asignación de medidor desde el celular | `FieldRegistrationService` |
+| Lecturas | `Petugas/MeterReadingController` (registro, sincronización sin repetidos, fotos), `Admin/MeterReadingConflictController` | `MeterReadingService` |
+| Recibos | `Admin/ReceiptController`, `Admin/PeriodController` | `ReceiptBatchService` (lotes que guardan cómo se imprimió cada recibo), `ReceiptPdfService` (1, 2 o 4 por hoja) |
 | Pagos y caja | `Admin/OfficePaymentController`, `Admin/CashController`, `Admin/ExpenseController`, `Admin/DepositController` | `OfficePaymentService`, `CashLedgerService`, `ExpenseService`, `DepositService` |
-| Contacto y recibos (Ley 1581) | `Petugas/ConsentController` (autorización con firma o de palabra), `Admin/CustomerConsentController` (retirar), `Petugas/ReceiptShareController` (constancia de recibo enviado) | `ConsentService` (celular/correo solo con autorización), `ReceiptShareService` (destino enmascarado) |
+| Datos personales (Ley 1581) | `Petugas/ConsentController` (autorización con firma o de palabra), `Admin/CustomerConsentController` (retirarla), `Petugas/ReceiptShareController` (constancia de recibo enviado) | `ConsentService` (sin autorización no se guarda celular ni correo), `ReceiptShareService` |
 | Informes y transparencia | `Admin/ReportController`, `Publik/TransparencyController`, `Publik/ContentController`, `Admin/PublicMapController`, `Admin/ProfileController` | `MonthlyReportService` |
-| Ajustes | `Admin/SettingController` (tarifa, periodo, medios de pago, formato de la factura, logo) | `Support/ReceiptLayout`, `Support/PaymentMethods` |
-| Licencia | `Admin/LicenseController` (estado, clave, activar, renovar) | `LicenseService` (Ed25519, sin internet, atada al PC) + `LicenseOnlineService` (activar y renovar con el servidor) + middleware `EnsureLicenseActive` (402 = solo consulta) |
-| Comandos | `undreocol:activar`, `undreocol:licencia [--renovar]`, `undreocol:respaldo` (VACUUM INTO + integridad), `undreocol:verificar` | — |
+| Ajustes | `Admin/SettingController`: tarifa, periodo, medios de pago, formato del recibo y logo | `Support/ReceiptLayout`, `Support/PaymentMethods` |
+| Licencia y actualizaciones | `Admin/LicenseController`, `Admin/UpdateController` | `LicenseService` (licencia firmada con Ed25519, se revisa sin internet y queda atada al PC), `LicenseOnlineService`, `UpdateService`; el middleware `EnsureLicenseActive` deja en solo consulta cuando vence |
+| Comandos | `undreocol:activar`, `undreocol:licencia`, `undreocol:respaldo`, `undreocol:verificar`, `undreocol:actualizacion` | |
 
-## 4. Flujos principales
+## 4. Cómo fluye el trabajo
 
-1. **Lectura → factura.**
-   - El lector elige el suscriptor y toma la **foto** del medidor. El OCR sugiere el número y el lector lo confirma.
-   - La lectura queda en la **cola del celular** con un UUID.
-   - Al sincronizar, el servidor crea la lectura **una sola vez**: los duplicados se ignoran y los conflictos se guardan para que el administrador decida.
-   - Después sube la foto, y la factura del periodo queda lista.
-2. **Impresión.** El administrador prepara un lote. Cada factura guarda una **instantánea** de los datos, el formato y el logo, y se genera el PDF (1, 2 o 4 por hoja carta). Lo impreso **no cambia** aunque luego se editen los Ajustes.
-3. **Pago en la oficina.** Solo sobre facturas impresas. Se paga por Nequi, Daviplata, transferencia o efectivo, con número de comprobante. El valor entra a la caja de ese medio; el recargo por mora depende de la fecha de recibido.
-4. **Licencia.**
-   - El proveedor crea la cuenta del acueducto en su **panel de licencias** y le entrega un correo y una contraseña temporal.
-   - El acueducto los escribe en el instalador o en *Ajustes → Licencia*: el servidor devuelve una licencia firmada (Ed25519) **atada a ese PC**, y el administrador queda con ese correo y esa contraseña.
-   - Se renueva sola (al abrir el sistema y en la copia diaria). Opción manual: clave firmada con el gestor de licencias («Tengo una clave»).
-   - Aviso 15 días antes, 10 días de gracia y luego **solo consulta**. Los datos nunca se bloquean.
-5. **Copias de seguridad.**
-   - Dos veces al día (1:00 p. m. y 4:30 p. m.), con `restic` cifrado.
-   - Incluyen una copia consistente de la base, el `.env`, la CA de Caddy y las fotos.
-   - Se guardan en la USB `UNDREOCOL` y en Cloudflare R2. La restauración en un PC nuevo conserva el certificado de los celulares.
+1. **De la lectura al recibo.**
+   - El lector busca al suscriptor y toma la foto del medidor. El celular sugiere el número y el lector lo confirma.
+   - La lectura se guarda primero en el celular, con un identificador único.
+   - Al sincronizar, el servidor la crea una sola vez. Si llega repetida se ignora; si choca con otra del mismo mes, queda para que decida el administrador.
+   - Después sube la foto y el recibo del periodo queda listo.
+2. **Escanear medidor.** El fontanero toma la foto con la guía en pantalla. Cada cuarto de segundo el celular mide la luz, qué tan lleno está el círculo, si hay movimiento, la nitidez y los reflejos, y pinta el círculo de rojo, amarillo o verde. En verde toma la foto solo. Luego se escribe la serie del medidor. Si no está registrada, se asigna a un suscriptor que ya existe o se registra uno nuevo con cédula, celular, manzana, lote, autorización y primera lectura, todo en una sola operación. Sin señal queda en la cola del celular.
+3. **Impresión.** El administrador arma un lote. Cada recibo guarda una copia de sus datos, el formato y el logo, y se genera el PDF en hoja carta. Lo impreso no cambia aunque después se editen los ajustes.
+4. **Pago en la oficina.** Solo sobre recibos impresos. Se registra el medio (Nequi, Daviplata, transferencia o efectivo) y el número de comprobante. El valor entra a la caja de ese medio, y el recargo por mora depende de la fecha en que se recibió la plata.
+5. **Licencia.**
+   - Yo creo la cuenta del acueducto en el panel y le entrego un correo y una contraseña temporal.
+   - El acueducto los escribe en el instalador o en *Ajustes → Licencia*. El servidor devuelve una licencia firmada atada a ese PC, y el administrador queda con ese mismo correo y contraseña.
+   - La licencia se renueva sola al abrir el sistema y con la copia diaria. También se puede poner una clave firmada a mano.
+   - Avisa 15 días antes, da 10 días de espera y luego pasa a solo consulta. Los datos nunca se bloquean.
+6. **Copias de seguridad.** Dos al día (1:00 p. m. y 4:30 p. m.), cifradas con restic. Llevan una copia segura de la base, la configuración, el certificado de la oficina y las fotos. Van a la USB `UNDREOCOL` y a Cloudflare R2. Al restaurar en un PC nuevo se conserva el certificado, así los celulares no hay que volver a configurarlos.
+7. **Recibo por WhatsApp o correo.**
+   - El lector pide la autorización: lee un texto corto y el suscriptor firma con el dedo, o autoriza de palabra delante de un testigo. Sin autorización no se guarda ni el celular ni el correo.
+   - Con la lectura del mes, el celular arma el recibo y abre WhatsApp o el correo con el texto listo. Lo envía el celular del lector, nunca el PC.
+   - Las autorizaciones y las constancias de envío viajan por la misma cola sin señal que las lecturas.
+8. **Actualizaciones.** En *Ajustes → Actualizaciones* el sistema busca la versión nueva, la descarga por partes (si se corta, sigue donde iba), revisa la firma y la huella, saca una copia de seguridad y la instala. Si algo falla, vuelve solo a la versión anterior.
 
-6. **Recibo por WhatsApp o correo.**
-   - El lector pide la **autorización de datos** al suscriptor: lee un texto corto, el suscriptor firma con el dedo (o de palabra con testigo) y se guarda su celular o correo. Sin autorización no se guarda ninguno de los dos.
-   - Con la lectura del mes, el celular arma el recibo (valor del servidor; sin señal, la misma fórmula con aviso) y abre **WhatsApp (`wa.me`) o el correo** con el texto listo. Lo envía la app del lector, nunca el PC de la oficina.
-   - Autorizaciones y constancias de envío viajan por la **misma cola sin señal** que las lecturas (UUID, sin duplicados).
-
-## 5. Datos en el PC de la oficina
+## 5. Dónde quedan los datos en el PC
 
 ```
 C:\UndreoCol\
-  app\           programa (se reemplaza al actualizar; be\.env se conserva)
-  datos\         NUNCA se borra: database.sqlite (WAL) · storage\ (fotos, soportes, logos, PDF) · caddy\ (CA) · config\ · logs\
-  herramientas\  php · caddy · restic (versiones y SHA-256 en versiones.psd1)
-  scripts\ *.bat accesos del menú Inicio → UndreoCol
+  app\           el programa (se reemplaza al actualizar; be\.env se conserva)
+  datos\         nunca se borra: database.sqlite, storage\ (fotos, soportes, logos, PDF), caddy\ (certificado), config\, logs\
+  herramientas\  php, caddy y restic (versiones y huellas en versiones.psd1)
+  scripts\       los accesos del menú Inicio → UndreoCol
 ```
 
-## 6. Entrega
+## 6. Cómo se entrega
 
-- **Instalador:** `instalacion/construir_instalador.sh` arma `UndreoCol-Instalador.exe`, de unos 100 MB, con PHP, Caddy, restic y VC++ verificados. Después, `scripts/publicar_version.sh vAAAA.MM.DD` lo publica en Releases.
-- **Servidor de licencias:** `servidor-licencias/desplegar.sh` lo publica en Cloudflare (se puede repetir).
-- **Página:** `landing/` se publica sola con `.github/workflows/pagina.yml`. Los datos de contacto están en `landing/config.js`.
-- **Calidad:** `.github/workflows/ci.yml` corre las pruebas del backend, la compilación, el lint y la revisión de idioma en cada push.
+- **Instalador:** `instalacion/construir_instalador.sh` arma `UndreoCol-Instalador.exe` (unos 100 MB, con PHP, Caddy, restic y Visual C++ verificados). Luego `scripts/publicar_version.sh vAAAA.MM.DD` sube la versión, reemplaza el instalador de la página y quita los viejos.
+- **Servidor de licencias:** `servidor-licencias/desplegar.sh` lo publica en Cloudflare. Se puede repetir sin problema.
+- **Página:** `landing/` se publica sola cuando cambia (`.github/workflows/pagina.yml`). Los datos de contacto están en `landing/config.js`.
+- **Calidad:** en cada push, GitHub corre las pruebas del servidor, la compilación, el lint y la revisión de idioma (`.github/workflows/ci.yml`).

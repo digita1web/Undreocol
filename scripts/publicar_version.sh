@@ -150,8 +150,9 @@ ID="$(printf '%s' "$LISTA" | ETIQUETA="$ETIQUETA" python3 -c 'import sys,json,os
 ETIQUETA_VIEJA="$(printf '%s' "$LISTA" | ID="$ID" python3 -c 'import sys,json,os; print(next((r["tag_name"] for r in json.load(sys.stdin) if str(r["id"])==os.environ["ID"]), ""))')"
 NOTAS="Actualización de UndreoCol $VERSION.
 
-Los PC con UndreoCol la reciben solos: Ajustes → Actualizaciones → «Actualizar ahora» (o de noche, si está activado).
-Para instalar en un PC nuevo, descargue el instalador desde https://digita1web.github.io/Undreocol/"
+Si ya tiene UndreoCol instalado, no tiene que bajar nada: entre a Ajustes → Actualizaciones, pulse «Descargar versión nueva» y luego «Instalar ahora». Si dejó activada la actualización de noche, se instala sola.
+Para instalarlo en un PC nuevo, baje el instalador desde https://digita1web.github.io/Undreocol/
+Lo que trae cada versión está en el registro de cambios: https://github.com/$REPO/blob/$RAMA/CHANGELOG.md"
 if [ -n "$ID" ]; then
   echo "== La versión $ETIQUETA ya existe: se pasa a borrador mientras se suben los archivos."
   api -X PATCH "$API/releases/$ID" -d '{"draft": true}' >/dev/null
@@ -184,16 +185,16 @@ fi
 echo "== Instalador: $([ "$HACE_FALTA" = si ] && echo "SE SUBE" || echo "no hace falta subirlo") — $MOTIVO."
 
 # «Publicación:» es lo que la página muestra debajo del botón (p. ej. «Versión 2026.12.05-4»).
-CUERPO_I="Instalador de UndreoCol para Windows 10 y 11 (64 bits).
+CUERPO_I="Instalador de UndreoCol para Windows 10 y 11 de 64 bits.
 
 Publicación: $ETIQUETA
 Versión: $VERSION
 Commit: $COMMIT
 Huella SHA-256: $HUELLA_EXE
 
-Cómo instalar: descargue UndreoCol-Instalador.exe, haga doble clic y siga el asistente. Necesita el correo y la contraseña de su acueducto (o la licencia que le entregó Mateo Castro).
-Si Windows muestra «Windows protegió su PC»: «Más información» → «Ejecutar de todas formas».
-Después de instalar, el sistema se actualiza solo a la versión más reciente (Ajustes → Actualizaciones)."
+Para instalar: baje UndreoCol-Instalador.exe, ábralo con doble clic y siga los pasos. Tenga a mano el correo y la contraseña de su acueducto, o la licencia que yo le entregué.
+Si Windows dice «Windows protegió su PC», pulse «Más información» y luego «Ejecutar de todas formas».
+Después, las versiones nuevas se instalan desde el mismo sistema, en Ajustes → Actualizaciones."
 if [ "$HACE_FALTA" = "si" ]; then
   if [ -z "$IDI" ]; then
     echo "== Creando la publicación fija del instalador (etiqueta «$ETIQUETA_INSTALADOR»)..."
