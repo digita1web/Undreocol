@@ -41,7 +41,8 @@ export function FieldScanPage({ activePeriod, customers, isLoading = false, noti
   const [guardando, setGuardando] = useState(false)
   const [buscar, setBuscar] = useState('')
   const [reemplazar, setReemplazar] = useState<FieldCustomer | null>(null)
-  const [form, setForm] = useState({ documento: '', email: '', lectura: '', lote: '', metodo: 'signature' as ConsentMethod, nombre: '', rtId: '', telefono: '', testigo: '', acepta: false })
+  const FORM_VACIO = { documento: '', email: '', lectura: '', lote: '', metodo: 'signature' as ConsentMethod, nombre: '', rtId: '', telefono: '', testigo: '', acepta: false, nueva: false, barrio: '', zonaId: '' }
+  const [form, setForm] = useState(FORM_VACIO)
   const [tinta, setTinta] = useState(false)
   const firmaRef = useRef<SignaturePadHandle>(null)
   const serieLimpia = soloDigitos(serie)
@@ -68,6 +69,17 @@ export function FieldScanPage({ activePeriod, customers, isLoading = false, noti
     }).slice(0, 8)
   }, [manzanaTexto, manzanas])
   const manzanaElegida = manzanas.find((m) => String(m.id) === form.rtId) ?? null
+  // Manzana nueva: si no está en la ruta, el lector la crea (con su barrio) en una de sus zonas.
+  const coincideExacta = manzanas.some((m) => normalizar(m.rt) === normalizar(manzanaTexto))
+  const zonas = useMemo(() => {
+    const vistas = new Map<number, string>()
+    for (const m of manzanas) if (m.rw_id) vistas.set(m.rw_id, m.rw ?? `Zona ${m.rw_id}`)
+    return [...vistas].map(([id, nombre]) => ({ id, nombre }))
+  }, [manzanas])
+  const nombreManzanaNueva = (t: string) => {
+    const limpio = t.trim().replace(/\s+/g, ' ').replace(/^(manzana|mz\.?)\s*/i, '')
+    return /^\d/.test(limpio) || /^(manzana|mz)/i.test(t.trim()) ? `Manzana ${limpio}` : limpio
+  }
   const pasoActual = paso === 'serie' ? (foto ? 2 : 1) : 3
   // Si la serie no existe pero hay una que difiere en UN dígito, se pregunta antes de registrar:
   // la lectura automática o el dedo pudieron confundir un número.
@@ -118,7 +130,9 @@ export function FieldScanPage({ activePeriod, customers, isLoading = false, noti
     if (!/^\d{5,11}$/.test(documento)) return setError('La cédula debe tener de 5 a 11 dígitos.')
     if (!telefono) return setError('El celular WhatsApp debe tener 10 dígitos y empezar por 3.')
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setError('El correo no es válido.')
-    if (!form.rtId) return setError('Elija la manzana.')
+    if (!form.rtId && !form.nueva) return setError('Elija la manzana o créela si es nueva.')
+    if (form.nueva && form.barrio.trim().length < 2) return setError('Escriba el barrio de la manzana nueva.')
+    if (form.nueva && zonas.length > 1 && !form.zonaId) return setError('Elija en cuál de sus zonas queda la manzana nueva.')
     if (lectura !== null && (!Number.isInteger(lectura) || lectura < 0)) return setError('La lectura debe ser un número entero.')
     if (lectura !== null && !foto) return setError('Para guardar la primera lectura tome la foto del medidor.')
     if (!form.acepta) return setError('Confirme que el suscriptor escuchó el texto y acepta.')
@@ -132,7 +146,8 @@ export function FieldScanPage({ activePeriod, customers, isLoading = false, noti
         consentMethod: form.metodo, currentMeter: lectura, documentNumber: documento, email: email || null, lote: form.lote.trim(),
         meterManufacturedOn: fecha || null, meterSerial: serieLimpia, name: form.nombre.trim(), periodMonth: lectura !== null ? (mes || new Date().getMonth() + 1) : null,
         periodYear: lectura !== null ? (anio || new Date().getFullYear()) : null, phone: telefono, photo: lectura !== null ? foto : null,
-        rtId: Number(form.rtId), signature: firma, textVersion: CONSENT_TEXT_VERSION, witnessName: form.metodo === 'verbal' ? form.testigo.trim() : null,
+        rtId: form.nueva ? null : Number(form.rtId), newManzana: form.nueva ? nombreManzanaNueva(manzanaTexto) : null,
+        newBarrio: form.nueva ? form.barrio.trim() : null, newZonaId: form.nueva ? (Number(form.zonaId) || zonas[0]?.id || null) : null, signature: firma, textVersion: CONSENT_TEXT_VERSION, witnessName: form.metodo === 'verbal' ? form.testigo.trim() : null,
       })
       const resumen = await syncNow().catch(() => null)
       const pendiente = (await listRegistrations().catch(() => [])).find((r) => r.clientUuid === item.clientUuid)
@@ -146,7 +161,7 @@ export function FieldScanPage({ activePeriod, customers, isLoading = false, noti
       if (nuevo) onCustomersChanged([nuevo])
       notify(nuevo ? `Suscriptor ${nuevo.name} (${nuevo.id}) registrado con el medidor ${formatSerial(serieLimpia)}.` : 'Suscriptor guardado en el celular. Se enviará a la oficina cuando haya señal.')
       setPaso('serie'); setSerie(''); setFecha(''); setFoto(null)
-      setForm({ documento: '', email: '', lectura: '', lote: '', metodo: 'signature', nombre: '', rtId: '', telefono: '', testigo: '', acepta: false })
+      setForm(FORM_VACIO); setManzanaTexto('')
       if (nuevo) irALectura(nuevo)
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'No se pudo guardar el suscriptor.')
@@ -265,19 +280,38 @@ export function FieldScanPage({ activePeriod, customers, isLoading = false, noti
                 <input
                   autoComplete="off"
                   data-testid="scan-manzana"
-                  onChange={(e) => { setManzanaTexto(e.target.value); setForm({ ...form, rtId: '' }) }}
+                  onChange={(e) => { setManzanaTexto(e.target.value); setForm({ ...form, nueva: false, rtId: '' }) }}
                   placeholder="Escriba el número o el barrio (ej.: 4)"
                   value={manzanaElegida ? etiquetaManzana(manzanaElegida) : manzanaTexto}
                 />
               </label>
-              {!manzanaElegida && (
-                manzanasQueCoinciden.length > 0 ? (
-                  <ul className="manzana-sugerencias" role="listbox">
-                    {manzanasQueCoinciden.map((m) => (
-                      <li key={m.id}><button onClick={() => { setForm({ ...form, rtId: String(m.id) }); setManzanaTexto('') }} role="option" type="button"><strong>{m.rt}</strong>{m.kampung ? <small>Barrio {m.kampung}</small> : null}</button></li>
-                    ))}
-                  </ul>
-                ) : manzanaTexto.trim() !== '' && <p className="field-error">«{manzanaTexto.trim()}» no está en su ruta. Pida a la oficina que agregue esa manzana.</p>
+              {!manzanaElegida && !form.nueva && (manzanasQueCoinciden.length > 0 || (manzanaTexto.trim() !== '' && !coincideExacta)) && (
+                <ul className="manzana-sugerencias" role="listbox">
+                  {manzanasQueCoinciden.map((m) => (
+                    <li key={m.id}><button onClick={() => { setForm({ ...form, nueva: false, rtId: String(m.id) }); setManzanaTexto('') }} role="option" type="button"><strong>{m.rt}</strong>{m.kampung ? <small>Barrio {m.kampung}</small> : null}</button></li>
+                  ))}
+                  {manzanaTexto.trim() !== '' && !coincideExacta && zonas.length > 0 && (
+                    <li><button className="manzana-crear" data-testid="scan-manzana-nueva" onClick={() => setForm({ ...form, nueva: true, rtId: '' })} role="option" type="button"><strong>+ Crear «{nombreManzanaNueva(manzanaTexto)}»</strong><small>No está en su ruta: se agrega a su zona</small></button></li>
+                  )}
+                </ul>
+              )}
+              {!manzanaElegida && !form.nueva && manzanaTexto.trim() !== '' && !coincideExacta && zonas.length === 0 && (
+                <p className="field-error">Usted todavía no tiene una zona asignada. Pida a la oficina que le asigne una.</p>
+              )}
+              {form.nueva && (
+                <div className="manzana-nueva" data-testid="scan-manzana-nueva-datos">
+                  <p><strong>Manzana nueva: {nombreManzanaNueva(manzanaTexto)}</strong><br /><small>Se crea en la oficina al sincronizar y queda en su ruta.</small></p>
+                  <label>Barrio<input data-testid="scan-barrio" onChange={(e) => setForm({ ...form, barrio: e.target.value })} placeholder="Ej.: El Prado" value={form.barrio} /></label>
+                  {zonas.length > 1 && (
+                    <label>Zona
+                      <select data-testid="scan-zona" onChange={(e) => setForm({ ...form, zonaId: e.target.value })} value={form.zonaId}>
+                        <option value="">Elija la zona</option>
+                        {zonas.map((z) => <option key={z.id} value={z.id}>{z.nombre}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  <button className="link" onClick={() => setForm({ ...form, nueva: false })} type="button">Cancelar manzana nueva</button>
+                </div>
               )}
               {manzanaElegida && <button className="link" onClick={() => setForm({ ...form, rtId: '' })} type="button">Cambiar manzana</button>}
             </div>

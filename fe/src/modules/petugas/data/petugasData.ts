@@ -109,7 +109,7 @@ export type FieldProfile = {
   photo?: string
   status: 'Aktif' | 'Nonaktif'
   /** Manzanas asignadas (para registrar suscriptores nuevos en campo). */
-  regions?: Array<{ id: number; kampung: string | null; rt: string; rw: string | null }>
+  regions?: Array<{ id: number; kampung: string | null; rt: string; rw: string | null; rw_id?: number | null }>
 }
 
 export const fieldCustomersSeed: FieldCustomer[] = presentationCustomers

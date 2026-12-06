@@ -23,6 +23,10 @@ use Illuminate\Support\Facades\DB;
  *
  * Reglas: solo en las manzanas del lector; cédula y serie únicas (si ya existen se dice de
  * quién son); el suscriptor queda activo de inmediato (decisión del usuario, 2026-12-05).
+ * Manzana nueva (decisión del usuario, 2026-12-06): si la manzana no está en la ruta, el lector
+ * la escribe con su barrio y se crea dentro de una de SUS zonas, asignada a él, en la misma
+ * transacción. Si ya existía con ese número en esa zona se reutiliza (sin repetidas); si es de
+ * otro lector, se rechaza diciendo de quién es.
  */
 class FieldRegistrationService
 {
@@ -39,9 +43,13 @@ class FieldRegistrationService
             return ['customer' => $existing, 'created' => false, 'reading' => null];
         }
 
-        $manzana = Region::query()->where('type', 'rt')->find($data['rt_id']);
-        if (! $manzana || ! $officer->assignedRegions()->whereKey($manzana->id)->exists()) {
-            throw new BusinessRuleException('Esa manzana no está en su zona asignada.');
+        $manzanaNueva = empty($data['rt_id']) ? $this->manzanaNuevaValida($officer, $data) : null;
+        $manzana = null;
+        if (! $manzanaNueva) {
+            $manzana = Region::query()->where('type', 'rt')->find($data['rt_id'] ?? 0);
+            if (! $manzana || ! $officer->assignedRegions()->whereKey($manzana->id)->exists()) {
+                throw new BusinessRuleException('Esa manzana no está en su zona asignada.');
+            }
         }
         $documento = CustomerIdentity::document($data['document_number'] ?? null);
         if (! $documento) {
@@ -58,15 +66,18 @@ class FieldRegistrationService
         // «Manzana 4, Lote 7, Barrio El Prado» (sin repetir la palabra si el nombre ya la trae).
         $con = fn (string $palabra, ?string $valor) => $valor === null || trim($valor) === '' ? null
             : (preg_match('/^'.$palabra.'\b/iu', trim($valor)) ? trim($valor) : $palabra.' '.trim($valor));
-        $direccion = implode(', ', array_filter([
-            $con('Manzana', $manzana->code ?? $manzana->name),
-            $con('Lote', $lote),
-            $con('Barrio', $manzana->kampung),
-        ]));
 
-        // Suscriptor y autorización juntos o ninguno: si falta la firma, no queda un suscriptor
-        // a medias (y el reenvío de la cola no lo daría por registrado).
-        $customer = DB::transaction(function () use ($officer, $data, $manzana, $documento, $serie, $lote, $direccion, $signature) {
+        // Manzana nueva, suscriptor y autorización juntos o nada: si falta la firma, no queda un
+        // suscriptor (ni una manzana) a medias, y el reenvío de la cola no lo daría por registrado.
+        $customer = DB::transaction(function () use ($officer, $data, &$manzana, $manzanaNueva, $documento, $serie, $lote, $con, $signature) {
+            if ($manzanaNueva) {
+                $manzana = $this->crearOReusarManzana($officer, $manzanaNueva);
+            }
+            $direccion = implode(', ', array_filter([
+                $con('Manzana', $manzana->code ?? $manzana->name),
+                $con('Lote', $lote),
+                $con('Barrio', $manzana->kampung),
+            ]));
             $customer = Customer::create([
                 'address' => $direccion,
                 'customer_code' => Customer::nextCustomerCode(),
@@ -127,6 +138,70 @@ class FieldRegistrationService
             : "Medidor ".CustomerIdentity::formatSerial($serie)." asignado a {$customer->customer_code}.");
 
         return ['customer' => $customer, 'changed' => true];
+    }
+
+    /**
+     * Datos de la manzana nueva: nombre («21» o «Manzana 21»), barrio y la zona del lector donde
+     * va. La zona debe ser una en la que el lector ya tenga manzanas asignadas.
+     *
+     * @return array{nombre: string, clave: string, barrio: string, zona: Region}
+     */
+    private function manzanaNuevaValida(User $officer, array $data): array
+    {
+        $texto = trim(preg_replace('/\s+/u', ' ', (string) ($data['new_manzana'] ?? '')));
+        $clave = self::claveManzana($texto);
+        if ($clave === '') {
+            throw new BusinessRuleException('Elija la manzana o escriba la manzana nueva.');
+        }
+        $barrio = trim(preg_replace('/\s+/u', ' ', (string) ($data['new_barrio'] ?? '')));
+        if (mb_strlen($barrio) < 2) {
+            throw new BusinessRuleException('Escriba el barrio de la manzana nueva.');
+        }
+        $zonas = Region::query()->where('type', 'rw')
+            ->whereIn('id', $officer->assignedRegions()->where('type', 'rt')->pluck('regions.parent_id'))->get();
+        if ($zonas->isEmpty()) {
+            throw new BusinessRuleException('Usted todavía no tiene una zona asignada. Pida a la oficina que le asigne una.');
+        }
+        $zona = isset($data['new_zona_id']) ? $zonas->firstWhere('id', (int) $data['new_zona_id']) : ($zonas->count() === 1 ? $zonas->first() : null);
+        if (! $zona) {
+            throw new BusinessRuleException('Elija en cuál de sus zonas queda la manzana nueva.');
+        }
+        // «manzana 21», «Mz 21», «21» → «Manzana 21»; un nombre propio se respeta.
+        $nombre = preg_match('/^(manzana|mz\.?)\s*/iu', $texto) ? 'Manzana '.trim(preg_replace('/^(manzana|mz\.?)\s*/iu', '', $texto)) : (preg_match('/^\d/u', $texto) ? 'Manzana '.$texto : $texto);
+
+        return ['barrio' => mb_convert_case(mb_strtolower(mb_substr($barrio, 0, 80)), MB_CASE_TITLE), 'clave' => $clave, 'nombre' => mb_substr(mb_convert_case(mb_strtolower($nombre), MB_CASE_TITLE), 0, 60), 'zona' => $zona];
+    }
+
+    /** Busca la manzana con esa «clave» en la zona; si no existe la crea. Queda asignada al lector. */
+    private function crearOReusarManzana(User $officer, array $nueva): Region
+    {
+        $existente = Region::query()->where('type', 'rt')->where('parent_id', $nueva['zona']->id)->get()
+            ->first(fn (Region $r) => self::claveManzana($r->code ?? $r->name) === $nueva['clave']);
+        if ($existente) {
+            $otro = $existente->officers()->whereKeyNot($officer->id)->first();
+            if ($otro) {
+                throw new BusinessRuleException("La {$existente->name} ya está en la ruta de {$otro->name}. Pida a la oficina que la revise.");
+            }
+            $officer->assignedRegions()->syncWithoutDetaching([$existente->id]);
+
+            return $existente;
+        }
+        $manzana = Region::create(['code' => $nueva['nombre'], 'kampung' => $nueva['barrio'], 'name' => $nueva['nombre'], 'parent_id' => $nueva['zona']->id, 'type' => 'rt']);
+        $officer->assignedRegions()->syncWithoutDetaching([$manzana->id]);
+        $zonaNombre = $nueva['zona']->code ?? $nueva['zona']->name;
+        $this->audit->write($officer, 'region.created_field', "{$manzana->name} (barrio {$nueva['barrio']}) creada en campo en la zona {$zonaNombre}.");
+
+        return $manzana;
+    }
+
+    /** «Manzana 21», «mz. 21», «21» → «21»; sin tildes, mayúsculas ni espacios de más. */
+    public static function claveManzana(?string $texto): string
+    {
+        $t = mb_strtolower(trim((string) $texto));
+        $t = strtr($t, ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n']);
+        $t = preg_replace('/\b(manzana|mz)\b\.?/u', ' ', $t);
+
+        return trim(preg_replace('/\s+/u', ' ', $t));
     }
 
     private function asegurarLibre(string $campo, string $valor, string $mensaje, ?int $exceptoId = null): void

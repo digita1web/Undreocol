@@ -34,6 +34,7 @@ class AccountController extends Controller
                     'kampung' => $region->kampung,
                     'rt' => $region->code ?? $region->name,
                     'rw' => $region->parent?->code ?? $region->parent?->name,
+                    'rw_id' => $region->parent_id,
                 ])->values(),
                 'avatar' => $officer->avatar,
                 'gender' => $officer->gender,

@@ -6,6 +6,9 @@
 //  3. Serie nueva → «Registrar suscriptor nuevo» con foto, primera lectura y autorización de palabra.
 //  4. Cédula repetida → se rechaza con el nombre del dueño y no queda nada en la cola.
 //  5. SIN RED: el registro queda en el celular y se envía solo al volver la red.
+//  6. Manzana que NO está en la ruta («MANZANA 21»): el lector la crea con su barrio y queda en la oficina.
+//  7. Sin red, otra casa en «mz 21»: el celular ya tiene la Manzana 21 en su ruta, la sugiere
+//     (no ofrece crearla otra vez) y al volver la red el registro llega a esa misma manzana.
 // Uso: ADMIN_PASS=... node scripts/e2e_escanear.mjs /tmp/capturas   (sale con 1 si algo falla)
 
 import { spawn } from 'node:child_process'
@@ -88,17 +91,27 @@ async function subirFoto() {
   await send('DOM.setFileInputFiles', { files: [FOTO], nodeId })
   await waitFor(`!!document.querySelector('[data-testid=serial-photo-preview]')`, 'foto cargada')
 }
-async function llenarRegistro({ nombre, cedula, telefono, lote, lectura }) {
+async function llenarRegistro({ nombre, cedula, telefono, lote, lectura, manzanaNueva = null, barrio = '', escribir = '4', sugerida = 'Manzana 4' }) {
   await waitFor(`!!document.querySelector('[data-testid=scan-register]')`, 'formulario de registro')
   await ev(`(() => { ${SET} const f = document.querySelector('[data-testid=scan-register]'); const campo = (t) => [...f.querySelectorAll('label')].find((l) => l.textContent.trim().startsWith(t)).querySelector('input,select');
     setVal(campo('Nombre completo'), ${JSON.stringify(nombre)}); setVal(campo('Cédula'), ${JSON.stringify(cedula)}); setVal(campo('Celular WhatsApp'), ${JSON.stringify(telefono)});
     setVal(campo('Lote'), ${JSON.stringify(lote)}); setVal(campo('Primera lectura'), ${JSON.stringify(lectura)});
     [...f.querySelectorAll('input[type=radio]')][1].click() })()`)
-  // Manzana escrita: «4» sugiere «Manzana 4 · El Prado».
-  await ev(`(() => { ${SET} setVal(document.querySelector('[data-testid=scan-manzana]'), '4') })()`)
-  await waitFor(`[...document.querySelectorAll('.manzana-sugerencias button')].some((b) => b.innerText.includes('Manzana 4'))`, 'sugerencia de manzana')
-  await ev(`[...document.querySelectorAll('.manzana-sugerencias button')].find((b) => b.innerText.includes('Manzana 4')).click()`)
-  await waitFor(`document.querySelector('[data-testid=scan-manzana]').value.includes('El Prado')`, 'manzana elegida')
+  if (manzanaNueva) {
+    // Manzana que no está en la ruta: «+ Crear …» y el barrio.
+    await ev(`(() => { ${SET} setVal(document.querySelector('[data-testid=scan-manzana]'), ${JSON.stringify(manzanaNueva)}) })()`)
+    await waitFor(`!!document.querySelector('[data-testid=scan-manzana-nueva]')`, 'botón crear manzana')
+    await ev(`document.querySelector('[data-testid=scan-manzana-nueva]').click()`)
+    await waitFor(`!!document.querySelector('[data-testid=scan-barrio]')`, 'campo barrio')
+    await ev(`(() => { ${SET} setVal(document.querySelector('[data-testid=scan-barrio]'), ${JSON.stringify(barrio)}) })()`)
+  } else {
+    // Manzana escrita: «4» sugiere «Manzana 4 · El Prado».
+    await ev(`(() => { ${SET} setVal(document.querySelector('[data-testid=scan-manzana]'), ${JSON.stringify(escribir)}) })()`)
+    await waitFor(`[...document.querySelectorAll('.manzana-sugerencias button')].some((b) => b.innerText.includes(${JSON.stringify(sugerida)}))`, 'sugerencia de manzana')
+    if (await ev(`!!document.querySelector('[data-testid=scan-manzana-nueva]')`)) fail(`Ofreció crear «${escribir}» aunque ya está en la ruta`)
+    await ev(`[...document.querySelectorAll('.manzana-sugerencias button')].find((b) => b.innerText.includes(${JSON.stringify(sugerida)})).click()`)
+    await waitFor(`document.querySelector('[data-testid=scan-manzana]').value.includes(${JSON.stringify(sugerida)})`, 'manzana elegida')
+  }
   await waitFor(`[...document.querySelectorAll('[data-testid=scan-register] label')].some((l) => l.textContent.trim().startsWith('Nombre del testigo'))`, 'campo testigo')
   await ev(`(() => { ${SET} const f = document.querySelector('[data-testid=scan-register]'); setVal([...f.querySelectorAll('label')].find((l) => l.textContent.trim().startsWith('Nombre del testigo')).querySelector('input'), 'Testigo Prueba'); [...f.querySelectorAll('input[type=checkbox]')].at(-1).click() })()`)
 }
@@ -174,7 +187,36 @@ await setOffline(false)
 await waitFor(`new Promise((r) => { const q = indexedDB.open('undreocol-offline'); q.onsuccess = () => { const c = q.result.transaction('registrations').objectStore('registrations').count(); c.onsuccess = () => r(c.result === 0) } })`, 'el registro sin red se envía solo', 90000)
 if ((await porCedula('43333333'))?.meter_serial !== '26012685') fail('El registro hecho sin red no llegó a la oficina')
 
-const result = { ok: consoleErrors.length === 0, rosa: { serie: rosa.meter_serial, lote: rosa.lote, direccion: rosa.address }, consoleErrors }
+// 6. Manzana nueva escrita por el lector (no está en su ruta)
+await irAEscanear()
+await buscarSerie('26012674')
+await waitFor(`!!document.querySelector('[data-testid=scan-new]')`, 'medidor nuevo (6)')
+await clic('Registrar suscriptor nuevo')
+await llenarRegistro({ barrio: 'Villa Nueva', cedula: '80001648', lectura: '', lote: 'Casa 24', manzanaNueva: 'MANZANA 21', nombre: 'Nelson Abel Perez', telefono: '3124797138' })
+await shot('4_manzana_nueva')
+await clic('Registrar suscriptor')
+await waitFor(`location.pathname === '/lector/lectura' && document.body.innerText.includes('Nelson Abel Perez')`, 'lectura del suscriptor con manzana nueva')
+const nelson = await porCedula('80001648')
+if (!nelson || nelson.address !== 'Manzana 21, Lote Casa 24, Barrio Villa Nueva') fail('El suscriptor con manzana nueva no quedó bien en la oficina', { nelson })
+const manzanas21 = async () => ((await api('/admin/regions?type=rt', { token: admin })).data ?? []).filter((r) => /manzana 21$/i.test(r.name ?? ''))
+if ((await manzanas21()).length !== 1) fail('La oficina debe tener UNA «Manzana 21»', { m: await manzanas21() })
+
+// 7. Sin red, otra casa en «mz 21»: se envía al volver la red y usa la misma manzana
+await irAEscanear()
+await setOffline(true)
+await buscarSerie('26012675')
+await waitFor(`!!document.querySelector('[data-testid=scan-new]')`, 'medidor nuevo sin red (7)')
+await clic('Registrar suscriptor nuevo')
+await llenarRegistro({ cedula: '80001649', escribir: 'mz 21', lectura: '', lote: 'Casa 25', nombre: 'Vecina Sin Red', sugerida: 'Manzana 21', telefono: '3124797139' })
+await clic('Registrar suscriptor')
+await waitFor(`document.body.innerText.includes('Suscriptor guardado en el celular')`, 'guardado sin red (7)')
+await setOffline(false)
+await waitFor(`new Promise((r) => { const q = indexedDB.open('undreocol-offline'); q.onsuccess = () => { const c = q.result.transaction('registrations').objectStore('registrations').count(); c.onsuccess = () => r(c.result === 0) } })`, 'el registro con manzana nueva se envía solo', 90000)
+const vecina = await porCedula('80001649')
+if (!vecina || vecina.address !== 'Manzana 21, Lote Casa 25, Barrio Villa Nueva') fail('El registro sin red con manzana nueva no llegó bien', { vecina })
+if ((await manzanas21()).length !== 1) fail('Se creó una «Manzana 21» repetida', { m: await manzanas21() })
+
+const result = { ok: consoleErrors.length === 0, manzanaNueva: nelson.address, rosa: { serie: rosa.meter_serial, lote: rosa.lote, direccion: rosa.address }, consoleErrors }
 console.log(JSON.stringify(result, null, 2))
 ws.close(); proc.kill('SIGKILL')
 process.exit(result.ok ? 0 : 1)

@@ -5564,3 +5564,7 @@ button[disabled] {
 .camera-aro { transition: stroke 0.2s; }
 .camera-shutter { transition: box-shadow 0.2s; }
 .camera-shutter.listo { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0.85), 0 0 24px #4ade80; }
+/* Manzana nueva creada por el lector */
+.manzana-sugerencias .manzana-crear { border: 1px dashed #00704d; background: #f0fdf4; color: #064e3b; }
+.manzana-nueva { display: grid; gap: 8px; margin-top: 8px; padding: 12px; border: 1px solid #86efac; border-radius: 12px; background: #f0fdf4; }
+.manzana-nueva p { margin: 0; }

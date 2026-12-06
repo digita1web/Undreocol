@@ -108,7 +108,12 @@ export type QueuedRegistration = {
   documentNumber: string
   phone: string
   email: string | null
-  rtId: number
+  /** Manzana de la ruta; null si es una manzana nueva escrita por el lector. */
+  rtId: number | null
+  /** Manzana nueva (se crea en la oficina al sincronizar, dentro de la zona del lector). */
+  newManzana?: string | null
+  newBarrio?: string | null
+  newZonaId?: number | null
   lote: string
   meterSerial: string
   meterManufacturedOn: string | null

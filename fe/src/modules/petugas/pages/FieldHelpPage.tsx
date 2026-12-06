@@ -12,7 +12,7 @@ const guideCards = [
     icon: 'search',
     title: 'Escanear medidor',
     points: ['Abra Escanear y acerque el celular al medidor: el círculo se pone rojo, amarillo o verde y le dice qué corregir. En verde la foto se toma sola (lo puede apagar).', 'Escriba la serie impresa debajo de la fecha (ej.: 26 012680) y pulse Buscar suscriptor.', 'Si ya está registrado, se abre su lectura. Si no: elíjalo de la lista («Es de un suscriptor que ya existe») o registre uno nuevo.', 'Suscriptor nuevo: nombre completo, cédula, celular WhatsApp, manzana, lote, autorización con firma y, si puede, la primera lectura.'],
-    note: 'Si la serie se parece a otra ya registrada (un número distinto), la app pregunta: revísela en el medidor. Sin señal también funciona.',
+    note: 'Si la manzana no está en su ruta, escríbala, toque «+ Crear» y ponga el barrio: queda en su zona y la oficina la ve al sincronizar. Si la serie se parece a otra ya registrada, la app pregunta. Sin señal también funciona.',
   },
   {
     icon: 'upload',

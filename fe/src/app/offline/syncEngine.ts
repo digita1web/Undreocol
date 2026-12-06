@@ -409,6 +409,7 @@ async function sendRegistrations(owner: string, summary: SyncSummary) {
     const campos: Record<string, string | number | null> = {
       client_uuid: item.clientUuid, consent_uuid: item.consentUuid, reading_uuid: item.readingUuid, name: item.name,
       document_number: item.documentNumber, phone: item.phone, email: item.email, rt_id: item.rtId, lote: item.lote,
+      new_manzana: item.newManzana ?? null, new_barrio: item.newBarrio ?? null, new_zona_id: item.newZonaId ?? null,
       meter_serial: item.meterSerial, meter_manufactured_on: item.meterManufacturedOn, consent_method: item.consentMethod,
       witness_name: item.witnessName, text_version: item.textVersion, accepted_at: item.acceptedAt,
       current_meter: item.currentMeter, period_month: item.periodMonth, period_year: item.periodYear, recorded_at: item.createdAt,

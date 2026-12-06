@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Customer;
 use App\Models\CustomerConsent;
 use App\Models\MeterReading;
+use App\Models\Region;
 use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\PamsimasSeeder;
@@ -161,5 +162,45 @@ class MeterRegistrationTest extends TestCase
         $viejo = Customer::query()->whereNull('document_number')->firstOrFail();
         $this->putJson("/api/admin/customers/{$viejo->customer_code}", ['name' => $viejo->name])->assertOk();
         $this->putJson("/api/admin/customers/{$viejo->customer_code}", ['document_number' => '80111222'])->assertUnprocessable();
+    }
+
+    /** Manzana que no está en la ruta: se crea en la zona del lector, queda asignada y no se repite. */
+    public function test_a_new_manzana_is_created_in_the_officer_zone_and_reused_without_duplicates(): void
+    {
+        $zona = Region::query()->find(Region::query()->find($this->manzana())->parent_id);
+        $antes = Region::query()->where('type', 'rt')->count();
+
+        $this->registrar($this->registro(['rt_id' => null, 'new_manzana' => 'MANZANA 21', 'new_barrio' => 'el prado']))
+            ->assertCreated()->assertJsonPath('status', 'created');
+        $nueva = Region::query()->where('type', 'rt')->where('name', 'Manzana 21')->firstOrFail();
+        $this->assertSame($zona->id, $nueva->parent_id);
+        $this->assertSame('El Prado', $nueva->kampung);
+        $this->assertTrue($this->officer->assignedRegions()->whereKey($nueva->id)->exists());
+        $cliente = Customer::query()->where('document_number', '1023456789')->firstOrFail();
+        $this->assertSame($nueva->id, $cliente->rt_id);
+        $this->assertSame('Manzana 21, Lote 7, Barrio El Prado', $cliente->address);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'region.created_field']);
+
+        // Otro suscriptor en «mz 21» (escrito distinto): usa la misma manzana, no crea otra.
+        $this->registrar($this->registro(['rt_id' => null, 'new_manzana' => 'mz 21', 'new_barrio' => 'El Prado', 'document_number' => '52111222', 'meter_serial' => '26012690']))
+            ->assertCreated();
+        $this->assertSame($antes + 1, Region::query()->where('type', 'rt')->count());
+        $this->assertSame(2, Customer::query()->where('rt_id', $nueva->id)->count());
+    }
+
+    public function test_a_new_manzana_needs_a_barrio_and_never_takes_another_officers_manzana(): void
+    {
+        $this->registrar($this->registro(['rt_id' => null, 'new_manzana' => '21']))
+            ->assertStatus(422)->assertJsonValidationErrors('new_barrio');
+
+        // La manzana existe en la zona pero es de otro lector: se dice de quién es y no se registra nada.
+        $zonaId = Region::query()->find($this->manzana())->parent_id;
+        $ajena = Region::create(['code' => 'Manzana 30', 'kampung' => 'Centro', 'name' => 'Manzana 30', 'parent_id' => $zonaId, 'type' => 'rt']);
+        $otro = User::factory()->create(['role' => 'petugas', 'name' => 'Otro Lector']);
+        $otro->assignedRegions()->sync([$ajena->id]);
+        $this->registrar($this->registro(['rt_id' => null, 'new_manzana' => 'Manzana 30', 'new_barrio' => 'Centro']))
+            ->assertStatus(422)->assertJsonPath('errors.registro.0', 'La Manzana 30 ya está en la ruta de Otro Lector. Pida a la oficina que la revise.');
+        $this->assertDatabaseMissing('customers', ['document_number' => '1023456789']);
+        $this->assertFalse($this->officer->assignedRegions()->whereKey($ajena->id)->exists());
     }
 }

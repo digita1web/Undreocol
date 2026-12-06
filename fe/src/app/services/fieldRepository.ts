@@ -249,7 +249,7 @@ export const realFieldRepository: FieldRepository = {
   },
   async getProfile() {
     return await withRouteCache('profile', async () => {
-    const response = await apiRequest<{ data: { area: string; avatar?: string | null; gender?: string | null; name: string; phone?: string | null; photo_url?: string | null; role: string; status: 'aktif' | 'nonaktif'; username: string; regions?: Array<{ id: number; kampung: string | null; rt: string; rw: string | null }> } }>('/petugas/account')
+    const response = await apiRequest<{ data: { area: string; avatar?: string | null; gender?: string | null; name: string; phone?: string | null; photo_url?: string | null; role: string; status: 'aktif' | 'nonaktif'; username: string; regions?: Array<{ id: number; kampung: string | null; rt: string; rw: string | null; rw_id?: number | null }> } }>('/petugas/account')
     return {
       area: response.data.area,
       avatar: response.data.avatar ?? response.data.name.slice(0, 2).toUpperCase(),
