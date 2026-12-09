@@ -6,6 +6,13 @@ Aquí anoto lo que va cambiando en UndreoCol, de lo más nuevo a lo más viejo. 
 
 Arreglos que salieron de una auditoría de pruebas automáticas con Playwright (el informe está en `docs/AUDITORIA-QA-2026-12-08.md`). Cada uno tiene ahora una prueba que avisa si vuelve a pasar.
 
+### Nuevo: app del lector (APK) y conexión del celular con un QR
+- **Una sola app para todos los acueductos, sin instalar certificados.** El administrador genera un código QR por lector (Lectores → su nombre → «Conectar celular (QR)»). El lector instala la app, lo escanea y queda conectado. El código vale 15 minutos y sirve una sola vez; no lleva contraseñas.
+- **La app confía solo en el certificado de su oficina**: la huella del certificado viaja en el QR y la app rechaza cualquier otro.
+- **Funciona sin señal**, con la misma lógica de siempre (cola de lecturas, fotos, reconocimiento del medidor), y envía al llegar al wifi de la oficina.
+- El PC sirve la app en `/app.apk`. Falta probarla en un celular Android real y publicarla en la página (CONTINUIDAD, fila 9c).
+- La guía del celular ahora comprueba sola el certificado, y «Conectar un celular» explica el error «No se puede acceder a este sitio» y ofrece un QR para unir el celular al wifi.
+
 ### Arreglos
 - **Pagos: la búsqueda ya no se reemplaza sola.** En un PC lento, si se buscaba un suscriptor antes de que terminara de cargar la lista, la lista completa llegaba después y tapaba el resultado, y se podía registrar el pago en la fila de otro suscriptor. Ahora solo se muestra la respuesta de la última consulta.
 - **Fechas en hora de Colombia.** Gastos y Caja proponían la fecha de mañana después de las 7 de la noche (usaban la hora de Londres). Un gasto del 31 de diciembre caía en el informe de enero. Ahora usan la hora de Colombia aunque el reloj de Windows esté mal configurado.

@@ -18,6 +18,24 @@ https://{{IP}}:{{PUERTO_HTTPS}} {
 
 	encode zstd gzip
 
+	# Certificado raíz, también por HTTPS: la app del lector (APK) lo baja de aquí al emparejarse y lo
+	# acepta SOLO si su huella SHA-256 es la del código QR (no depende de que el canal sea confiable).
+	handle /ca.crt {
+		root * {{CA_DIR}}
+		rewrite * /UndreoCol-CA.crt
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition `attachment; filename="UndreoCol-CA.crt"`
+		file_server
+	}
+	handle /app.apk {
+		root * {{FE_DIST}}
+		rewrite * /app/UndreoCol-Lector.apk
+		header Content-Type application/vnd.android.package-archive
+		header Content-Disposition `attachment; filename="UndreoCol-Lector.apk"`
+		header Cache-Control "no-cache"
+		file_server
+	}
+
 	# La API y todo lo de Laravel.
 	@api path /api/*
 	handle @api {
@@ -75,6 +93,14 @@ http://{{IP}}:{{PUERTO_HTTP}} {
 		header Content-Type "text/javascript; charset=utf-8"
 		header Cache-Control "no-cache"
 		respond `window.UNDREOCOL_HTTPS = "https://{{IP}}{{SUFIJO_PUERTO_HTTPS}}";`
+	}
+	handle /app.apk {
+		root * {{FE_DIST}}
+		rewrite * /app/UndreoCol-Lector.apk
+		header Content-Type application/vnd.android.package-archive
+		header Content-Disposition `attachment; filename="UndreoCol-Lector.apk"`
+		header Cache-Control "no-cache"
+		file_server
 	}
 	handle /ca.crt {
 		root * {{CA_DIR}}

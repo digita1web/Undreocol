@@ -18,7 +18,6 @@ import { areaUnits } from '../data/regionData'
 import { MONTH_NAMES_ES } from '../../../utils/locale'
 import { mapPaymentMethods, type PaymentMethodOption, type PaymentMethodPayload } from './paymentMethods'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api'
 const TOKEN_KEY = 'pamsimas.admin.token'
 const MONTH_NAMES = MONTH_NAMES_ES
 
@@ -623,6 +622,17 @@ export async function resetAdminOfficerPassword(officer: Officer): Promise<strin
   return response.temporary_password
 }
 
+export type OfficerPairingCode = { caFingerprint: string; code: string; expiresAt: string }
+
+/** Código de un solo uso (QR) para conectar el celular del lector con la app (APK). Vale unos minutos. */
+export async function createOfficerPairingCode(officer: Officer): Promise<OfficerPairingCode> {
+  if (appEnvironment.useMockApi) throw new Error('No disponible en modo de prueba.')
+  const backendId = officer.backendId ?? Number(officer.id.replace(/\D/g, ''))
+  const response = await apiRequest<{ ca_fingerprint: string; code: string; expires_at: string }>(`/admin/officers/${backendId}/pairing-code`, { method: 'POST' })
+
+  return { caFingerprint: response.ca_fingerprint, code: response.code, expiresAt: response.expires_at }
+}
+
 export async function updateAdminOfficer(input: Officer, photo?: Blob | null): Promise<Officer> {
   if (appEnvironment.useMockApi) return mockOfficerRepository.save(input)
   const backendId = input.backendId ?? Number(input.id.replace(/\D/g, ''))
@@ -1045,7 +1055,7 @@ export async function fetchAdminBlobUrl(path: string): Promise<string> {
 }
 
 async function requestWithToken(path: string, token: string, init: RequestInit = {}, isJson = true) {
-  return await fetch(`${API_BASE_URL}${path}`, {
+  return await fetch(`${appEnvironment.apiBaseUrl}${path}`, {
     ...init,
     headers: {
       Accept: 'application/json',
@@ -1057,7 +1067,7 @@ async function requestWithToken(path: string, token: string, init: RequestInit =
 }
 
 async function publicRequest<T = unknown>(path: string, init: RequestInit = {}, isJson = true): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(`${appEnvironment.apiBaseUrl}${path}`, {
     ...init,
     headers: {
       Accept: 'application/json',

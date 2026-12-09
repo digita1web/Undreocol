@@ -16,6 +16,8 @@
     "prebuild": "node scripts/copy-ocr-assets.mjs"
   },
   "dependencies": {
+    "@zxing/browser": "^0.2.1",
+    "@zxing/library": "^0.23.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
     "laravel-echo": "^2.4.0",

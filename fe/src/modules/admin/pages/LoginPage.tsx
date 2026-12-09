@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { BrandName, BrandSymbol } from '../../../components/BrandMark'
 import { Icon } from '../../../components/Icon'
 import { login, recoverAccount, type AppRole } from '../../../app/services/authService'
+import { esApp, olvidarServidor, pluginConfianza } from '../../../app/native/servidor'
 
 type LoginPageProps = {
   onLogin: (role: AppRole) => void
@@ -110,6 +111,15 @@ export function LoginPage({ onLogin }: LoginPageProps) {
             {isLoading ? 'Verificando...' : 'Ingresar'}
           </button>
         </form>
+        {esApp() && (
+          <button
+            className="mt-5 text-sm font-bold text-[#007A55] hover:underline"
+            onClick={() => { olvidarServidor(); void pluginConfianza()?.olvidar().finally(() => window.location.replace('/')) }}
+            type="button"
+          >
+            Conectar de nuevo con un código QR
+          </button>
+        )}
       </section>
       {isForgotOpen && <ForgotPasswordModal onClose={() => setIsForgotOpen(false)} />}
     </main>

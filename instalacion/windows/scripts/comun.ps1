@@ -337,6 +337,9 @@ function Asegurar-AjustesBase {
     # el valor del PC actual: un .env restaurado en otro PC no se lleva el del PC viejo.
     $equipo = Identificador-Equipo
     if ($equipo) { Poner-ValorEnv $ArchivoEnv 'UNDREOCOL_EQUIPO' $equipo }
+    # Certificado raíz de la red local: su huella va en el QR de la app (APK) del lector.
+    # Siempre con la ruta de ESTE PC (un .env restaurado trae la del PC viejo).
+    Poner-ValorEnv $ArchivoEnv 'UNDREOCOL_CA_ARCHIVO' (Join-Path $script:CaddyDatos 'UndreoCol-CA.crt')
 }
 
 function Identificador-Equipo {

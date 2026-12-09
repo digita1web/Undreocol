@@ -23,6 +23,15 @@ rm -rf "$PAQ"; mkdir -p "$PAQ/app/be" "$PAQ/app/fe" "$PAQ/docs"
 echo "== 1/4 Frontend compilado (API en la misma dirección, sin Reverb, sin datos de prueba)"
 ( cd "$RAIZ/fe" && VITE_API_BASE_URL=/api VITE_USE_MOCK_API=false VITE_REVERB_APP_KEY= npm run build >/dev/null )
 rsync -a --delete "$RAIZ/fe/dist/" "$PAQ/app/fe/dist/"
+# App (APK) del lector: la sirve el propio PC en /app.apk. Se arma aparte con movil/construir_apk.sh
+# (necesita el SDK de Android). Sin APK el paquete sale igual y el resto sigue funcionando.
+if [ -f "$RAIZ/movil/salida/UndreoCol-Lector.apk" ]; then
+  mkdir -p "$PAQ/app/fe/dist/app"
+  cp "$RAIZ/movil/salida/UndreoCol-Lector.apk" "$RAIZ/movil/salida/UndreoCol-Lector.apk.sha256" "$PAQ/app/fe/dist/app/"
+  echo "   APK del lector incluido ($(sha256sum "$RAIZ/movil/salida/UndreoCol-Lector.apk" | cut -c1-12)…)"
+else
+  echo "   AVISO: no hay movil/salida/UndreoCol-Lector.apk; el paquete saldrá sin la app del lector (ejecute movil/construir_apk.sh)."
+fi
 
 echo "== 2/4 Backend (sin pruebas, sin .env, sin datos)"
 rsync -a \

@@ -35,6 +35,7 @@ Route::get('/health', HealthController::class);
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:ingreso');
 // (Se quitaron /auth/otp/*: el código por correo nunca llegaba porque los PC no envían correo;
 // la recuperación es /auth/recuperar con la cuenta del acueducto. Menos puertas abiertas.)
+Route::post('/auth/emparejar', [AuthController::class, 'pair'])->middleware('throttle:emparejar');
 Route::post('/auth/recuperar', [\App\Http\Controllers\Api\AccountRecoveryController::class, 'recover'])->middleware('throttle:recuperar');
 
 Route::prefix('publik')->group(function () {
@@ -72,6 +73,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/regions/parents', [RegionController::class, 'parents']);
         Route::post('/regions', [RegionController::class, 'store']);
         Route::apiResource('/officers', OfficerController::class);
+        Route::post('/officers/{officer}/pairing-code', [OfficerController::class, 'pairingCode'])->middleware('throttle:cuenta');
         Route::post('/officers/{officer}/reset-password', [OfficerController::class, 'resetPassword'])->middleware('idempotent');
         Route::get('/receipts', [ReceiptController::class, 'index']);
         Route::post('/receipts/cancel', [ReceiptController::class, 'cancelReceipt'])->middleware('idempotent');

@@ -8,6 +8,7 @@ import { buildPaginationSummary } from '../../../utils/pagination'
 import type { Officer, SetPage } from '../../../types'
 import { getAdminOfficerDetail, resetAdminOfficerPassword, type AdminOfficerDetail } from '../services/adminApi'
 import { TemporaryPasswordModal } from '../../../components/TemporaryPasswordModal'
+import { PairingQrModal } from '../../../components/PairingQrModal'
 import { openMeterPhoto } from '../services/conflictsApi'
 import { formatDateTime, formatMoney, formatMonthYear } from '../../../utils/locale'
 
@@ -17,6 +18,7 @@ export function OfficerDetailPage({ officer: selectedOfficer, setPage }: { offic
   const [pageNumber, setPageNumber] = useState(1)
   const [isResetting, setIsResetting] = useState(false)
   const [temporaryPassword, setTemporaryPassword] = useState('')
+  const [isPairingOpen, setIsPairingOpen] = useState(false)
 
   useEffect(() => {
     if (!selectedOfficer) return
@@ -78,6 +80,7 @@ export function OfficerDetailPage({ officer: selectedOfficer, setPage }: { offic
             <dt>Barrio</dt><dd>{officer.kampung || '-'}</dd>
           </dl>
           <button className="primary block" onClick={() => setPage('officers')}>Editar datos</button>
+          <button className="primary block" onClick={() => setIsPairingOpen(true)} type="button">Conectar celular (QR)</button>
           <button className="ghost block" disabled={isResetting} onClick={() => void resetPassword()} type="button">{isResetting ? 'Generando...' : 'Restablecer contraseña'}</button>
         </article>
         <div className="detail-main">
@@ -117,6 +120,7 @@ export function OfficerDetailPage({ officer: selectedOfficer, setPage }: { offic
         </tbody>
       </TableCard>
       {temporaryPassword && <TemporaryPasswordModal name={officer.name} onClose={() => setTemporaryPassword('')} password={temporaryPassword} username={officer.username} />}
+      {isPairingOpen && <PairingQrModal officer={officer} onClose={() => setIsPairingOpen(false)} />}
     </>
   )
 }

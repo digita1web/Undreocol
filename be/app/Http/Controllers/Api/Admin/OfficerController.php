@@ -12,6 +12,7 @@ use App\Models\OfficerDeposit;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\PairingService;
 use App\Support\PasswordPolicy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -68,6 +69,25 @@ class OfficerController extends Controller
             // Shown only in this response: it is never stored in plain text.
             'temporary_password' => $temporaryPassword,
         ], 201);
+    }
+
+    /** Código de emparejamiento (QR) para la app del lector. Vale pocos minutos y se gasta al usarse. */
+    public function pairingCode(Request $request, User $officer, PairingService $pairing, AuditLogger $auditLogger): JsonResponse
+    {
+        abort_unless($officer->role === 'petugas' && $officer->status === 'aktif', 404);
+        $fingerprint = $pairing->caFingerprint();
+        if ($fingerprint === null) {
+            return response()->json(['message' => 'Este servidor todavía no tiene el certificado de la red local listo. Ejecute la reparación del servidor y vuelva a intentar.'], 409);
+        }
+        $issued = $pairing->issue($officer, $request->user());
+        $auditLogger->write($request->user(), 'officer.pairing_code', "Código de emparejamiento para {$officer->name}.");
+
+        return response()->json([
+            'code' => $issued['code'],
+            'expires_at' => $issued['expires_at']->toIso8601String(),
+            'ca_fingerprint' => $fingerprint,
+            'officer' => $officer->only(['id', 'name', 'username']),
+        ]);
     }
 
     public function show(User $officer): JsonResponse

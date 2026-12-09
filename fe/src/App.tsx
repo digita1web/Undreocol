@@ -6,6 +6,7 @@ import { ChangePasswordForm } from './components/ChangePasswordForm'
 import { SYNCED_EVENT } from './app/offline/useSyncStatus'
 import { apiService } from './app/services/apiService'
 import { appEnvironment } from './app/config/environment'
+import { esApp, servidorGuardado } from './app/native/servidor'
 import { readMockCustomers } from './app/services/mockApiService'
 import { subscribeToRealtimeUpdates } from './app/services/realtimeService'
 import { expenseRows as initialExpenseRows, fallbackData } from './modules/admin/data/mockData'
@@ -63,6 +64,7 @@ const AdminAccountPage = lazy(() => import('./modules/admin/pages/AdminAccountPa
 const AdminHelpPage = lazy(() => import('./modules/admin/pages/AdminHelpPage').then((module) => ({ default: module.AdminHelpPage })))
 const PamsimasProfilePage = lazy(() => import('./modules/admin/pages/PamsimasProfilePage').then((module) => ({ default: module.PamsimasProfilePage })))
 const SystemSettingsPage = lazy(() => import('./modules/admin/pages/SystemSettingsPage').then((module) => ({ default: module.SystemSettingsPage })))
+const EmparejarPage = lazy(() => import('./modules/petugas/pages/EmparejarPage').then((module) => ({ default: module.EmparejarPage })))
 const FieldCustomerDetailPage = lazy(() => import('./modules/petugas/pages/FieldCustomerDetailPage').then((module) => ({ default: module.FieldCustomerDetailPage })))
 const FieldCustomersPage = lazy(() => import('./modules/petugas/pages/FieldCustomersPage').then((module) => ({ default: module.FieldCustomersPage })))
 const FieldDashboardPage = lazy(() => import('./modules/petugas/pages/FieldDashboardPage').then((module) => ({ default: module.FieldDashboardPage })))
@@ -97,7 +99,7 @@ const emptyRealPublicProfile: PublicProfileContent = {
   title: 'Perfil del acueducto',
 }
 
-function App() {
+function AppPrincipal() {
   const { navigate, page } = useAppRouter()
   const [role, setRole] = useState<AppRole | null>(() => getSession()?.role ?? null)
   // Temporary/default password: nothing else is shown until it is replaced.
@@ -713,6 +715,26 @@ function loadStoredFieldCustomers() {
 
 function persistFieldCustomers(customers: FieldCustomer[]) {
   window.localStorage.setItem('pamsimas.mock.field.customers.v1', JSON.stringify(customers))
+}
+
+/**
+ * Dentro del APK del lector: sin PC emparejado se muestra solo la pantalla de emparejamiento
+ * (QR); con PC emparejado, la app de siempre, que abre en el inicio del lector.
+ */
+function App() {
+  const [emparejado, setEmparejado] = useState(() => !esApp() || Boolean(servidorGuardado()))
+  useState(() => {
+    if (esApp() && ['/', '/index.html'].includes(window.location.pathname)) window.history.replaceState(null, '', '/lector/inicio')
+    return null
+  })
+  if (!emparejado) {
+    return (
+      <Suspense fallback={<AppPageFallback />}>
+        <EmparejarPage onListo={() => setEmparejado(true)} />
+      </Suspense>
+    )
+  }
+  return <AppPrincipal />
 }
 
 export default App

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Auth\LoginRequest;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\PairingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -29,6 +30,35 @@ class AuthController extends Controller
 
         $token = $user->createToken('pamsimas-api-token', [$user->role])->plainTextToken;
         $auditLogger->write($user, 'auth.login', 'Inicio de sesión exitoso.');
+
+        return response()->json([
+            'must_change_password' => (bool) $user->must_change_password,
+            'token' => $token,
+            'user' => $user->only(['id', 'name', 'username', 'email', 'phone', 'role', 'status', 'must_change_password']),
+        ]);
+    }
+
+    /**
+     * Entrada de la app del lector con el código del QR (de un solo uso, ver PairingService).
+     * Responde igual que /auth/login. Solo lectores activos; el administrador entra con contraseña.
+     */
+    public function pair(Request $request, PairingService $pairing, AuditLogger $auditLogger): JsonResponse
+    {
+        $validated = $request->validate(['codigo' => ['required', 'string', 'max:64']]);
+        $user = $pairing->redeem($validated['codigo']);
+
+        if (! $user || $user->status !== 'aktif' || $user->role !== 'petugas') {
+            return response()->json(['message' => 'El código no sirve: venció o ya se usó. Pídale al administrador uno nuevo.'], 422);
+        }
+
+        // Quien entra con el QR nunca supo la contraseña temporal: pedirle «la contraseña actual» para
+        // cambiarla lo dejaría encerrado. La credencial de este celular es su sesión, y el administrador
+        // puede anularla (nuevo código o restablecer la contraseña).
+        if ($user->must_change_password) {
+            $user->forceFill(['must_change_password' => false])->save();
+        }
+        $token = $user->createToken('pamsimas-api-token', [$user->role])->plainTextToken;
+        $auditLogger->write($user, 'auth.pair', 'Celular emparejado con el código del administrador.');
 
         return response()->json([
             'must_change_password' => (bool) $user->must_change_password,

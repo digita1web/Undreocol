@@ -13,7 +13,7 @@ MODO=general; EXTRA=()
 while [ $# -gt 0 ]; do case "$1" in --licencia) MODO=licencia ;; --) shift; EXTRA=("$@"); break ;; *) EXTRA+=("$1") ;; esac; shift; done
 PUB=6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw
 detener() { pkill -f "php -[S] 127.0.0.1:8000" 2>/dev/null; sleep 1; }
-arrancar() { (cd "$R/be/public" && DB_CONNECTION=sqlite DB_DATABASE="$T/qa.sqlite" BROADCAST_CONNECTION=log LICENCIA_SERVIDOR= LICENCIA_CLAVE_PRUEBA=$PUB "$@" nohup php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php >"$T/php.log" 2>&1 &)
+arrancar() { (cd "$R/be/public" && DB_CONNECTION=sqlite DB_DATABASE="$T/qa.sqlite" BROADCAST_CONNECTION=log LICENCIA_SERVIDOR= LICENCIA_CLAVE_PRUEBA=$PUB UNDREOCOL_CA_ARCHIVO="$T/UndreoCol-CA.crt" "$@" nohup php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php >"$T/php.log" 2>&1 &)
   for _ in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8000/api/health && return 0; sleep 0.5; done; echo "El backend no arrancó (ver $T/php.log)"; exit 1; }
 
 echo "== Compilando como el instalador"
@@ -39,7 +39,7 @@ if [ "$MODO" = licencia ]; then
 else
   arrancar env LICENCIA_EXIGIR=false
   rm -rf "$R/fe/tests-e2e/.state" "$R/fe/tests-e2e/artefactos"
-  cd "$R/fe" && QA_BASE_URL=http://127.0.0.1:4174 QA_API_URL=http://127.0.0.1:8000/api npx playwright test --grep-invert "H[0-9]\." "${EXTRA[@]}"
+  cd "$R/fe" && QA_RAIZ="$R" QA_CA_ARCHIVO="$T/UndreoCol-CA.crt" QA_BASE_URL=http://127.0.0.1:4174 QA_API_URL=http://127.0.0.1:8000/api npx playwright test --grep-invert "H[0-9]\." "${EXTRA[@]}"
 fi
 CODIGO=$?
 detener

@@ -1,0 +1,14 @@
+{
+  "name": "undreocol-movil",
+  "private": true,
+  "license": "UNLICENSED",
+  "version": "0.0.0",
+  "description": "APK del lector de UndreoCol (Capacitor, MIT). La app web va empaquetada.",
+  "dependencies": {
+    "@capacitor/android": "8.3.8",
+    "@capacitor/core": "8.3.8"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.3.8"
+  }
+}

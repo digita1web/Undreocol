@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">UndreoCol</string>
+    <string name="title_activity_main">UndreoCol</string>
+    <string name="package_name">co.undreocol.lector</string>
+    <string name="custom_url_scheme">co.undreocol.lector</string>
+</resources>

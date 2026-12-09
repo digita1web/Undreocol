@@ -45,12 +45,28 @@ export async function login(email: string, password: string): Promise<AuthSessio
     const payload = await response.json().catch(() => ({})) as { message?: string }
     throw new Error(payload.message ? `El servidor respondió: ${payload.message}` : `El PC de la oficina respondió con un error (${response.status}). Intente de nuevo en un momento.`)
   }
-  const payload = await response.json() as { must_change_password?: boolean; token: string; user?: { role?: string; name?: string; email?: string } }
+  return guardarSesion(await response.json() as RespuestaSesion)
+}
+
+type RespuestaSesion = { must_change_password?: boolean; token: string; user?: { role?: string; name?: string; email?: string } }
+
+function guardarSesion(payload: RespuestaSesion): AuthSession {
   const role: AppRole = payload.user?.role === 'petugas' ? 'petugas' : 'admin'
   const session: StoredSession = { mustChangePassword: Boolean(payload.must_change_password), role, token: payload.token, user: payload.user, lastActivityAt: Date.now() }
   window.localStorage.setItem(SESSION_KEY, JSON.stringify(session))
   window.localStorage.setItem('pamsimas.admin.token', payload.token)
   return session
+}
+
+/** Entra con el código del QR del administrador (app del lector). El código vale una sola vez. */
+export async function pairWithCode(codigo: string): Promise<AuthSession> {
+  const response = await fetchOficina(`${appEnvironment.apiBaseUrl}/auth/emparejar`, { body: JSON.stringify({ codigo }), headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, method: 'POST' })
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({})) as { message?: string }
+    if (response.status === 429) throw new Error('Demasiados intentos seguidos. Espere unos minutos y vuelva a intentar.')
+    throw new Error(payload.message ?? `El PC de la oficina respondió con un error (${response.status}).`)
+  }
+  return guardarSesion(await response.json() as RespuestaSesion)
 }
 
 /** Mensaje cuando el celular o el navegador no logran comunicarse con el PC de la oficina. */

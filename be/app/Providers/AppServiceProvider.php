@@ -32,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(30)->by('ingreso-equipo|'.$request->ip()),
         ]);
         RateLimiter::for('recuperar', fn (Request $request) => Limit::perMinutes(15, 5)->by('recuperar|'.$request->ip()));
+        // Códigos de 100 bits: el límite solo frena a quien intenta adivinar sin parar.
+        RateLimiter::for('emparejar', fn (Request $request) => Limit::perMinutes(10, 10)->by('emparejar|'.$request->ip()));
         RateLimiter::for('cuenta', fn (Request $request) => Limit::perMinute(10)->by('cuenta|'.($request->user()?->id ?? $request->ip())));
         RateLimiter::for('licencia', fn (Request $request) => Limit::perMinute(10)->by('licencia|'.($request->user()?->id ?? $request->ip())));
         RateLimiter::for('actualizaciones', fn (Request $request) => Limit::perMinute(10)->by('actualizaciones|'.($request->user()?->id ?? $request->ip())));

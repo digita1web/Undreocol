@@ -1,5 +1,6 @@
 /// <reference types="vite-plugin-pwa/client" />
 import { registerSW } from 'virtual:pwa-register'
+import { esApp } from '../native/servidor'
 
 /**
  * Mantiene la app al día: busca una versión nueva al abrir, al volver a la pestaña
@@ -26,7 +27,8 @@ function showBanner(apply: () => void) {
   document.body.appendChild(banner)
 }
 
-if ('serviceWorker' in navigator) {
+// Dentro del APK la app va empaquetada (no hay service worker ni «versión nueva» en línea).
+if ('serviceWorker' in navigator && !esApp()) {
   let registration: ServiceWorkerRegistration | undefined
   const updateSW = registerSW({
     immediate: true,

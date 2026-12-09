@@ -61,7 +61,8 @@ export default defineConfig({
       workbox: {
         cleanupOutdatedCaches: true,
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        // /app.apk y /ca.crt son descargas: el service worker no debe contestarlas con index.html.
+        navigateFallbackDenylist: [/^\/api\//, /^\/app\.apk$/, /^\/ca\.crt$/, /^\/conectar/],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         // OCR engine (~9 MB) is not precached: only readers download it, on
         // first use with signal, through the CacheFirst rule below.

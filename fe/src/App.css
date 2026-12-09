@@ -5339,6 +5339,7 @@ button[disabled] {
 .conectar-qr img { width: 300px; height: 300px; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: #fff; }
 .conectar-qr-espera { width: 300px; height: 300px; display: grid; place-items: center; color: var(--muted); }
 .conectar-direccion { font-family: ui-monospace, monospace; font-weight: 700; color: var(--ink); margin: 0; }
+.conectar-ayuda-error { background: var(--surface-soft, #f1f5f9); border-radius: 10px; padding: 10px 12px; text-align: left; }
 .conectar-pasos { padding: 28px; }
 .conectar-pasos ol { list-style: decimal; padding-left: 20px; display: grid; gap: 10px; }
 @media (max-width: 900px) { .conectar-rejilla { grid-template-columns: 1fr; } }
