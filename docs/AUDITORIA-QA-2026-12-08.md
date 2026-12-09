@@ -45,7 +45,7 @@ Este documento resume lo que encontré, lo que corregí y lo que queda pendiente
 ## Lo que queda pendiente
 
 1. **Probar en el mundo real:** un PC de oficina con Windows, celulares Android de gama baja (cámara, semáforo y trabajo sin señal) y una cuenta real de Cloudflare R2. Esta auditoría se hizo en navegador y en Linux.
-2. **Limpiar `fe/.env`:** tiene una clave de un servicio de tiempo real que el sistema no usa. El instalador ya la arma vacía, así que no afecta a los PC instalados, pero conviene dejarla vacía también en el repositorio.
+2. ~~**Limpiar `fe/.env`**~~ Hecho: la clave de un servicio de tiempo real que el sistema no usa quedó vacía también en el repositorio (el instalador ya la armaba vacía).
 3. **Nombres internos heredados:** algunos códigos internos siguen en indonesio (por ejemplo, `qris`, que en pantalla dice «transferencias»). No los ve nadie, pero los renombraré con calma.
 4. **Correr la suite antes de cada versión.** Tarda unos 15 minutos.
 

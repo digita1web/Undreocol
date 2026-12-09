@@ -25,11 +25,12 @@ UndreoCol se usa por suscripción. El acueducto que la contrata recibe un correo
 - **Los pagos se reciben en la oficina.** El administrador los registra con el número de comprobante: Nequi, Daviplata, transferencia y, si el acueducto quiere, efectivo. No hay pagos por internet y el lector nunca recibe plata.
 - **La app del lector funciona sin señal.** El lector baja su ruta con el Wi‑Fi de la oficina, toma las lecturas en la calle y, cuando vuelve a tener señal, se envían solas. Aunque se envíe dos veces, la lectura nunca queda repetida.
 - **Escanear medidor y registrar suscriptores en la calle.** El fontanero toma la foto del medidor y la cámara le avisa con un semáforo (rojo, amarillo o verde) si la foto va a salir bien. En verde la toma sola. Luego escribe la serie del medidor: si ya está registrada, abre la lectura de ese suscriptor; si no, puede asignársela a uno que ya existe o registrar uno nuevo con su cédula, celular, manzana y lote.
-- **Recibo por WhatsApp o correo.** El suscriptor autoriza el uso de sus datos firmando en el celular del lector, como pide la Ley 1581. Desde ahí el lector le manda el recibo del mes, incluso sin señal. Cada envío queda registrado.
+- **Recibo por WhatsApp o correo.** El suscriptor autoriza el uso de sus datos firmando en el celular del lector, como pide la Ley 1581. Desde ahí el lector le manda el recibo del mes, incluso sin señal. Cada envío queda registrado. Si el suscriptor pide que no le escriban más, la oficina retira la autorización desde su ficha: se borran su celular y su correo y queda la constancia.
 - **Foto obligatoria en cada lectura.** Sin foto no se guarda. El celular sugiere el número que ve en la foto, pero el lector siempre lo revisa.
 - **Las lecturas dudosas las decide la oficina.** Si llegan dos lecturas del mismo suscriptor en el mismo mes, ninguna reemplaza a la otra. El administrador las compara, con la foto, en *Facturación → Conflictos de lecturas*.
 - **Instalador para Windows.** Deja el sistema funcionando con conexión segura (https) en la red de la oficina, arranca solo al prender el PC, saca copias de seguridad cifradas dos veces al día (a una memoria USB y a internet) y se actualiza sin perder datos.
 - **Página pública de transparencia** (`/sitio`): información del acueducto, recaudo y gastos, la red de agua, fallas, reclamos y preguntas frecuentes. Nunca muestra datos personales de los suscriptores.
+- **Pensado para PC modestos.** En equipos de 4 GB de memoria el sistema se pone solo en modo liviano (sin animaciones y con menos procesos en el servidor), así que funciona bien en el PC que casi siempre tiene la oficina.
 - **Licencia por suscripción.** El PC se activa una vez con el correo y la contraseña del acueducto y después se renueva solo. Avisa 15 días antes de vencer y da 10 días de espera. Si no se renueva, el sistema queda en solo consulta: se puede ver e imprimir, pero no registrar. Los datos nunca se borran ni se bloquean.
 - **Sin contraseñas por defecto.** El administrador y cada lector cambian su contraseña temporal la primera vez que entran.
 
@@ -41,6 +42,7 @@ UndreoCol se usa por suscripción. El acueducto que la contrata recibe un correo
 | App del lector sin señal, sin lecturas repetidas, conflictos | Listo, probado cortando la red en un navegador real |
 | Autorización de datos y recibo por WhatsApp o correo | Listo. Me falta probarlo en celulares Android de verdad |
 | Escanear medidor, semáforo de la cámara y registro de suscriptores | Listo. Me falta probar el semáforo con medidores reales en la calle |
+| Auditoría de calidad con pruebas automáticas (Playwright) | Hecha en diciembre de 2026: 14 fallas encontradas y corregidas, 62 de 62 pruebas aprobadas. El informe está en [docs/AUDITORIA-QA-2026-12-08.md](docs/AUDITORIA-QA-2026-12-08.md) |
 | Instalador, copias, restauración y actualización | Probado a fondo en Linux y en una máquina virtual con Windows 10. Me falta la revisión completa en un PC de oficina real, con celulares reales y una cuenta real de Cloudflare R2 |
 | Sincronizar desde cualquier lugar (Cloudflare Tunnel) | Para más adelante |
 | Medidores digitales | Para más adelante |
@@ -55,7 +57,7 @@ Lo que se necesita:
 
 | Qué | Detalle |
 |---|---|
-| PC de la oficina | Windows 10 u 11 de 64 bits, 4 GB de memoria o más y 5 GB libres. Que esté prendido durante la jornada. Mejor si es solo para el acueducto. |
+| PC de la oficina | Windows 10 u 11 de 64 bits y 5 GB libres en el disco. **Memoria:** funciona con 4 GB (el sistema se ajusta solo a esos equipos); con 8 GB va más holgado si en el mismo PC se usan otros programas. Que esté prendido durante la jornada y, mejor, que sea solo para el acueducto. |
 | Wi‑Fi de la oficina | El PC y los celulares de los lectores en la misma red. El PC, mejor conectado por cable. |
 | Internet en el PC | Solo para instalar, actualizar y la copia a internet. |
 | Celulares de los lectores | Android con Chrome. |
@@ -115,12 +117,20 @@ No hay contraseña de administrador por defecto. Se toma de `INITIAL_ADMIN_PASSW
 
 | Qué se corre | Para qué |
 |---|---|
-| `cd be && php artisan test` | Las 142 pruebas del servidor |
+| `cd be && php artisan test` | Las 155 pruebas del servidor |
 | `cd fe && npm run build && npm run lint` | Que compile y que el lint no tenga avisos nuevos |
 | `python3 scripts/check_i18n.py` | Que no se haya colado texto en indonesio (debe dar 0) |
 | Prueba en navegador | Si el cambio toca pantallas, mirar las capturas |
 
-GitHub corre las tres primeras en cada push ([ci.yml](.github/workflows/ci.yml)). Las pruebas de punta a punta en navegador están en `scripts/e2e_*.mjs` y las del instalador en `instalacion/pruebas/probar_todo.sh`.
+GitHub corre las tres primeras en cada push ([ci.yml](.github/workflows/ci.yml)).
+
+Antes de publicar una versión corro además las pruebas en navegador:
+
+| Comando | Qué revisa |
+|---|---|
+| `scripts/qa_playwright.sh` | La auditoría completa con Playwright (62 pruebas: oficina, lector, dinero, informes, datos personales). Monta todo desde cero; `--licencia` prueba el modo solo consulta |
+| `scripts/e2e_todas.sh` | Las pruebas de punta a punta de cada función (sin señal, recibo, autorización, escanear, cámara, reimprimir…) |
+| `instalacion/pruebas/probar_todo.sh` | Instalar, copias, restaurar, actualizar y desinstalar, con los scripts reales de Windows |
 
 ### Publicar una versión
 
@@ -136,6 +146,7 @@ La página siempre descarga la versión más reciente, y el script quita los ins
 - [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md): cómo está armado el sistema por dentro.
 - [CHANGELOG.md](CHANGELOG.md): qué cambió en cada versión.
 - [docs/INSTALACION-WINDOWS.md](docs/INSTALACION-WINDOWS.md): instalación en el PC de la oficina, copias, restauración, actualización y revisión a mano.
+- [docs/AUDITORIA-QA-2026-12-08.md](docs/AUDITORIA-QA-2026-12-08.md): la auditoría de calidad, con las fallas encontradas y cómo se corrigieron.
 - [CONTINUIDAD.md](CONTINUIDAD.md) y [HARNESS.md](HARNESS.md): mis notas de trabajo (estado, pendientes, reglas y cómo se prueba cada cosa).
 
 ## Licencia y créditos
