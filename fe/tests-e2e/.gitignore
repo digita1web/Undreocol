@@ -1,0 +1,4 @@
+# Artefactos de la auditoría Playwright (no van al repositorio)
+.state/
+artefactos/
+reportes/

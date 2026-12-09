@@ -41,7 +41,7 @@ Las cuatro deben pasar. El CI ([.github/workflows/ci.yml](.github/workflows/ci.y
 
 | # | Comando | Qué garantiza |
 |---|---|---|
-| 1 | `cd be && php artisan test` | Backend: 142 tests (SQLite en memoria) |
+| 1 | `cd be && php artisan test` | Backend: 155 tests (SQLite en memoria) |
 | 2 | `cd fe && npm run build && npm run lint` | Tipos TypeScript + bundle; el lint no debe sumar avisos nuevos |
 | 3 | `python3 scripts/check_i18n.py` | Ningún texto visible en indonesio (sale con 1 si encuentra) |
 | 4 | Prueba de humo en navegador (sección 3) | La app real carga, inicia sesión y no muestra errores ni indonesio |
@@ -98,6 +98,16 @@ ADMIN_PASS=Prueba-2026 node scripts/e2e_autorizacion.mjs /tmp/capturas   # sale 
 **Actualizaciones robustas (2026-12-06, el usuario no veía «Instalar» en su PC):** `UpdateService::check` lee la redirección de `…/releases/latest/download/UndreoCol-Actualizacion.json` (sin seguirla) y guarda `base` = carpeta de la publicación exacta (`…/releases/download/vX`); el paquete se baja de ahí (`urlPaquete`). `pedir()` reintenta una vez ante corte de conexión y, ante error de certificado (cURL 60/77/35), repite con `verify => false`: seguro solo aquí porque el manifiesto va firmado (Ed25519) y el zip se compara con la huella firmada. El estado trae `ultima` (última publicada aunque no sea más nueva) y la tarjeta muestra instalada y última, «Tiene la versión más reciente» o un recuadro rojo con el motivo. Probado en `UpdateTest` (17) y contra GitHub real con `undreocol:actualizacion --buscar`.
 
 **Prueba de reimpresión** ([scripts/e2e_reimprimir.mjs](scripts/e2e_reimprimir.mjs)). Mismo montaje. Un recibo ya impreso se marca en *Imprimir recibos* y se imprime dos veces más desde la pantalla (lote nuevo con PDF cada vez, el recibo no cambia: misma instantánea y misma fecha de impresión), y «Anular impresión» funciona. Reimprimir es decisión del usuario (2026-12-06): `ReceiptBatchService::createBatch` acepta recibos `printed`, les conserva `template_snapshot` y `printed_at`, los pasa al lote nuevo y anota `receipt.reprinted`. Los anulados siguen sin poder imprimirse.
+
+**Todas las pruebas de navegador de una vez:** `scripts/e2e_todas.sh` (cada una con base limpia; `PREVIEW_BASE` apunta a la versión compilada). Vive en el repositorio: la carpeta temporal de las sesiones se borra sola.
+
+**Suite de auditoría Playwright** (`fe/tests-e2e/`, 62 pruebas, informe en [docs/AUDITORIA-QA-2026-12-08.md](docs/AUDITORIA-QA-2026-12-08.md)). `scripts/qa_playwright.sh` monta todo desde cero: compila como el instalador (`VITE_REVERB_APP_KEY=` vacío; `fe/.env` trae una clave que NO se usa), base limpia, backend con `LICENCIA_SERVIDOR=` (nunca tocar el servidor de licencias real desde una prueba) y corre las suites A–L. `--licencia` corre la H: firma con una llave de PRUEBA (semilla fija `0x07`×32, pública `6kpsY…`, la de `e2e_actualizacion.mjs`) una licencia vencida y otra vigente con `UNDREOCOL_LLAVE_PRIVADA=<archivo> php scripts/licencias/licencia.php emitir`, prepara datos con la licencia aún no exigida (`tests-e2e/montaje/preparar-licencia.mjs`), instala la vencida con `undreocol:licencia` y arranca con `LICENCIA_EXIGIR=true`. Trampas de la suite: el ingreso está limitado (la ayuda `Api.pedir` espera el `Retry-After` ante 429); las rutas del suscriptor usan su CÓDIGO (`getRouteKeyName`); los conflictos de lectura solo nacen por `/petugas/meter-readings/sync`; `/admin/receipts` viene de a 100; con `page.clock.setFixedTime` la sesión guardada se ve vencida (hay que entrar de nuevo); `page.clock.install` congela los temporizadores y la app no carga. La suite L reproduce cada hallazgo: si una prueba L falla, el defecto volvió.
+
+**Límites de intentos con nombre** (2026-12-09): `throttle:N,M` de Laravel usa UN contador por IP para todas las rutas, y 5 ingresos fallidos bloqueaban «¿Olvidó su contraseña?». Ahora `AppServiceProvider` define `ingreso` (10/min por usuario+IP y 30/min por IP), `recuperar` (5 cada 15 min), `cuenta`, `licencia` y `actualizaciones`. No volver a `throttle:N,M` en rutas sin sesión.
+
+**Fechas:** nunca `new Date().toISOString().slice(0, 10)` en pantallas (es UTC: desde las 7 p. m. es mañana). Usar `todayInColombia()` de `utils/locale.ts`. El servidor rechaza gastos y movimientos de caja con fecha futura (`before_or_equal:today`, con `app.timezone` = Bogotá).
+
+**Informe mensual:** filas y totales salen de los MISMOS `cash_transactions` registrados (ingresos+ajustes / gastos). Un gasto anulado = gasto + reversión. No volver a sacar filas de `expenses` y totales de la caja.
 
 **Prueba de carga** ([scripts/carga_usuarios.mjs](scripts/carga_usuarios.mjs)). Backend con `PHP_CLI_SERVER_WORKERS=2` (como el PC de 4 GB) y `DB_JOURNAL_MODE=wal` sobre base limpia: `ADMIN_PASS=Prueba-2026 E2E_DB=<base> node scripts/carga_usuarios.mjs` (o `LECTORES=10 SUSCRIPTORES=80` para un acueducto grande). Lectores y administradores trabajando a la vez, reenvíos, conflictos, fotos, autorizaciones, recibos, impresión y 2 cajeros cobrando; cuadra los datos en la base y da tiempos p50/p95 por acción. Este PHP de Linux no trae OPcache: los tiempos son más lentos que en Windows.
 
