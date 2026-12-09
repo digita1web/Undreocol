@@ -16,6 +16,10 @@ export const URL_HTTP = `http://${IP_RED}:${PUERTO_HTTP}`
 /** Contenido del «APK» de prueba: lo que se sirve en /app.apk debe salir idéntico. */
 export const APK_FALSO = Buffer.from('PK\u0003\u0004 APK de prueba de la auditoria\n'.repeat(50))
 
+import { createHash as hashAPK } from 'node:crypto'
+/** SHA-256 del «APK» de prueba: la hoja del administrador debe mostrarla. */
+export const HUELLA_APK_FALSO = hashAPK('sha256').update(APK_FALSO).digest('hex')
+
 const CADDY = process.env.QA_CADDY_BIN ?? path.join(os.homedir(), '.local', 'bin', 'caddy')
 
 export function caddyDisponible(): boolean {
@@ -32,6 +36,7 @@ export async function levantarRedLocal(raiz: string, archivoCaBackend: string): 
   const { cpSync } = await import('node:fs')
   cpSync(path.join(raiz, 'fe', 'dist'), dist, { recursive: true })
   writeFileSync(path.join(dist, 'app', 'UndreoCol-Lector.apk'), APK_FALSO)
+  writeFileSync(path.join(dist, 'app', 'UndreoCol-Lector.apk.sha256'), `${HUELLA_APK_FALSO}  UndreoCol-Lector.apk\n`)
 
   const plantilla = readFileSync(path.join(raiz, 'instalacion', 'windows', 'plantillas', 'Caddyfile.plantilla'), 'utf8')
   const valores: Record<string, string> = {

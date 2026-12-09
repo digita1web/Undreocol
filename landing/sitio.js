@@ -39,9 +39,24 @@
       })
       .catch(function () { return v[1] })
   }
+  // App del lector (APK): el botón solo aparece si el archivo ya está en la publicación (nunca un enlace roto).
+  // Se muestra su huella SHA-256 para que el administrador la compare con la de «Conectar un celular».
+  var mostrarApk = function (info) {
+    var apk = (info.assets || []).filter(function (a) { return a.name === 'UndreoCol-Lector.apk' })[0]
+    if (!apk || !c.descargaApk || !$('bloque-apk')) return
+    $('boton-apk').href = c.descargaApk
+    var huella = /^sha256:([0-9a-f]{64})$/.exec(apk.digest || '')
+    var partes = []
+    if (apk.size) partes.push(Math.round(apk.size / 1048576 * 10) / 10 + ' MB')
+    if (huella) partes.push('huella SHA‑256 ' + huella[1].slice(0, 16) + '…' + huella[1].slice(-8))
+    $('huella-apk').textContent = partes.join(' · ')
+    if (huella) $('huella-apk').title = 'SHA-256 completa: ' + huella[1]
+    $('bloque-apk').hidden = false
+  }
   if (c.infoDescarga && textoVersion && window.fetch) {
     pedirJson(c.infoDescarga)
       .then(function (info) {
+        mostrarApk(info)
         return etiquetaDe(info).then(function (etiqueta) {
           if (!etiqueta) return
           var exe = (info.assets || []).filter(function (a) { return a.name === 'UndreoCol-Instalador.exe' })[0]

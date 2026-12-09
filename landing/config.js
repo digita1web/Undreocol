@@ -16,6 +16,10 @@ window.UNDREOCOL = {
   // la reemplaza con cada versión nueva, así este enlace siempre baja la más reciente.
   descarga: 'https://github.com/digita1web/Undreocol/releases/download/instalador/UndreoCol-Instalador.exe',
 
+  // App del lector (Android, .apk): misma publicación fija «instalador». El botón solo aparece si el
+  // archivo ya está publicado (la página lo comprueba en infoDescarga). Vacío = no se muestra.
+  descargaApk: 'https://github.com/digita1web/Undreocol/releases/download/instalador/UndreoCol-Lector.apk',
+
   // De aquí la página lee qué versión descarga el botón (la muestra debajo). Vacío = no se muestra.
   infoDescarga: 'https://api.github.com/repos/digita1web/Undreocol/releases/tags/instalador',
 

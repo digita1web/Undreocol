@@ -21,6 +21,9 @@ export function ConnectPhonePage() {
   const [qr, setQr] = useState('')
   const apk = `http://${host}/app.apk`
   const [qrApk, setQrApk] = useState('')
+  // Huella SHA-256 del APK que sirve ESTE PC, para compararla con la de la página de UndreoCol
+  // (el APK se baja por HTTP: si alguien lo cambiara en el Wi‑Fi, la huella no coincidiría).
+  const [huellaApk, setHuellaApk] = useState<string | null>(null)
   // Wi‑Fi de la oficina: solo en memoria (no se guarda ni se envía a ningún lado).
   const [ssid, setSsid] = useState('')
   const [claveWifi, setClaveWifi] = useState('')
@@ -34,6 +37,15 @@ export function ConnectPhonePage() {
   useEffect(() => {
     void QRCode.toDataURL(guia, { errorCorrectionLevel: 'M', margin: 1, scale: 10, color: { dark: '#0f172a', light: '#ffffff' } }).then(setQr)
   }, [guia])
+
+  useEffect(() => {
+    let vigente = true
+    fetch('/app/UndreoCol-Lector.apk.sha256', { cache: 'no-store' })
+      .then((respuesta) => (respuesta.ok ? respuesta.text() : ''))
+      .then((texto) => { if (vigente) setHuellaApk(/^([0-9a-f]{64})\s/i.exec(`${texto} `)?.[1]?.toLowerCase() ?? '') })
+      .catch(() => { if (vigente) setHuellaApk('') })
+    return () => { vigente = false }
+  }, [])
 
   useEffect(() => {
     void QRCode.toDataURL(apk, { errorCorrectionLevel: 'M', margin: 1, scale: 8, color: { dark: '#0f172a', light: '#ffffff' } }).then(setQrApk)
@@ -51,6 +63,10 @@ export function ConnectPhonePage() {
           {qrApk ? <img alt={`Código QR para ${apk}`} height={240} src={qrApk} width={240} /> : <div className="conectar-qr-espera">Generando el código…</div>}
           <p className="conectar-direccion">{apk}</p>
           <p className="setting-card-note">Con el celular en el <strong>Wi‑Fi de la oficina</strong>, escanee este código, instale la app (Android pedirá permitir «instalar apps desconocidas»). Después, en <strong>Lectores → su nombre → «Conectar celular (QR)»</strong> se genera el código personal del lector. No hay que instalar ningún certificado.</p>
+          {huellaApk && (
+            <p className="setting-card-note">Huella SHA‑256 de la app de este PC: <code style={{ wordBreak: 'break-all' }}>{huellaApk}</code><br />Debe ser la misma que muestra la página de UndreoCol junto al botón de la app (comparen al menos el principio y el final).</p>
+          )}
+          {huellaApk === '' && <p className="setting-card-note">Este PC todavía no trae la app del lector: actualice UndreoCol (Ajustes → Actualizaciones) cuando haya una versión nueva.</p>}
         </article>
         <article className="panel conectar-qr" id="hoja-conectar">
           <h2>Sin la app: escanee este código para instalar el certificado a mano</h2>

@@ -14,6 +14,11 @@
 #      la página siempre baja la más reciente). Con --sin-instalador se omite (p. ej. con
 #      internet lento: los PC nuevos igual se ponen al día solos en Ajustes → Actualizaciones).
 #
+#   La APP DEL LECTOR (Android, UndreoCol-Lector.apk, se arma con movil/construir_apk.sh) es opcional:
+#   si existe en la carpeta o en movil/salida/, se sube a esa misma publicación fija «instalador»
+#   (con su .sha256) después de comprobar su firma con apksigner. La página muestra su botón solo
+#   cuando el archivo ya está publicado. Sin APK, todo lo demás se publica igual.
+#
 # Pide un token de GitHub (permiso «repo» o «Contents: Read and write»). NO se guarda.
 # Seguro ante cortes (T37, T38, T40): la versión se crea como BORRADOR, los archivos suben con
 # reintentos, se comprueba la huella SHA-256 en GitHub y solo entonces se publica. El
@@ -184,6 +189,31 @@ else
 fi
 echo "== Instalador: $([ "$HACE_FALTA" = si ] && echo "SE SUBE" || echo "no hace falta subirlo") — $MOTIVO."
 
+# ---- App del lector (APK), opcional. Debe estar firmada y su .sha256 debe corresponderle.
+APK=""; for c in "$CARPETA/UndreoCol-Lector.apk" "$RAIZ/movil/salida/UndreoCol-Lector.apk"; do [ -f "$c" ] && { APK="$c"; break; }; done
+LINEAS_APK=""
+if [ -n "$APK" ]; then
+  HUELLA_APK="$(sha256sum "$APK" | cut -d' ' -f1)"
+  [ -f "$APK.sha256" ] && ! grep -q "$HUELLA_APK" "$APK.sha256" && { echo "El .sha256 no corresponde a $APK. Vuelva a armarlo: movil/construir_apk.sh"; exit 1; }
+  APKSIGNER="$(ls -d "${ANDROID_HOME:-$HOME/Android/Sdk}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)"
+  FIRMA=""
+  if [ -n "$APKSIGNER" ]; then
+    "$APKSIGNER" verify --min-sdk-version 24 "$APK" >/dev/null 2>&1 || { echo "La firma de $APK no es válida. Vuelva a armarlo: movil/construir_apk.sh"; exit 1; }
+    FIRMA="$("$APKSIGNER" verify --print-certs "$APK" 2>/dev/null | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)"
+  else
+    echo "AVISO: no encontré apksigner; no pude comprobar la firma del APK."
+  fi
+  echo "== App del lector: $APK ($(du -h "$APK" | cut -f1)), huella ${HUELLA_APK:0:16}…"
+  LINEAS_APK="
+
+App del lector (Android): UndreoCol-Lector.apk
+Huella SHA-256 del APK: $HUELLA_APK${FIRMA:+
+Huella SHA-256 de la firma: $FIRMA}
+Instalación: baje el APK en el celular, ábralo y permita «instalar apps desconocidas» cuando Android lo pida. Después, el administrador genera su código en el PC (Lectores → su nombre → «Conectar celular (QR)») y el lector lo escanea."
+else
+  echo "== Sin app del lector (no hay UndreoCol-Lector.apk en $CARPETA ni en movil/salida/): se publica sin ella."
+fi
+
 # «Publicación:» es lo que la página muestra debajo del botón (p. ej. «Versión 2026.12.05-4»).
 CUERPO_I="Instalador de UndreoCol para Windows 10 y 11 de 64 bits.
 
@@ -194,7 +224,7 @@ Huella SHA-256: $HUELLA_EXE
 
 Para instalar: baje UndreoCol-Instalador.exe, ábralo con doble clic y siga los pasos. Tenga a mano el correo y la contraseña de su acueducto, o la licencia que yo le entregué.
 Si Windows dice «Windows protegió su PC», pulse «Más información» y luego «Ejecutar de todas formas».
-Después, las versiones nuevas se instalan desde el mismo sistema, en Ajustes → Actualizaciones."
+Después, las versiones nuevas se instalan desde el mismo sistema, en Ajustes → Actualizaciones.$LINEAS_APK"
 if [ "$HACE_FALTA" = "si" ]; then
   if [ -z "$IDI" ]; then
     echo "== Creando la publicación fija del instalador (etiqueta «$ETIQUETA_INSTALADOR»)..."
@@ -226,6 +256,23 @@ elif [ -n "$IDI" ] && [ "$ANTERIOR" = "$COMMIT" ]; then
   api -X PATCH "$API/releases/$IDI" -d "$C" >/dev/null && echo "== Texto del instalador actualizado a $ETIQUETA."
 fi
 
+# ================================================================ 2b. app del lector (APK, opcional)
+if [ -n "$APK" ]; then
+  if [ -z "$IDI" ]; then
+    echo "AVISO: no hay publicación «$ETIQUETA_INSTALADOR» donde subir la app del lector. Ejecute con --instalador para crearla y vuelva a correr."
+  else
+    subir "$IDI" "$APK" "UndreoCol-Lector.apk"
+    SHA_APK="$(mktemp)"; printf '%s  UndreoCol-Lector.apk\n' "$HUELLA_APK" > "$SHA_APK"
+    subir "$IDI" "$SHA_APK" "UndreoCol-Lector.apk.sha256"; rm -f "$SHA_APK"
+    INFO="$(activo "$IDI" "UndreoCol-Lector.apk")" || sin_conexion
+    read -r _ DIGEST <<< "$INFO"
+    [ "${DIGEST:-}" = "sha256:$HUELLA_APK" ] || { echo "El APK publicado no coincide con el local. Vuelva a ejecutar el comando."; exit 1; }
+    C="$(CUERPO="$CUERPO_I" python3 -c 'import json,os; print(json.dumps({"body": os.environ["CUERPO"], "make_latest": "false"}))')"
+    api -X PATCH "$API/releases/$IDI" -d "$C" >/dev/null
+    echo "== App del lector publicada y comprobada ($HUELLA_APK)."
+  fi
+fi
+
 # ================================================================ 3. limpieza de instaladores viejos
 limpiar_instaladores_viejos
 
@@ -233,3 +280,4 @@ echo
 echo "LISTO."
 echo "  Versión (actualización automática): $URL_VERSION"
 echo "  Descarga del instalador: https://github.com/$REPO/releases/download/$ETIQUETA_INSTALADOR/UndreoCol-Instalador.exe"
+if [ -n "$APK" ]; then echo "  App del lector (Android): https://github.com/$REPO/releases/download/$ETIQUETA_INSTALADOR/UndreoCol-Lector.apk"; fi

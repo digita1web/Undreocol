@@ -5,7 +5,7 @@ import path from 'node:path'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import sharp from 'sharp'
 import { nuevaApi, ADMIN_NEW_PASS } from '../helpers/api'
-import { caddyDisponible, IP_RED, levantarRedLocal, APK_FALSO, URL_HTTP, URL_HTTPS, type RedLocal } from '../montaje/caddy-red-local'
+import { caddyDisponible, HUELLA_APK_FALSO, IP_RED, levantarRedLocal, APK_FALSO, URL_HTTP, URL_HTTPS, type RedLocal } from '../montaje/caddy-red-local'
 
 // @zxing/library es CommonJS: se carga con require para tener sus clases por nombre.
 const { BinaryBitmap, HybridBinarizer, QRCodeReader, RGBLuminanceSource } = createRequire(import.meta.url)('@zxing/library')
@@ -374,6 +374,8 @@ test.describe('M. Conexión del celular (APK)', () => {
     await expect(page.getByText('Opción recomendada: la app UndreoCol')).toBeVisible()
     await expect(page.getByText(`http://${IP_RED}/app.apk`).first()).toBeVisible()
     await expect(page.getByText('ERR_ADDRESS_UNREACHABLE')).toBeVisible()
+    // La huella del APK que sirve este PC se muestra completa (para compararla con la de la página).
+    await expect(page.getByText(HUELLA_APK_FALSO)).toBeVisible()
     // QR del wifi: escribe red y clave y debe decodificar al formato estándar, con caracteres escapados.
     await page.getByLabel('Nombre de la red (SSID)').fill('Acue;ducto:1')
     await page.getByLabel('Contraseña del Wi‑Fi').fill('cla,ve"x\\y')

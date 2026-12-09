@@ -10,7 +10,8 @@ Arreglos que salieron de una auditoría de pruebas automáticas con Playwright (
 - **Una sola app para todos los acueductos, sin instalar certificados.** El administrador genera un código QR por lector (Lectores → su nombre → «Conectar celular (QR)»). El lector instala la app, lo escanea y queda conectado. El código vale 15 minutos y sirve una sola vez; no lleva contraseñas.
 - **La app confía solo en el certificado de su oficina**: la huella del certificado viaja en el QR y la app rechaza cualquier otro.
 - **Funciona sin señal**, con la misma lógica de siempre (cola de lecturas, fotos, reconocimiento del medidor), y envía al llegar al wifi de la oficina.
-- El PC sirve la app en `/app.apk`. Falta probarla en un celular Android real y publicarla en la página (CONTINUIDAD, fila 9c).
+- El PC sirve la app en `/app.apk`. Falta probarla en un celular Android real (CONTINUIDAD, fila 9c).
+- **Descarga desde la página pública:** `publicar_version.sh` sube la app del lector a la publicación «instalador» (comprueba su firma y su huella en GitHub) y la página muestra el botón «Descargar la app del lector» con su huella; el botón solo aparece cuando el archivo ya está publicado. «Conectar un celular» muestra la huella del APK de ese PC. La página aclara ahora que hay dos formas de conectar el celular (app o navegador).
 - La guía del celular ahora comprueba sola el certificado, y «Conectar un celular» explica el error «No se puede acceder a este sitio» y ofrece un QR para unir el celular al wifi.
 
 ### Arreglos
