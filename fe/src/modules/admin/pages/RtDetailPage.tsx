@@ -29,7 +29,7 @@ export function RtDetailPage({ setPage }: { setPage: SetPage }) {
 
   return (
     <>
-      <button className="back-link" onClick={() => setPage('dusun-detail')}><Icon name="back" />Transparansi Wilayah / {selected.dusun} / {selected.rt}</button>
+      <button className="back-link" onClick={() => setPage('dusun-detail')}><Icon name="back" />Transparencia por zona / {selected.dusun} / {selected.rt}</button>
       <PageHeader subtitle={`Suscriptores por estado de pago en el barrio ${selected.kampung}.`} title={`Pagos — ${selected.rt} - ${selected.kampung}`} />
       <p className="period-info">Periodo: {period.month} {period.year}</p>
       <p className="transparency-live-note">Los datos del periodo abierto no son definitivos: se actualizan con los pagos verificados.</p>

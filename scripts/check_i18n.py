@@ -57,7 +57,9 @@ def visible_segments(line: str, suffix: str):
     s = ALLOWED_CODES.sub("''", s)
     # Attribute values that are never visible text.
     s = re.sub(r"\b(className|value|key|href|src|type|id|htmlFor)=(\"[^\"]*\"|\{`[^`]*`\}|\{'[^']*'\})", "", s)
-    segs = re.findall(r">([^<>{}]*[A-Za-z][^<>{}]*)<", s)
+    # Texto visible entre etiquetas y también pegado a un valor calculado: «>Saldo Saat Ini {x}<».
+    # Antes solo se leía «>texto<» y se escapaba el texto seguido de {…} (auditoría 2026-12-08).
+    segs = [g for g in re.findall(r"[>}]([^<>{}]*[A-Za-z][^<>{}]*)[<{]", s) if not re.search(r"[('=`]", g)]
     # Quoted strings: only phrases (with a space). Single tokens are
     # identifiers / enum codes ('petugas' role, 'kampung' column...).
     quoted = re.findall(r"'([^'\\]*)'", s) + re.findall(r'"([^"\\]*)"', s) + re.findall(r"`([^`]*)`", s)

@@ -43,7 +43,7 @@ class MonthlyReportService
             ->get();
 
         $transactions = CashTransaction::query()
-            ->with('creator')
+            ->with(['creator', 'reference'])
             ->where('status', 'posted')
             ->whereBetween('transaction_at', [$start, $end])
             ->orderBy('transaction_at')
@@ -53,10 +53,16 @@ class MonthlyReportService
             ->whereBetween('expense_date', [$start->toDateString(), $end->toDateString()])
             ->get();
         $openingBalance = $this->openingBalance($start);
-        $income = (float) $transactions->where('type', 'income')->sum('amount');
-        $expenseAmount = (float) $transactions->where('type', 'expense')->sum('amount');
-        $adjustment = (float) $transactions->where('type', 'adjustment')->sum('amount');
-        $closingBalance = $openingBalance + $income + $adjustment - $expenseAmount;
+        // Una sola fuente para filas y totales: los movimientos de caja registrados. Un gasto
+        // anulado aparece como el gasto y su reversión (así lo hace la contabilidad: nada se
+        // borra, se reversa); antes las filas salían de los gastos vigentes y los totales de la
+        // caja, y no cuadraban a la vista (auditoría 2026-12-08). Los traslados entre cajas no
+        // cambian el saldo total y van aparte.
+        $filasIngreso = $transactions->whereIn('type', ['income', 'adjustment'])->values();
+        $filasGasto = $transactions->where('type', 'expense')->values();
+        $income = (float) $filasIngreso->sum('amount');
+        $expenseAmount = (float) $filasGasto->sum('amount');
+        $closingBalance = $openingBalance + $income - $expenseAmount;
         $billedCustomers = (clone $billQuery)->distinct('customer_id')->count('customer_id');
         $paidCustomers = $payments->pluck('bill.customer_id')->filter()->unique()->count();
 
@@ -81,11 +87,11 @@ class MonthlyReportService
                 'verified_amount' => (int) round((float) $deposits->where('status', 'verified')->sum('received_amount')),
                 'verified_count' => $deposits->where('status', 'verified')->count(),
             ],
-            'expense_rows' => $expenses->map(fn (Expense $expense) => [
-                'amount' => (int) round((float) $expense->amount),
-                'category' => $expense->category,
-                'date' => $expense->expense_date->toDateString(),
-                'description' => $expense->description,
+            'expense_rows' => $filasGasto->map(fn (CashTransaction $transaction) => [
+                'amount' => (int) round((float) $transaction->amount),
+                'category' => $transaction->reference instanceof Expense ? $transaction->reference->category : null,
+                'date' => $transaction->transaction_at->toDateString(),
+                'description' => $transaction->description,
             ])->values(),
             'expenses_by_category' => $expenses->groupBy('category')->map(fn ($rows, $category) => [
                 'amount' => (int) round((float) $rows->sum('amount')),
@@ -93,7 +99,7 @@ class MonthlyReportService
                 'count' => $rows->count(),
             ])->values(),
             'generated_at' => now()->toIso8601String(),
-            'income_rows' => $transactions->whereIn('type', ['income', 'adjustment'])->map(fn (CashTransaction $transaction) => [
+            'income_rows' => $filasIngreso->map(fn (CashTransaction $transaction) => [
                 'amount' => (int) round((float) $transaction->amount),
                 'date' => $transaction->transaction_at->toDateString(),
                 'description' => $transaction->description,

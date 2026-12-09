@@ -4,6 +4,23 @@ Aquí anoto lo que va cambiando en UndreoCol, de lo más nuevo a lo más viejo. 
 
 ## Sin publicar
 
+Arreglos que salieron de una auditoría de pruebas automáticas con Playwright (el informe está en `docs/AUDITORIA-QA-2026-12-08.md`). Cada uno tiene ahora una prueba que avisa si vuelve a pasar.
+
+### Arreglos
+- **Pagos: la búsqueda ya no se reemplaza sola.** En un PC lento, si se buscaba un suscriptor antes de que terminara de cargar la lista, la lista completa llegaba después y tapaba el resultado, y se podía registrar el pago en la fila de otro suscriptor. Ahora solo se muestra la respuesta de la última consulta.
+- **Fechas en hora de Colombia.** Gastos y Caja proponían la fecha de mañana después de las 7 de la noche (usaban la hora de Londres). Un gasto del 31 de diciembre caía en el informe de enero. Ahora usan la hora de Colombia aunque el reloj de Windows esté mal configurado.
+- **No se aceptan fechas futuras** en gastos ni en movimientos de caja.
+- **El informe mensual cuadra siempre.** Cuando se anulaba un gasto, las filas no sumaban lo mismo que los totales. Ahora filas y totales salen de los mismos movimientos de caja: el gasto anulado aparece como gasto y su reversión como ingreso, como en cualquier libro contable.
+- **Guardar un gasto es todo o nada.** Si la caja no tenía saldo, quedaba un borrador suelto (y otro con cada intento). Ahora, si no alcanza, no queda nada guardado y el mensaje lo dice.
+- **Retirar la autorización de datos desde la oficina (Ley 1581).** En el detalle del suscriptor hay un botón «Retirar autorización de datos» con confirmación. Borra el celular y el correo, conserva la constancia y queda en el registro de actividad. Antes la Ayuda decía que se podía, pero no había cómo.
+- **«¿Olvidó su contraseña?» ya no se bloquea por intentos de ingreso.** Cinco ingresos fallidos dejaban bloqueada la recuperación 15 minutos, porque compartían el mismo contador. Ahora cada acción tiene su propio límite, y el de ingreso es por usuario: quien se equivoca no bloquea a los demás de la oficina.
+- **Suscriptores: el motivo del rechazo se ve.** Si la cédula o el medidor ya eran de otro suscriptor, el aviso quedaba detrás de la ventana del formulario. Ahora sale dentro de la ventana.
+- **Textos en indonesio que quedaban:** en la ventana de gastos, en Transparencia por zona, en el perfil público (directivos) y en el detalle de entregas. Los mensajes del servidor que salían en inglés (por ejemplo, una fecha futura) ahora salen en español.
+- La app instalable declara su idioma como español de Colombia (decía indonesio).
+- El informe no deja descargar el PDF ni imprimir mientras carga, y si el PDF falla lo dice.
+- Un suscriptor guardado sin sector toma el sector de su manzana.
+- La revisión automática de idioma tenía un punto ciego (el texto pegado a un valor, como «Saldo {valor}»): ya lo revisa.
+
 ## 2026.12.06-3 (6 de diciembre de 2026)
 
 ### Arreglos

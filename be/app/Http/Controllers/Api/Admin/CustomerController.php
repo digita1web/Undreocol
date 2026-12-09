@@ -53,7 +53,7 @@ class CustomerController extends Controller
 
     public function store(StoreCustomerRequest $request, ConsentService $consents): JsonResponse
     {
-        $datos = $request->validated();
+        $datos = $this->conSector($request->validated());
         $this->exigirAutorizacion($datos);
         $customer = DB::transaction(function () use ($datos, $request, $consents) {
             $customer = Customer::create([
@@ -69,6 +69,23 @@ class CustomerController extends Controller
     }
 
     private const CONTACTO = ['contact_phone', 'contact_email', 'office_consent'];
+
+    /**
+     * El sector (dusun) se deriva de la manzana si no viene: sin él, el formulario de edición no
+     * puede mostrar sector y zona, y los filtros por sector no lo encuentran.
+     */
+    private function conSector(array $datos): array
+    {
+        if (empty($datos['dusun_id']) && ! empty($datos['rt_id'])) {
+            $manzana = \App\Models\Region::query()->with('parent')->find($datos['rt_id']);
+            $sector = $manzana?->parent?->parent_id;
+            if ($sector) {
+                $datos['dusun_id'] = $sector;
+            }
+        }
+
+        return $datos;
+    }
 
     /** Celular o correo escritos en la oficina: solo si el suscriptor lo autorizó (Ley 1581). */
     private function exigirAutorizacion(array $datos): void
@@ -119,6 +136,8 @@ class CustomerController extends Controller
                     'meter_serial' => $customer->meter_serial,
                     'meter_manufactured_on' => $customer->meter_manufactured_on?->toDateString(),
                     'contact_phone' => $customer->contact_phone,
+                    'contact_email' => $customer->contact_email,
+                    'contact_consent_at' => $customer->contact_consent_at?->toIso8601String(),
                 ],
                 'current_bill' => $history->first(),
                 'history' => $history,
@@ -128,7 +147,7 @@ class CustomerController extends Controller
 
     public function update(UpdateCustomerRequest $request, Customer $customer, ConsentService $consents): JsonResponse
     {
-        $datos = $request->validated();
+        $datos = $this->conSector($request->validated());
         $this->exigirAutorizacion($datos);
         DB::transaction(function () use ($customer, $datos, $request, $consents) {
             $customer->update(collect($datos)->except(self::CONTACTO)->all());

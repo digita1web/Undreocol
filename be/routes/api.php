@@ -32,10 +32,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class);
 
-Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:ingreso');
 // (Se quitaron /auth/otp/*: el código por correo nunca llegaba porque los PC no envían correo;
 // la recuperación es /auth/recuperar con la cuenta del acueducto. Menos puertas abiertas.)
-Route::post('/auth/recuperar', [\App\Http\Controllers\Api\AccountRecoveryController::class, 'recover'])->middleware('throttle:5,15');
+Route::post('/auth/recuperar', [\App\Http\Controllers\Api\AccountRecoveryController::class, 'recover'])->middleware('throttle:recuperar');
 
 Route::prefix('publik')->group(function () {
     Route::get('/summary', [ContentController::class, 'summary']);
@@ -48,18 +48,18 @@ Route::prefix('publik')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
-    Route::post('/auth/change-password', [AuthController::class, 'changePassword'])->middleware('throttle:10,1');
+    Route::post('/auth/change-password', [AuthController::class, 'changePassword'])->middleware('throttle:cuenta');
 
     // Everything below requires a password that is not temporary/default.
     // Without a valid license the system is read-only (EnsureLicenseActive).
     Route::prefix('admin')->middleware(['password.changed', 'role:admin', 'license'])->group(function () {
         Route::get('/license', [LicenseController::class, 'show']);
-        Route::put('/license', [LicenseController::class, 'update'])->middleware('throttle:10,1');
-        Route::post('/license/activar', [LicenseController::class, 'activate'])->middleware('throttle:10,1');
-        Route::post('/license/renovar', [LicenseController::class, 'renew'])->middleware('throttle:10,1');
+        Route::put('/license', [LicenseController::class, 'update'])->middleware('throttle:licencia');
+        Route::post('/license/activar', [LicenseController::class, 'activate'])->middleware('throttle:licencia');
+        Route::post('/license/renovar', [LicenseController::class, 'renew'])->middleware('throttle:licencia');
         Route::get('/actualizaciones', [\App\Http\Controllers\Api\Admin\UpdateController::class, 'show']);
-        Route::post('/actualizaciones/buscar', [\App\Http\Controllers\Api\Admin\UpdateController::class, 'search'])->middleware('throttle:10,1');
-        Route::post('/actualizaciones/aplicar', [\App\Http\Controllers\Api\Admin\UpdateController::class, 'apply'])->middleware('throttle:10,1');
+        Route::post('/actualizaciones/buscar', [\App\Http\Controllers\Api\Admin\UpdateController::class, 'search'])->middleware('throttle:actualizaciones');
+        Route::post('/actualizaciones/aplicar', [\App\Http\Controllers\Api\Admin\UpdateController::class, 'apply'])->middleware('throttle:actualizaciones');
         Route::post('/actualizaciones/descargar', [\App\Http\Controllers\Api\Admin\UpdateController::class, 'download'])->middleware('throttle:200,1');
         Route::put('/actualizaciones', [\App\Http\Controllers\Api\Admin\UpdateController::class, 'update']);
         Route::get('/account', [AccountController::class, 'show']);

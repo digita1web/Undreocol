@@ -24,7 +24,7 @@ export function DusunDetailPage({ setPage }: { setPage: SetPage }) {
 
   return (
     <>
-      <button className="back-link" onClick={() => setPage('transparency')}><Icon name="back" />Kembali / Transparansi Wilayah / {selectedDusun}</button>
+      <button className="back-link" onClick={() => setPage('transparency')}><Icon name="back" />Volver / Transparencia por zona / {selectedDusun}</button>
       <PageHeader subtitle="Nivel de pago de los suscriptores por manzana y barrio." title={`Pagos — ${selectedDusun}`} />
       <p className="period-info">Periodo: {period.month} {period.year}</p>
       <p className="transparency-live-note">Los datos del periodo abierto no son definitivos: se actualizan con los pagos verificados.</p>

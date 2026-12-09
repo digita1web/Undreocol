@@ -111,6 +111,7 @@ export const financeRealRepository = {
     if (payload.vendor) form.append('vendor', payload.vendor)
     if (payload.reference_number) form.append('reference_number', payload.reference_number)
     if (payload.proof_file) form.append('proof', payload.proof_file, payload.proof_file.name)
+    if (payload.register_now) form.append('register_now', '1')
 
     return (await apiRequest<DataResponse<Expense>>('/admin/expenses', { body: form, method: 'POST' })).data
   },

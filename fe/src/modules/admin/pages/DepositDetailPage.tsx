@@ -77,7 +77,7 @@ export function DepositDetailPage({ notify, setPage }: { notify: (message: strin
     <div className="full-detail">
       <button className="back-link" onClick={() => setPage('verification')}><Icon name="back" />Verificar entregas / Detalle</button>
       <article className="panel deposit-head compact-deposit-head">
-        <h1>Setoran {deposit.officer.name} <Badge status={depositStatusLabel(deposit.status)} /></h1>
+        <h1>Entrega de {deposit.officer.name} <Badge status={depositStatusLabel(deposit.status)} /></h1>
         <div className="meta-grid">
           <span>Número de entrega <b>{deposit.deposit_number}</b></span>
           <span>Lector <b>{deposit.officer.name}</b></span>
@@ -183,7 +183,7 @@ export function DepositDetailPage({ notify, setPage }: { notify: (message: strin
         </div>
       </section>
       <div className="bottom-action">
-        <span>Total tunai: {formatMoney(deposit.payment_summary.cash)} | Total QRIS: {formatMoney(deposit.payment_summary.qris)} | <b>Total: {formatMoney(deposit.digital_total)}</b></span>
+        <span>Total efectivo: {formatMoney(deposit.payment_summary.cash)} | Total transferencias: {formatMoney(deposit.payment_summary.qris)} | <b>Total: {formatMoney(deposit.digital_total)}</b></span>
         {deposit.status === 'pending' && (
           <>
             <button className="danger-btn" onClick={handleReject}>Rechazar entrega</button>

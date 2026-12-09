@@ -4,7 +4,7 @@ import type { ConsentMethod } from '../../../app/offline/offlineDb'
 import { formatSerial } from '../../../app/ocr/meterSerial'
 import { Icon } from '../../../components/Icon'
 import type { SetPage } from '../../../types'
-import { normalizeColombianPhone } from '../../../utils/locale'
+import { normalizeColombianPhone, todayInColombia } from '../../../utils/locale'
 import { CameraCapture } from '../components/CameraCapture'
 import { SignaturePad, type SignaturePadHandle } from '../components/SignaturePad'
 import { CONSENT_TEXT_VERSION, consentText } from '../data/consentText'
@@ -210,7 +210,7 @@ export function FieldScanPage({ activePeriod, customers, isLoading = false, noti
           </label>
           <label>
             Fecha de fabricación (opcional)
-            <input max={new Date().toISOString().slice(0, 10)} onChange={(e) => setFecha(e.target.value)} type="date" value={fecha} />
+            <input max={todayInColombia()} onChange={(e) => setFecha(e.target.value)} type="date" value={fecha} />
           </label>
           <button className="primary" data-testid="scan-search" disabled={isLoading} onClick={buscarSerie} type="button"><Icon name="search" />{isLoading ? 'Cargando su ruta…' : 'Buscar suscriptor'}</button>
         </div>

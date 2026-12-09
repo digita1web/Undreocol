@@ -5,7 +5,7 @@ import { PageHeader } from '../../../components/PageHeader'
 import { StatCard } from '../../../components/StatCard'
 import { TableCard } from '../../../components/TableCard'
 import { financeRepository, type CreateExpensePayload, type Expense, type FinanceCashAccount, type UpdateExpensePayload } from '../../../app/services/financeRepository'
-import { formatMoney } from '../../../utils/locale'
+import { formatMoney, todayInColombia } from '../../../utils/locale'
 
 export function ExpensesPage({ notify }: { notify: (message: string) => void }) {
   const [accounts, setAccounts] = useState<FinanceCashAccount[]>([])
@@ -85,8 +85,9 @@ export function ExpensesPage({ notify }: { notify: (message: string) => void }) 
           onClose={() => setIsModalOpen(false)}
           onSave={async (payload) => {
             try {
-              const expense = await financeRepository.createExpense(payload)
-              await financeRepository.postExpense(expense.id)
+              // Un solo paso en el servidor: si el saldo no alcanza, no queda un borrador suelto.
+              const expense = await financeRepository.createExpense({ ...payload, register_now: true })
+              if (expense.status === 'draft') await financeRepository.postExpense(expense.id)   // modo demostración
               await refetch()
               setIsModalOpen(false)
               notify('Gasto guardado; el saldo y el resumen se actualizaron.')
@@ -127,7 +128,7 @@ function ExpenseModal({
   onClose: () => void
   onSave: (payload: ExpenseFormPayload) => void | Promise<void>
 }) {
-  const [expenseDate, setExpenseDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [expenseDate, setExpenseDate] = useState(() => todayInColombia())
   const [category, setCategory] = useState('Mantenimiento')
   const [description, setDescription] = useState('')
   const [cashAccountId, setCashAccountId] = useState(accounts[0]?.id ?? 1)
@@ -178,19 +179,19 @@ function ExpenseModal({
         <div className="modal-head">
           <div>
             <h2>Registrar gasto</h2>
-            <p>Registre un gasto de operación. Queda como borrador hasta que se registre en caja.</p>
+            <p>Al guardar, el gasto se registra en la caja elegida y baja su saldo. Si se equivoca, anúlelo: queda la reversión en el historial.</p>
           </div>
           <button className="icon-btn" onClick={onClose} type="button"><Icon name="close" /></button>
         </div>
         <div className="modal-grid">
-          <label>Fecha<input onChange={(event) => setExpenseDate(event.target.value)} required type="date" value={expenseDate} /></label>
+          <label>Fecha<input max={todayInColombia()} onChange={(event) => setExpenseDate(event.target.value)} required type="date" value={expenseDate} /></label>
           <label>Descripción<textarea onChange={(event) => setDescription(event.target.value)} required value={description} /></label>
           <label>
             Caja de origen
             <select className="input-select" onChange={(event) => setCashAccountId(Number(event.target.value))} value={cashAccountId}>
               {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
             </select>
-            <span className="helper">Saldo Tersedia: {formatMoney(availableBalance)}</span>
+            <span className="helper">Saldo disponible: {formatMoney(availableBalance)}</span>
           </label>
           <label>Categoría<input onChange={(event) => setCategory(event.target.value)} required value={category} /></label>
           <label>Valor<input min="0" onChange={(event) => setAmount(event.target.value)} required type="number" value={amount} /></label>
@@ -211,9 +212,9 @@ function ExpenseModal({
         </div>
         <div className="modal-foot">
           <div className="mini-summary">
-            <span>Saldo Saat Ini {formatMoney(availableBalance)}</span>
+            <span>Saldo actual {formatMoney(availableBalance)}</span>
             <span>Gasto -{formatMoney(Number(amount || 0))}</span>
-            <b>Saldo Setelah Diposting {formatMoney(availableBalance - Number(amount || 0))}</b>
+            <b>Saldo después del gasto {formatMoney(availableBalance - Number(amount || 0))}</b>
           </div>
           <button className="ghost" onClick={onClose} type="button">Cancelar</button>
           <button className="primary" type="submit">Guardar gasto</button>

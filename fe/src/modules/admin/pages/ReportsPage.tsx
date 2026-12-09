@@ -49,6 +49,9 @@ export function ReportsPage({ notify, setPage }: { notify: (message: string) => 
   const [month, setMonth] = useState(() => formatMonth(currentPeriod()))
   const [year, setYear] = useState(() => String(new Date().getFullYear()))
   const [report, setReport] = useState(EMPTY_REPORT)
+  // Mientras llegan los movimientos no se exporta ni se imprime: antes, pulsar «PDF» en ese
+  // momento respondía «No hay movimientos» aunque sí los hubiera.
+  const [cargadoPara, setCargadoPara] = useState('')
   const [header, setHeader] = useState<ReportHeader>({ city: '', orgLine1: '', orgLine2: '', orgName: 'Acueducto comunitario', signatoryName: '', signatoryTitle: '' })
 
   useEffect(() => {
@@ -90,13 +93,16 @@ export function ReportsPage({ notify, setPage }: { notify: (message: string) => 
 
   useEffect(() => {
     let active = true
+    const clave = requestedPeriods.join(',')
     void aggregateReports(requestedPeriods)
       .then((nextReport) => { if (active) setReport(nextReport) })
       .catch((error) => { if (active) notify(error instanceof Error ? error.message : 'No se pudo cargar el informe.') })
+      .finally(() => { if (active) setCargadoPara(clave) })
 
     return () => { active = false }
   }, [notify, requestedPeriods])
 
+  const isLoading = cargadoPara !== requestedPeriods.join(',')
   const hasReportRows = report.income_rows.length > 0 || report.expense_rows.length > 0
 
   const combinedRows = useMemo(() => {
@@ -135,7 +141,9 @@ export function ReportsPage({ notify, setPage }: { notify: (message: string) => 
     const payload = { fileName: `reporte-${month.toLowerCase()}-${year}.${kind === 'pdf' ? 'pdf' : 'doc'}`, header, meta: [header.orgName, `Periodo: ${periodLabel}`], rows: exportRows, title: 'Informe financiero y operativo' }
 
     if (kind === 'pdf') {
-      void downloadPdfReport(payload).then(() => notify('Informe PDF generado.'))
+      void downloadPdfReport(payload)
+        .then(() => notify('Informe PDF generado.'))
+        .catch(() => notify('No se pudo generar el PDF. Intente de nuevo o use «Imprimir informe».'))
     } else {
       downloadWordReport(payload)
       notify('Informe Word generado.')
@@ -164,9 +172,9 @@ export function ReportsPage({ notify, setPage }: { notify: (message: string) => 
       <PageHeader
         action={(
           <div className="button-group">
-            <button className="ghost" onClick={printFormalReport}><Icon name="print" />Imprimir informe</button>
-            <button className="ghost" onClick={() => downloadReport('pdf')}><Icon name="download" />PDF</button>
-            <button className="primary" onClick={() => downloadReport('word')}><Icon name="download" />Word</button>
+            <button className="ghost" disabled={isLoading} onClick={printFormalReport}><Icon name="print" />Imprimir informe</button>
+            <button className="ghost" disabled={isLoading} onClick={() => downloadReport('pdf')}><Icon name="download" />PDF</button>
+            <button className="primary" disabled={isLoading} onClick={() => downloadReport('word')}><Icon name="download" />Word</button>
           </div>
         )}
         title="Informe mensual"
@@ -192,7 +200,11 @@ export function ReportsPage({ notify, setPage }: { notify: (message: string) => 
           <p>Diferencia total en entregas verificadas del periodo: {formatMoney(report.discrepancy_total)} en {report.verified_deposit_count} entregas.</p>
         </section>
       )}
-      {!hasReportRows ? (
+      {isLoading ? (
+        <section className="panel empty-state period-empty-state" role="status">
+          <h3>Cargando el informe de {periodLabel}…</h3>
+        </section>
+      ) : !hasReportRows ? (
         <section className="panel empty-state period-empty-state">
           <h3>No hay datos para el informe</h3>
           <p>No hay movimientos en {periodLabel}.</p>

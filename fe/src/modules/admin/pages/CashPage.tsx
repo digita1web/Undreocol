@@ -4,7 +4,7 @@ import { PageHeader } from '../../../components/PageHeader'
 import { StatCard } from '../../../components/StatCard'
 import { TableCard } from '../../../components/TableCard'
 import { financeRepository, type CashTransaction, type CreateCashIncomePayload, type FinanceCashAccount } from '../../../app/services/financeRepository'
-import { formatDateTime, formatMoney } from '../../../utils/locale'
+import { formatDateTime, formatMoney, todayInColombia } from '../../../utils/locale'
 
 export function CashPage({ notify }: { notify: (message: string) => void }) {
   const [accounts, setAccounts] = useState<FinanceCashAccount[]>([])
@@ -219,7 +219,7 @@ function IncomeModal({
 }) {
   const [accountId, setAccountId] = useState(activeAccountId)
   const [amount, setAmount] = useState('1000000')
-  const [occurredAt, setOccurredAt] = useState(() => new Date().toISOString().slice(0, 10))
+  const [occurredAt, setOccurredAt] = useState(() => todayInColombia())
   const [description, setDescription] = useState('Saldo inicial de operación del mes')
   const [isOpeningBalance, setIsOpeningBalance] = useState(false)
   const hasOpeningBalance = openingBalanceAccountIds.includes(accountId)

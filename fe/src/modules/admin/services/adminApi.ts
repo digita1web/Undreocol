@@ -418,6 +418,14 @@ export async function deleteAdminCustomer(customerId: string): Promise<void> {
   await apiService.customers.remove(customerId)
 }
 
+/**
+ * Ley 1581: el suscriptor retira su autorización. Se borran su celular y su correo; la constancia
+ * (firma, fecha y quién la retiró) se conserva y queda en el registro de actividad.
+ */
+export async function revokeCustomerConsent(customerCode: string): Promise<void> {
+  await apiRequest(`/admin/customers/${encodeURIComponent(customerCode)}/consent`, { method: 'DELETE' })
+}
+
 export async function getAdminCustomerDetail(customerCode: string, signal?: AbortSignal): Promise<AdminCustomerDetail> {
   if (appEnvironment.useMockApi) {
     const customer = (await apiService.customers.list(signal)).find((item) => item.id === customerCode)
@@ -470,6 +478,8 @@ export async function getAdminCustomerDetail(customerCode: string, signal?: Abor
       meter_serial?: string | null
       meter_manufactured_on?: string | null
       contact_phone?: string | null
+      contact_email?: string | null
+      contact_consent_at?: string | null
     }
     history: LaravelBillDetail[]
   }
@@ -482,6 +492,8 @@ export async function getAdminCustomerDetail(customerCode: string, signal?: Abor
     joinedAt: payload.customer.joined_at ?? undefined,
     name: payload.customer.name,
     contactPhone: payload.customer.contact_phone ?? null,
+    contactEmail: payload.customer.contact_email ?? null,
+    contactConsentAt: payload.customer.contact_consent_at ?? null,
     documentNumber: payload.customer.document_number ?? null,
     lote: payload.customer.lote ?? null,
     meterManufacturedOn: payload.customer.meter_manufactured_on ?? null,

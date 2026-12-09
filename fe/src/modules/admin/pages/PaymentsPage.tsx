@@ -1,11 +1,11 @@
-import { useEffect, useEffectEvent, useState, type FormEvent } from 'react'
+import { useEffect, useEffectEvent, useState, type FormEvent, useRef } from 'react'
 import { Badge } from '../../../components/Badge'
 import { Icon } from '../../../components/Icon'
 import { PageHeader } from '../../../components/PageHeader'
 import { StatCard } from '../../../components/StatCard'
 import { TableCard } from '../../../components/TableCard'
 import { currentPeriod, formatPeriodLabel } from '../../../utils/periods'
-import { formatDateTime, formatMoney, formatPeriod } from '../../../utils/locale'
+import { formatDateTime, formatMoney, formatPeriod, todayInColombia } from '../../../utils/locale'
 import {
   listOfficePayments,
   openPaymentProof,
@@ -21,11 +21,8 @@ import {
 const PROOF_MAX_BYTES = 2 * 1024 * 1024
 const PROOF_TYPES = ['image/jpeg', 'image/png', 'application/pdf']
 
-function todayIso() {
-  // Local calendar date (America/Bogota on the office PC), not UTC.
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-}
+/** Hoy en Colombia (aunque el reloj de Windows esté en otra zona). */
+const todayIso = () => todayInColombia()
 
 /**
  * Office cash desk: the subscriber pays by Nequi, Daviplata or bank transfer
@@ -45,11 +42,18 @@ export function PaymentsPage({ notify }: { notify: (message: string) => void }) 
 
   const enabledMethods = methods.filter((method) => method.enabled)
 
+  // Cada consulta lleva un número; solo se muestra la respuesta de la ÚLTIMA. Así, si la lista
+  // inicial llega tarde (PC lento), no reemplaza la búsqueda del administrador y no se registra
+  // un pago en la fila de otro suscriptor.
+  const ultimaConsulta = useRef(0)
+
   async function runSearch(event?: FormEvent) {
     event?.preventDefault()
+    const numero = ++ultimaConsulta.current
     setIsSearching(true)
     try {
       const result = await searchPayableBills(search)
+      if (numero !== ultimaConsulta.current) return
       setBills(result.bills)
       setMethods(result.methods)
       if (result.bills.length === 0) notify('No hay facturas pendientes con ese criterio.')
@@ -63,9 +67,11 @@ export function PaymentsPage({ notify }: { notify: (message: string) => void }) 
   useEffect(() => {
     const controller = new AbortController()
     // Load the method list (and the oldest pending bills) on entry.
+    const numero = ++ultimaConsulta.current
     void searchPayableBills('', controller.signal).then((result) => {
-      setBills(result.bills)
       setMethods(result.methods)
+      if (numero !== ultimaConsulta.current) return   // el administrador ya buscó: se respeta su búsqueda
+      setBills(result.bills)
     }).catch((error: unknown) => {
       if (error instanceof DOMException && error.name === 'AbortError') return
       notifyEvent(error instanceof Error ? error.message : 'No se pudieron cargar las facturas pendientes.')

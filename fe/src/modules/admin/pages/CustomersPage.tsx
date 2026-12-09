@@ -1,4 +1,5 @@
 import { useDeferredValue, useEffect, useState, type FormEvent } from 'react'
+import { todayInColombia } from '../../../utils/locale'
 import { Badge } from '../../../components/Badge'
 import { Icon } from '../../../components/Icon'
 import { PageHeader } from '../../../components/PageHeader'
@@ -228,6 +229,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
       rtId: customer.rtId,
       officeConsent: false,
     })
+    setApiError(null)
     setIsAddModalOpen(true)
   }
 
@@ -240,7 +242,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
               <Icon name="map" />
               Zonas
             </button>
-            <button className="primary" onClick={() => { setEditingCustomerId(null); setForm(defaultForm); setIsAddModalOpen(true) }}>
+            <button className="primary" onClick={() => { setEditingCustomerId(null); setForm(defaultForm); setApiError(null); setIsAddModalOpen(true) }}>
               <Icon name="plus" />
               Agregar suscriptor
             </button>
@@ -254,9 +256,9 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
         <StatCard stat={{ label: 'Suscriptores activos', value: String(summary.active), tone: 'green' }} />
         <StatCard stat={{ label: 'Requieren atención', value: String(summary.attention), tone: 'orange' }} />
       </section>
-      {apiError && (
-        <section className="error-panel compact-error">
-          <strong>El servidor no está sincronizado por completo</strong>
+      {apiError && !isAddModalOpen && (
+        <section className="error-panel compact-error" role="alert">
+          <strong>No se pudo completar</strong>
           <p>{apiError}</p>
         </section>
       )}
@@ -332,15 +334,17 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
       {isAddModalOpen && (
         <div className="modal-backdrop" role="presentation">
           <form className="modal customer-modal" onSubmit={submitCustomer}>
+            {/* El motivo del rechazo se muestra AQUÍ: con la ventana abierta, lo de atrás no se lee. */}
             <div className="modal-head">
               <div>
                 <h2>{editingCustomerId ? 'Editar suscriptor' : 'Agregar suscriptor'}</h2>
                 <p>{editingCustomerId ? 'Escriba los datos del suscriptor.' : 'El código del suscriptor se asigna automáticamente al guardar.'}</p>
               </div>
-              <button className="icon-btn" onClick={() => { setIsAddModalOpen(false); setEditingCustomerId(null); setForm(defaultForm) }} type="button">
+              <button className="icon-btn" onClick={() => { setIsAddModalOpen(false); setEditingCustomerId(null); setForm(defaultForm); setApiError(null) }} type="button">
                 <Icon name="close" />
               </button>
             </div>
+            {apiError && <p className="error-panel" data-testid="customer-form-error" role="alert">{apiError}</p>}
             <div className="modal-grid">
               {editingCustomerId && (
                 <label>
@@ -461,7 +465,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
               </label>
               <label>
                 Fecha de fabricación del medidor
-                <input max={new Date().toISOString().slice(0, 10)} onChange={(event) => updateField('meterManufacturedOn', event.target.value)} type="date" value={form.meterManufacturedOn ?? ''} />
+                <input max={todayInColombia()} onChange={(event) => updateField('meterManufacturedOn', event.target.value)} type="date" value={form.meterManufacturedOn ?? ''} />
               </label>
               <label>
                 Celular WhatsApp
@@ -480,7 +484,7 @@ export function CustomersPage({ notify, onAddCustomer, onDeleteCustomer, onUpdat
             </div>
             <div className="modal-foot">
               <span className="helper">Los datos se guardan en el servidor. Si no hay conexión, verá un mensaje de error.</span>
-              <button className="ghost" onClick={() => { setIsAddModalOpen(false); setEditingCustomerId(null); setForm(defaultForm) }} type="button">
+              <button className="ghost" onClick={() => { setIsAddModalOpen(false); setEditingCustomerId(null); setForm(defaultForm); setApiError(null) }} type="button">
                 Cancelar
               </button>
               <button className="primary" disabled={isSaving} type="submit">

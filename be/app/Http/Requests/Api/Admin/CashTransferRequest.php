@@ -17,7 +17,7 @@ class CashTransferRequest extends FormRequest
             'amount' => ['required', 'integer', 'min:1'],
             'description' => ['required', 'string', 'max:2000'],
             'from_account_id' => ['required', 'integer', 'different:to_account_id', 'exists:cash_accounts,id'],
-            'occurred_at' => ['required', 'date'],
+            'occurred_at' => ['required', 'date', 'before_or_equal:today'],
             'to_account_id' => ['required', 'integer', 'different:from_account_id', 'exists:cash_accounts,id'],
         ];
     }

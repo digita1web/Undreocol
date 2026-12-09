@@ -35,7 +35,7 @@ export default defineConfig({
         orientation: 'any',
         scope: '/',
         start_url: '/',
-        lang: 'id-ID',
+        lang: 'es-CO',
         categories: ['utilities', 'productivity'],
         icons: [
           {

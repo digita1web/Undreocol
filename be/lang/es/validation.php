@@ -4,6 +4,12 @@
 // UndreoCol; cualquier regla no listada cae al inglés (fallback_locale).
 
 return [
+    'after' => 'El campo :attribute debe ser una fecha posterior a :date.',
+    'before' => 'El campo :attribute debe ser una fecha anterior a :date.',
+    'before_or_equal' => 'La :attribute no puede ser una fecha futura.',
+    'regex' => 'El formato del campo :attribute no es válido.',
+    'uuid' => 'El campo :attribute debe ser un identificador válido.',
+    'url' => 'El campo :attribute debe ser una dirección web válida.',
     'accepted' => 'Debe aceptar el campo :attribute.',
     'after_or_equal' => 'El campo :attribute debe ser una fecha igual o posterior a :date.',
     'alpha_dash' => 'El campo :attribute solo puede tener letras, números, guiones y guiones bajos.',
@@ -58,6 +64,19 @@ return [
     'unique' => 'El campo :attribute ya está registrado.',
 
     'attributes' => [
+        'lote' => 'lote',
+        'client_uuid' => 'identificador del envío',
+        'accepted_at' => 'fecha de la autorización',
+        'recorded_at' => 'fecha de la lectura',
+        'category' => 'categoría',
+        'cash_account_id' => 'caja',
+        'reference' => 'número de comprobante',
+        'meter_serial' => 'serie del medidor',
+        'document_number' => 'cédula',
+        'meter_manufactured_on' => 'fecha de fabricación del medidor',
+        'occurred_at' => 'fecha del movimiento',
+        'expense_date' => 'fecha del gasto',
+        'paid_at' => 'fecha en que se recibió el dinero',
         'address' => 'dirección',
         'amount' => 'valor',
         'code' => 'código',

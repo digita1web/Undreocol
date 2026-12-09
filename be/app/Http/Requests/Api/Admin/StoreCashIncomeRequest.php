@@ -18,7 +18,7 @@ class StoreCashIncomeRequest extends FormRequest
             'amount' => ['required', 'integer', 'min:1'],
             'description' => ['required', 'string', 'max:2000'],
             'is_opening_balance' => ['sometimes', 'boolean'],
-            'occurred_at' => ['required', 'date'],
+            'occurred_at' => ['required', 'date', 'before_or_equal:today'],
         ];
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Admin\PostExpenseRequest;
 use App\Http\Requests\Api\Admin\StoreExpenseRequest;
@@ -42,14 +44,30 @@ class ExpenseController extends Controller
 
     public function store(StoreExpenseRequest $request): JsonResponse
     {
-        $validated = $request->safe()->except('proof');
+        $validated = $request->safe()->except(['proof', 'register_now']);
+        $registrar = $request->boolean('register_now');
         $validated['proof_path'] = $request->file('proof')?->store('expense-proofs', 'public');
         $validated['status'] = 'draft';
-        $expense = Expense::create([...$validated, 'created_by' => $request->user()->id]);
+        try {
+            // Todo o nada: si no alcanza el saldo, no queda un borrador suelto ni un soporte huérfano.
+            $expense = DB::transaction(function () use ($validated, $registrar, $request) {
+                $expense = Expense::create([...$validated, 'created_by' => $request->user()->id]);
+                if ($registrar) {
+                    $this->expenseService->post($expense, [], $request->user());
+                }
+
+                return $expense;
+            });
+        } catch (\Throwable $error) {
+            if (! empty($validated['proof_path'])) {
+                Storage::disk('public')->delete($validated['proof_path']);
+            }
+            throw $error;
+        }
 
         return response()->json([
-            'data' => new ExpenseResource($expense->load(['cashAccount', 'creator'])),
-            'message' => 'Borrador de gasto creado.',
+            'data' => new ExpenseResource($expense->fresh(['cashAccount', 'creator'])),
+            'message' => $registrar ? 'Gasto registrado en caja.' : 'Borrador de gasto creado.',
         ], 201);
     }
 

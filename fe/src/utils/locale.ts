@@ -14,6 +14,15 @@ export const CURRENCY_SYMBOL = '$'
 
 const numberFormat = new Intl.NumberFormat(APP_LOCALE, { maximumFractionDigits: 0 })
 
+/**
+ * «Hoy» en Colombia como AAAA-MM-DD. NUNCA usar new Date().toISOString().slice(0, 10): eso es la
+ * fecha de Londres (UTC) y desde las 7 p. m. ya es mañana (un gasto del 31 de diciembre caería en
+ * el informe de enero). Se calcula con la zona de Bogotá aunque el reloj de Windows esté en otra.
+ */
+export function todayInColombia(now: Date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { day: '2-digit', month: '2-digit', timeZone: APP_TIME_ZONE, year: 'numeric' }).format(now)
+}
+
 /** 12500 -> "$ 12.500" (no decimals; the peso has no cents in practice). */
 export function formatMoney(value: number | null | undefined) {
   return `${CURRENCY_SYMBOL} ${numberFormat.format(Math.round(Number(value) || 0))}`

@@ -98,6 +98,8 @@ export interface CashAccount {
 }
 
 export interface CreateExpensePayload {
+  /** Guardar y registrar en caja en un solo paso (todo o nada en el servidor). */
+  register_now?: boolean
   expense_date: string
   category: string
   description: string

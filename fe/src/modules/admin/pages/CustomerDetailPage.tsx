@@ -3,7 +3,7 @@ import { Badge } from '../../../components/Badge'
 import { Icon } from '../../../components/Icon'
 import { PageHeader } from '../../../components/PageHeader'
 import { TableCard } from '../../../components/TableCard'
-import { getAdminCustomerDetail, type AdminCustomerDetail } from '../services/adminApi'
+import { getAdminCustomerDetail, revokeCustomerConsent, type AdminCustomerDetail } from '../services/adminApi'
 import type { Customer, SetPage } from '../../../types'
 import { formatLongDate, formatMoney, formatMonthYear } from '../../../utils/locale'
 import { formatSerial } from '../../../app/ocr/meterSerial'
@@ -13,7 +13,26 @@ export function CustomerDetailPage({ setPage }: { setPage: SetPage }) {
   const [detail, setDetail] = useState<AdminCustomerDetail | null>(null)
   const [error, setError] = useState('')
   const [pageNumber, setPageNumber] = useState(1)
+  const [confirmarRetiro, setConfirmarRetiro] = useState(false)
+  const [retirando, setRetirando] = useState(false)
+  const [avisoRetiro, setAvisoRetiro] = useState('')
+  const [recarga, setRecarga] = useState(0)
   const pageSize = 15
+
+  async function retirarAutorizacion() {
+    setRetirando(true)
+    setAvisoRetiro('')
+    try {
+      await revokeCustomerConsent(selectedCustomer.id)
+      setConfirmarRetiro(false)
+      setAvisoRetiro('Autorización retirada. Se borraron el celular y el correo; ya no se le enviarán recibos.')
+      setRecarga((n) => n + 1)
+    } catch (fallo) {
+      setAvisoRetiro(fallo instanceof Error ? fallo.message : 'No se pudo retirar la autorización.')
+    } finally {
+      setRetirando(false)
+    }
+  }
 
   useEffect(() => {
     if (!selectedCustomer.id) {
@@ -28,7 +47,7 @@ export function CustomerDetailPage({ setPage }: { setPage: SetPage }) {
         setError(fetchError instanceof Error ? fetchError.message : 'No se pudo cargar el detalle del suscriptor.')
       })
     return () => controller.abort()
-  }, [selectedCustomer.id])
+  }, [selectedCustomer.id, recarga])
 
   const customer = detail?.customer ?? selectedCustomer
   const area = parseCustomerArea(customer.area)
@@ -63,7 +82,22 @@ export function CustomerDetailPage({ setPage }: { setPage: SetPage }) {
             <span><small>Lote</small><b>{detail?.customer.lote || '-'}</b></span>
             <span><small>Cédula</small><b>{detail?.customer.documentNumber ? Number(detail.customer.documentNumber).toLocaleString('es-CO') : 'Sin registrar'}</b></span>
             <span><small>Celular WhatsApp</small><b>{detail?.customer.contactPhone || 'Sin autorizar'}</b></span>
+            {detail?.customer.contactEmail && <span><small>Correo</small><b>{detail.customer.contactEmail}</b></span>}
+            {detail?.customer.contactConsentAt && <span><small>Autorizó sus datos</small><b>{formatDate(detail.customer.contactConsentAt.slice(0, 10))}</b></span>}
           </div>
+          {(detail?.customer.contactPhone || detail?.customer.contactEmail) && !confirmarRetiro && (
+            <button className="ghost small danger" data-testid="retirar-autorizacion" onClick={() => setConfirmarRetiro(true)} type="button">Retirar autorización de datos</button>
+          )}
+          {confirmarRetiro && (
+            <div className="update-confirm" role="alertdialog" aria-label="Confirmar retiro de la autorización">
+              <p><strong>¿El suscriptor pidió que ya no le escriban?</strong> Se borran su celular y su correo, y no se le podrán enviar recibos por WhatsApp ni correo hasta que autorice de nuevo. La constancia de la autorización se conserva (Ley 1581).</p>
+              <div className="update-actions">
+                <button className="primary small" disabled={retirando} onClick={() => void retirarAutorizacion()} type="button">{retirando ? 'Retirando...' : 'Sí, retirar la autorización'}</button>
+                <button className="ghost small" disabled={retirando} onClick={() => setConfirmarRetiro(false)} type="button">Cancelar</button>
+              </div>
+            </div>
+          )}
+          {avisoRetiro && <p className="setting-card-note" role="status">{avisoRetiro}</p>}
         </article>
 
         <article className="panel current-bill-card">

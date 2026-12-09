@@ -198,7 +198,7 @@ export function PamsimasProfilePage({
               {members.map((member, index) => (
                 <div className="faq-admin-item profile-admin-soft-field" key={`${member.id}-${index}`}>
                   <div className="profile-admin-member-head">
-                    <strong>Pengurus {index + 1}</strong>
+                    <strong>Directivo {index + 1}</strong>
                     <button className="danger-link" onClick={() => setMembers((current) => current.filter((_, i) => i !== index))} type="button">Eliminar</button>
                   </div>
                   <label>
