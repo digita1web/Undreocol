@@ -18,7 +18,7 @@ const SERVICIO_LOCAL = 'http://127.0.0.1:8081'   // el sitio de Caddy que solo e
 export class FallaTunel extends Error {}
 
 export function configurado(env) {
-  return Boolean(env.CF_API_TOKEN && env.CF_CUENTA)
+  return Boolean(env.CF_API_TOKEN)
 }
 
 export function validarSub(sub) {
@@ -53,16 +53,21 @@ async function llamar(env, metodo, ruta, cuerpo) {
   return datos.result
 }
 
+/**
+ * La zona del dominio y la cuenta de Cloudflare a la que pertenece. Los túneles se crean en ESA cuenta (la
+ * del dominio), que puede ser distinta de la cuenta donde vive este servidor: por eso no se configura a
+ * mano, se toma de la zona (así nunca puede quedar desalineada).
+ */
 async function zona(env) {
   const zonas = await llamar(env, 'GET', `/zones?name=${encodeURIComponent(dominio(env))}`)
-  if (!Array.isArray(zonas) || zonas.length !== 1) throw new FallaTunel(`No encontré la zona «${dominio(env)}» con el permiso de Cloudflare configurado.`)
-  return zonas[0].id
+  if (!Array.isArray(zonas) || zonas.length !== 1 || !zonas[0].account?.id) throw new FallaTunel(`No encontré la zona «${dominio(env)}» con el permiso de Cloudflare configurado (el token debe ser de la cuenta donde está el dominio).`)
+  return { id: zonas[0].id, cuenta: zonas[0].account.id }
 }
 
 const nombreTunel = (sub) => `undreocol-${sub}`
 
-async function buscarTunel(env, sub) {
-  const lista = await llamar(env, 'GET', `/accounts/${env.CF_CUENTA}/cfd_tunnel?is_deleted=false&name=${encodeURIComponent(nombreTunel(sub))}`)
+async function buscarTunel(env, cuenta, sub) {
+  const lista = await llamar(env, 'GET', `/accounts/${cuenta}/cfd_tunnel?is_deleted=false&name=${encodeURIComponent(nombreTunel(sub))}`)
   return (lista || []).find((t) => t.name === nombreTunel(sub)) || null
 }
 
@@ -74,9 +79,9 @@ async function buscarDns(env, zonaId, host) {
 /** Crea (o reutiliza) el túnel y su dirección. Devuelve { id, host }. */
 export async function crearTunel(env, subEntrada) {
   const sub = validarSub(subEntrada)
-  const zonaId = await zona(env)
+  const { id: zonaId, cuenta } = await zona(env)
   const host = `${sub}.${dominio(env)}`
-  let tunel = await buscarTunel(env, sub)
+  let tunel = await buscarTunel(env, cuenta, sub)
   const registro = await buscarDns(env, zonaId, host)
   // ANTES de crear nada: si la dirección ya es de otro registro (o de un túnel que no es este), no se sigue.
   if (registro && !(tunel && registro.type === 'CNAME' && registro.content === `${tunel.id}.cfargotunnel.com`)) {
@@ -84,11 +89,11 @@ export async function crearTunel(env, subEntrada) {
   }
   if (!tunel) {
     const secreto = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
-    tunel = await llamar(env, 'POST', `/accounts/${env.CF_CUENTA}/cfd_tunnel`, { name: nombreTunel(sub), config_src: 'cloudflare', tunnel_secret: secreto })
+    tunel = await llamar(env, 'POST', `/accounts/${cuenta}/cfd_tunnel`, { name: nombreTunel(sub), config_src: 'cloudflare', tunnel_secret: secreto })
   }
   const destino = `${tunel.id}.cfargotunnel.com`
   // Qué recibe el túnel: solo este nombre; todo lo demás, 404.
-  await llamar(env, 'PUT', `/accounts/${env.CF_CUENTA}/cfd_tunnel/${tunel.id}/configurations`, {
+  await llamar(env, 'PUT', `/accounts/${cuenta}/cfd_tunnel/${tunel.id}/configurations`, {
     config: { ingress: [{ hostname: host, service: SERVICIO_LOCAL, originRequest: { connectTimeout: 10 } }, { service: 'http_status:404' }] },
   })
   if (!registro) {
@@ -102,7 +107,8 @@ export async function crearTunel(env, subEntrada) {
 /** Token de conexión del PC (secreto). Solo se entrega al PC autenticado; nunca se guarda ni se registra. */
 export async function tokenTunel(env, tunelId) {
   if (!/^[0-9a-f-]{36}$/i.test(String(tunelId || ''))) throw new FallaTunel('Identificador de túnel inválido.')
-  const token = await llamar(env, 'GET', `/accounts/${env.CF_CUENTA}/cfd_tunnel/${tunelId}/token`)
+  const { cuenta } = await zona(env)
+  const token = await llamar(env, 'GET', `/accounts/${cuenta}/cfd_tunnel/${tunelId}/token`)
   if (typeof token !== 'string' || token.length < 40) throw new FallaTunel('Cloudflare no devolvió el token del túnel.')
   return token
 }
@@ -110,15 +116,15 @@ export async function tokenTunel(env, tunelId) {
 /** Corta y borra el túnel y su DNS (solo si son de este túnel). Es lo que revoca el acceso de inmediato. */
 export async function quitarTunel(env, subEntrada) {
   const sub = validarSub(subEntrada)
-  const zonaId = await zona(env)
+  const { id: zonaId, cuenta } = await zona(env)
   const host = `${sub}.${dominio(env)}`
-  const tunel = await buscarTunel(env, sub)
+  const tunel = await buscarTunel(env, cuenta, sub)
   const registro = await buscarDns(env, zonaId, host)
   if (registro && tunel && registro.type === 'CNAME' && registro.content === `${tunel.id}.cfargotunnel.com`) {
     await llamar(env, 'DELETE', `/zones/${zonaId}/dns_records/${registro.id}`)
   }
   if (tunel) {
-    await llamar(env, 'DELETE', `/accounts/${env.CF_CUENTA}/cfd_tunnel/${tunel.id}/connections`)   // cierra lo abierto
-    await llamar(env, 'DELETE', `/accounts/${env.CF_CUENTA}/cfd_tunnel/${tunel.id}`)
+    await llamar(env, 'DELETE', `/accounts/${cuenta}/cfd_tunnel/${tunel.id}/connections`)   // cierra lo abierto
+    await llamar(env, 'DELETE', `/accounts/${cuenta}/cfd_tunnel/${tunel.id}`)
   }
 }

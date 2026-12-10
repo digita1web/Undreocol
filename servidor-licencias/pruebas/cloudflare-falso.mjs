@@ -26,8 +26,10 @@ http.createServer((req, res) => {
     if (req.headers.authorization !== `Bearer ${TOKEN}`) return error(res, 'Authentication error', 403)
     const datos = cuerpo ? JSON.parse(cuerpo) : {}
     let m
+    // Los túneles solo existen en la cuenta DEL DOMINIO (la que dice la zona): si el servidor usara otra, falla.
+    if (/^\/accounts\//.test(ruta) && !ruta.startsWith('/accounts/cuenta-del-dominio/')) return error(res, 'cuenta equivocada', 404)
     if (ruta === '/zones' && req.method === 'GET') {
-      return responder(res, url.searchParams.get('name') === 'undreocol.com' ? [{ id: 'zona1', name: 'undreocol.com', account: { id: 'cuenta1' } }] : [])
+      return responder(res, url.searchParams.get('name') === 'undreocol.com' ? [{ id: 'zona1', name: 'undreocol.com', account: { id: 'cuenta-del-dominio' } }] : [])
     }
     if ((m = /^\/accounts\/([^/]+)\/cfd_tunnel$/.exec(ruta))) {
       if (req.method === 'GET') {

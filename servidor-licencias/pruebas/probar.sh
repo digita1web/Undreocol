@@ -21,7 +21,7 @@ PUB="$(HOME="$TMP" php ../scripts/licencias/licencia.php crear-llaves | tail -1)
 ss -ltn | grep -q ":$PUERTO_CF " && bad "el puerto $PUERTO_CF está ocupado (¿una prueba anterior?)"
 node pruebas/cloudflare-falso.mjs $PUERTO_CF > "$TMP/cf.log" 2>&1 & FALSO=$!
 { echo "LLAVE_PRIVADA=$(cat "$TMP/.undreocol/licencia-privada.key")"
-  echo "CF_API_TOKEN=token-de-prueba"; echo "CF_CUENTA=cuenta1"; echo "CF_API_BASE=http://127.0.0.1:$PUERTO_CF"; } > .dev.vars
+  echo "CF_API_TOKEN=token-de-prueba"; echo "CF_API_BASE=http://127.0.0.1:$PUERTO_CF"; } > .dev.vars
 rm -rf .wrangler/state
 npx wrangler d1 migrations apply undreocol-licencias --local >/dev/null 2>&1 || bad "migraciones"
 UNDREOCOL_ADMIN_CLAVE='Prueba-Panel-2026' node crear-admin.mjs --local mateo >/dev/null 2>&1 || bad "crear admin"

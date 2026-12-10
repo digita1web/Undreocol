@@ -87,9 +87,10 @@ else
   cat <<'TXT'
 Sin este permiso todo funciona igual; solo falta el botón «Activar acceso por internet» de cada acueducto.
 Para activarlo (una vez):
-  1. dash.cloudflare.com → Mi perfil → Tokens de API → «Crear token» → «Crear token personalizado».
+  1. Entre a Cloudflare con la cuenta DONDE ESTÁ EL DOMINIO undreocol.com (guardcontrol360@gmail.com), no con la
+     del servidor. dash.cloudflare.com/profile/api-tokens → «Crear token» → «Crear token personalizado».
   2. Permisos (SOLO estos dos):  Cuenta → Cloudflare Tunnel → Editar   y   Zona → DNS → Editar.
-  3. Recursos: Cuenta = la de UndreoCol;  Zona = «Específica» → undreocol.com  (ninguna otra zona).
+  3. Recursos: Cuenta = esa misma (la del dominio);  Zona = «Específica» → undreocol.com  (ninguna otra zona).
   4. Copie el token y ejecute:   cd servidor-licencias && npx wrangler secret put CF_API_TOKEN
 TXT
 fi
