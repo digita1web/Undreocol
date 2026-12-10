@@ -14,6 +14,10 @@ Arreglos que salieron de una auditoría de pruebas automáticas con Playwright (
 - **Descarga desde la página pública:** `publicar_version.sh` sube la app del lector a la publicación «instalador» (comprueba su firma y su huella en GitHub) y la página muestra el botón «Descargar la app del lector» con su huella; el botón solo aparece cuando el archivo ya está publicado. «Conectar un celular» muestra la huella del APK de ese PC. La página aclara ahora que hay dos formas de conectar el celular (app o navegador).
 - La guía del celular ahora comprueba sola el certificado, y «Conectar un celular» explica el error «No se puede acceder a este sitio» y ofrece un QR para unir el celular al wifi.
 
+### Nuevo: preparación para usar UndreoCol con datos móviles (dominio undreocol.com)
+- Se compró el dominio y se probó, contra la cuenta real de Cloudflare, que cada acueducto puede tener su dirección propia (`<acueducto>.undreocol.com`) con certificado público, sin instalar nada en los celulares. Todavía no está en el instalador: ver CONTINUIDAD, fila 6.
+- Herramienta para el proveedor: `scripts/cloudflare/tunel_acueducto.py` crea, consulta o borra el túnel de un acueducto sin pisar nunca registros DNS ajenos.
+
 ### Arreglos
 - **Pagos: la búsqueda ya no se reemplaza sola.** En un PC lento, si se buscaba un suscriptor antes de que terminara de cargar la lista, la lista completa llegaba después y tapaba el resultado, y se podía registrar el pago en la fila de otro suscriptor. Ahora solo se muestra la respuesta de la última consulta.
 - **Fechas en hora de Colombia.** Gastos y Caja proponían la fecha de mañana después de las 7 de la noche (usaban la hora de Londres). Un gasto del 31 de diciembre caía en el informe de enero. Ahora usan la hora de Colombia aunque el reloj de Windows esté mal configurado.
