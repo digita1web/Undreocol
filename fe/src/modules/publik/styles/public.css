@@ -954,6 +954,11 @@ body {
 }
 
 .hero-title-brand {
+  /* El texto lleva degradado recortado al texto (bg-clip-text): sin altura de línea y relleno inferior, el degradado
+     corta los rabillos de la g, la p y la y (el nombre «Aguas» se leía «Aquas»). */
+  line-height: 1.2;
+  padding-bottom: 0.18em;
+  overflow: visible;
   filter:
     drop-shadow(0 2px 0 rgba(255, 255, 255, 0.3))
     drop-shadow(0 18px 38px rgba(2, 6, 23, 0.46))
