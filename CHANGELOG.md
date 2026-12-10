@@ -6,6 +6,9 @@ Aquí anoto lo que va cambiando en UndreoCol, de lo más nuevo a lo más viejo. 
 
 Arreglos que salieron de una auditoría de pruebas automáticas con Playwright (el informe está en `docs/AUDITORIA-QA-2026-12-08.md`). Cada uno tiene ahora una prueba que avisa si vuelve a pasar.
 
+### App del lector: icono de UndreoCol
+- La app del celular mostraba el icono azul genérico de Capacitor. Ahora lleva el símbolo verde de UndreoCol (el mismo de la página y de la app instalada desde el navegador), en icono redondo, cuadrado y adaptable de Android. El APK se volvió a armar con la misma firma de siempre, así que los celulares lo instalan encima del anterior.
+
 ### Página pública: sección de descarga más clara
 - Las dos descargas están en tarjetas separadas y alineadas: **Windows** (instalador .exe, botón blanco principal) y **Android** (app del lector .apk, botón de contorno del mismo tamaño). Cada una trae su icono, versión o peso y botón; en el celular se apilan.
 - Cada tarjeta muestra la **huella SHA‑256** en letra monoespaciada con un botón «Copiar». El aviso «Windows protegió su PC» queda a la derecha, alineado con las tarjetas.
