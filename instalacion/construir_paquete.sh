@@ -3,7 +3,7 @@
 #
 # Contiene el programa ya compilado (frontend en fe/dist, backend con las
 # dependencias de Composer SIN las de desarrollo) y los scripts de instalación.
-# PHP, Caddy y restic NO van dentro: el instalador los descarga de sus sitios
+# PHP, Caddy, restic y cloudflared NO van dentro: el instalador los descarga de sus sitios
 # oficiales y verifica su huella SHA-256 (instalacion/windows/versiones.psd1).
 #
 # Uso:  instalacion/construir_paquete.sh [carpeta-de-salida]     (por defecto dist/)

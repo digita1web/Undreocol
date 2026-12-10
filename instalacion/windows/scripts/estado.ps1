@@ -26,6 +26,13 @@ if ($script:EsWindows) {
     $libre = [math]::Round((Get-PSDrive $unidad).Free / 1GB, 1)
     if ($libre -lt 2) { Linea 'MAL' "Quedan solo $libre GB libres." } else { Linea 'OK' "$libre GB libres en el disco." }
 }
+# Túnel de Cloudflare (solo si este acueducto lo tiene)
+if ($script:EsWindows) {
+    $svcT = Servicio-Tunel
+    if ($svcT) {
+        if ($svcT.Status -eq 'Running') { Linea 'OK' 'Túnel de Cloudflare en marcha (acceso desde datos móviles).' } else { Linea 'MAL' "El túnel de Cloudflare NO está corriendo (servicio $($script:ServicioTunel)). Reinicie el PC o ejecute TUNEL.bat." }
+    }
+}
 # Certificado
 $ca = Ruta-CaRaiz
 if (Test-Path $ca) {

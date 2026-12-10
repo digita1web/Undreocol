@@ -16,9 +16,11 @@ param(
     [switch]$SinCopias,                # no ofrecer configurar las copias al final
     [string]$ClaveAdmin,
     [string]$ClaveLicencia,            # clave que entrega el proveedor (opción manual)
+    [string]$TokenTunel,               # token del túnel de Cloudflare de este acueducto (o en $env:UNDREOCOL_TOKEN_TUNEL); opcional
+    [string]$UrlPublica,               # https://<acueducto>.undreocol.com (va con el token del túnel)
     [string]$Correo,                   # cuenta del acueducto (activación en línea); la contraseña va en $env:UNDREOCOL_CONTRASENA
     [string]$ArchivoResumen,           # lo usa el instalador .exe: ahí deja la dirección y la contraseña inicial
-    [switch]$SoloHerramientas,         # lo usa ACTUALIZAR: solo pone al día PHP, Caddy y restic
+    [switch]$SoloHerramientas,         # lo usa ACTUALIZAR: solo pone al día PHP, Caddy, restic y cloudflared
     # Solo con -Restaurar y -NoPreguntar (si no, se preguntan en pantalla):
     [ValidateSet('usb', 'r2', '')][string]$Origen = '',
     [string]$UsbRuta,
@@ -34,6 +36,7 @@ param(
 Iniciar-Entorno -Raiz $Raiz -HerramientasDelSistema:$HerramientasDelSistema
 $preguntar = -not $NoPreguntar
 $activado = $false   # licencia activada en línea durante esta instalación
+if (-not $TokenTunel) { $TokenTunel = $env:UNDREOCOL_TOKEN_TUNEL }   # por entorno: no queda en la línea de comandos
 function Preguntar([string]$texto, [string]$defecto = '') {
     if (-not $preguntar) { return $defecto }
     $r = Read-Host $(if ($defecto) { "$texto [$defecto]" } else { $texto })
@@ -60,6 +63,12 @@ try {
         $libreGb = [math]::Round((Get-PSDrive $unidad).Free / 1GB, 1)
         if ($libreGb -lt 5) { throw "Hay solo $libreGb GB libres en $unidad`: se necesitan al menos 5 GB." }
     }
+    # Túnel de Cloudflare (opcional): se revisa ANTES de tocar nada, para no instalar a medias por un dato mal pegado.
+    if ($TokenTunel -and -not $SoloHerramientas) {
+        $TokenTunel = Validar-TokenTunel $TokenTunel
+        if (-not $TokenTunel) { throw 'El token del túnel no tiene el formato correcto (es el texto largo que entrega tunel_acueducto.py). Cópielo completo o déjelo vacío.' }
+        if ($UrlPublica -and -not (Validar-UrlPublica $UrlPublica)) { throw "La dirección pública «$UrlPublica» no es válida: debe ser como https://limonar.undreocol.com." }
+    }
     $marcaCompleta = Join-Path $script:Config 'instalacion-completa.txt'
     # Reinstalación: se desinstaló conservando los datos (desinstalar.ps1) y ahora se instala
     # de nuevo. Se reutilizan la base, las fotos, la licencia, la dirección y el .env guardado.
@@ -78,7 +87,7 @@ try {
     New-Item -ItemType Directory -Path $Raiz -Force | Out-Null
 
     # ---------------- 1. Herramientas ----------------
-    Titulo 'Paso 1 de 7 · Programas necesarios (PHP, Caddy, restic)'
+    Titulo 'Paso 1 de 7 · Programas necesarios (PHP, Caddy, restic, cloudflared)'
     function Descargar-Verificado {
         param([string]$Nombre, [string[]]$Urls, [string]$Sha256)
         $local = Join-Path $script:Paquete "descargas/$Nombre"
@@ -102,7 +111,7 @@ try {
         return $local
     }
     if ($script:HerramientasDelSistema) {
-        Log '  (modo de pruebas: se usan php, caddy y restic del sistema)'
+        Log '  (modo de pruebas: se usan php, caddy y restic del sistema; sin cloudflared)'
     } else {
         $v = $script:Versiones
         $marca = { param($carpeta, $version) (Test-Path (Join-Path $carpeta 'version.txt')) -and ((Get-Content (Join-Path $carpeta 'version.txt')).Trim() -eq $version) }
@@ -176,6 +185,18 @@ cgi.force_redirect = 0
             Get-ChildItem -Path $resticDir -Filter 'restic_*.exe' | ForEach-Object { Move-Item $_.FullName (Join-Path $resticDir 'restic.exe') -Force }
             Set-Content -Path (Join-Path $resticDir 'version.txt') -Value $v.Restic.Version
         }
+        # cloudflared (túnel de Cloudflare; Apache-2.0): un solo .exe con huella fija. Siempre queda en el
+        # PC (también sin túnel) para poder activarlo después con TUNEL.bat sin internet. Si el servicio
+        # ya existe, se detiene para poder reemplazar el programa y se vuelve a iniciar.
+        $cfDir = Join-Path $script:Herr 'cloudflared'
+        if (-not (& $marca $cfDir $v.Cloudflared.Version)) {
+            $cfExe = Descargar-Verificado -Nombre "cloudflared-$($v.Cloudflared.Version).exe" -Urls @($v.Cloudflared.Url) -Sha256 $v.Cloudflared.Sha256
+            $habiaServicio = Detener-ServicioTunel
+            New-Item -ItemType Directory -Path $cfDir -Force | Out-Null
+            Copy-Item $cfExe (Join-Path $cfDir 'cloudflared.exe') -Force
+            Set-Content -Path (Join-Path $cfDir 'version.txt') -Value $v.Cloudflared.Version
+            if ($habiaServicio) { Start-Service -Name $script:ServicioTunel -ErrorAction SilentlyContinue; Log '  Túnel actualizado y reiniciado.' }
+        }
     }
     # Comprobar PHP y sus extensiones
     $php = Ruta-Herramienta 'php'
@@ -184,6 +205,7 @@ cgi.force_redirect = 0
     if ($faltan) { throw "A PHP le faltan extensiones: $($faltan -join ', ')." }
     Log ('  PHP listo: ' + ((Ejecutar -Exe $php -Argumentos @('-r', 'echo PHP_VERSION;') -Silencioso) -join ''))
     $null = Ruta-Herramienta 'caddy'; $null = Ruta-Herramienta 'restic'
+    if (-not $script:HerramientasDelSistema) { $null = Ruta-Herramienta 'cloudflared' }
 
     if ($SoloHerramientas) { exit 0 }
 
@@ -357,6 +379,16 @@ cgi.force_redirect = 0
     if (-not $bien) { throw "El servidor no responde en https://$Ip$(Sufijo-Puerto $PuertoHttps). Revise datos\logs." }
     Log '  El servidor responde por HTTPS en la dirección de los celulares.'
 
+    # Túnel de Cloudflare (solo si el técnico entregó el token). Si falla, la instalación NO se corta:
+    # el sistema funciona en la red de la oficina y el túnel se reintenta con TUNEL.bat.
+    $tunelListo = $false
+    if ($TokenTunel) {
+        Titulo 'Túnel de Cloudflare (acceso desde datos móviles)'
+        try { Configurar-Tunel -Token $TokenTunel -UrlPublica $UrlPublica -ArchivoEnv (Join-Path $script:Be '.env'); $tunelListo = $true }
+        catch { Log "  AVISO: el túnel no quedó instalado ($($_.Exception.Message)). El sistema funciona en la oficina; reintente con TUNEL.bat." }
+    }
+    $TokenTunel = $null; $env:UNDREOCOL_TOKEN_TUNEL = $null
+
     Set-Content -Path $marcaCompleta -Value (Get-Date).ToString('s')
     if ($ArchivoResumen) {
         # Hoja para el encargado (la muestra el instalador .exe al terminar). La contraseña
@@ -373,6 +405,7 @@ cgi.force_redirect = 0
                 '(El sistema le pedirá cambiarla al entrar. Después de cambiarla, BORRE este archivo.)',
                 'Licencia: actívela en Ajustes > Licencia con el correo y la contraseña del acueducto.', '')
         }
+        if ($tunelListo -and $UrlPublica) { $lineas += @("Dirección desde internet (datos móviles):  $(Validar-UrlPublica $UrlPublica)", '') }
         $lineas += @(
             "Certificado para los celulares:  http://$Ip$(if ($PuertoHttp -ne 80) { ":$PuertoHttp" })/ca.crt",
             "Huella del certificado:  $huella", '',

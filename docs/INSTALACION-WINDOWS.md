@@ -80,7 +80,7 @@ Qué se creó en el PC
 |---|---|---|
 | `C:\UndreoCol\app` | El programa | Se reemplaza al actualizar |
 | `C:\UndreoCol\datos` | La base de datos, las fotos de los medidores, los soportes de pago, los logos y el certificado | **NUNCA** |
-| `C:\UndreoCol\herramientas` | PHP, Caddy, restic | No |
+| `C:\UndreoCol\herramientas` | PHP, Caddy, restic, cloudflared | No |
 
 Guarde el instalador `.exe` por si hay que reinstalar.
 
@@ -279,6 +279,7 @@ Instalación
 - [ ] `C:\UndreoCol\herramientas\php\php.exe -v` muestra PHP 8.4.28 y `php -m` incluye curl, gd, mbstring, openssl, pdo_sqlite, sqlite3.
 - [ ] Hay 2 procesos `php-cgi.exe` (PC de 4 GB; 3 con hasta 9 GB, 4 con más) y 1 `caddy.exe` (Administrador de tareas → Detalles). La cantidad sale en `C:\UndreoCol\datos\logs\servidor.log` («php-cgi: N procesos»).
 - [ ] Programador de tareas: existe UndreoCol - Servidor (al iniciar el sistema, usuario SYSTEM, "Ejecutándose") y, tras configurar copias, UndreoCol - Copia diaria.
+- [ ] **Túnel de Cloudflare** (necesita un túnel real creado con `scripts/cloudflare/tunel_acueducto.py crear <acueducto> --salida archivo`): instalar con `/TOKENTUNEL=<token> /URLPUBLICA=https://<acueducto>.undreocol.com` (o ejecutar `TUNEL.bat` en un PC ya instalado). `Get-Service Cloudflared` debe decir *Running* y *Automatic (Delayed Start)*; `sc.exe qc Cloudflared` debe mostrar `tunnel --no-autoupdate --protocol http2 run --token …`; desde un celular con **datos móviles** (sin Wi‑Fi) `https://<acueducto>.undreocol.com/api/health` responde `"status":"ok"`; matar `cloudflared.exe` en el Administrador de tareas y comprobar que el servicio lo vuelve a levantar; reiniciar el PC y comprobar que vuelve solo. `ACTUALIZAR.bat` con una versión nueva de cloudflared no debe perder el servicio. Anotar si el antivirus o el Control Inteligente de Aplicaciones bloquea `cloudflared.exe`. Desinstalar debe quitar el servicio (`Get-Service Cloudflared` ya no existe).
 - [ ] Reiniciar el PC sin iniciar sesión en Windows: pasados 2 minutos, desde otro equipo `https://IP/api/health` responde `"status":"ok"`.
 - [ ] Firewall: la regla "UndreoCol HTTPS (red privada)" existe y está solo en perfil Privado. Con la red en Pública, otro equipo no entra.
 - [ ] El navegador del propio PC abre `https://IP` sin advertencia (el instalador agrega la CA al PC).

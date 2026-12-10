@@ -6,6 +6,13 @@ Aquí anoto lo que va cambiando en UndreoCol, de lo más nuevo a lo más viejo. 
 
 Arreglos que salieron de una auditoría de pruebas automáticas con Playwright (el informe está en `docs/AUDITORIA-QA-2026-12-08.md`). Cada uno tiene ahora una prueba que avisa si vuelve a pasar.
 
+### Instalador: túnel de Cloudflare (cloudflared) para usar el sistema con datos móviles
+- El instalador ahora trae **cloudflared** (Apache‑2.0) con versión y huella SHA‑256 fijas, igual que PHP, Caddy y restic: va dentro del `.exe` (se instala sin internet) y el instalador se detiene si la huella no coincide.
+- Si el técnico entrega el **token del acueducto** (`/TOKENTUNEL=` y `/URLPUBLICA=` en la instalación sin ventanas, o `TUNEL.bat` en un PC ya instalado), lo deja como **servicio de Windows**: arranca solo con el PC, se reinicia si se cae y usa siempre http2. El QR de los lectores pasa al modo público (sin certificado).
+- Seguridad: el sitio que Caddy abre para el túnel escucha **solo en el propio PC** (nunca en la red de la oficina) y no entrega ni el certificado ni el APK; el token no queda en ningún registro.
+- Incluye el APK del lector nuevo (con el icono de UndreoCol).
+- **Falta probar en un PC con Windows y un túnel real** (el servicio y la conexión con Cloudflare); lo demás está probado en Linux.
+
 ### App del lector: icono de UndreoCol
 - La app del celular mostraba el icono azul genérico de Capacitor. Ahora lleva el símbolo verde de UndreoCol (el mismo de la página y de la app instalada desde el navegador), en icono redondo, cuadrado y adaptable de Android. El APK se volvió a armar con la misma firma de siempre, así que los celulares lo instalan encima del anterior.
 

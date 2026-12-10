@@ -54,6 +54,8 @@ Var Reinstalar  ; 1 si hay datos conservados de una instalación anterior
 Var CampoClave
 Var Correo
 Var Contrasena
+Var TokenTunel   ; token del túnel de Cloudflare (opcional, solo instalación sin ventanas)
+Var UrlPublica   ; https://<acueducto>.undreocol.com (va con el token)
 Var CampoCorreo
 Var CampoContrasena
 Var OpcionNueva
@@ -132,10 +134,14 @@ Function .onInit
   ; Instalación sin ventanas para técnicos:
   ;   UndreoCol-Instalador.exe /S /CORREO=tesoreria@acueducto.co /CONTRASENA=xxxx-xxxx-xxxx
   ;   UndreoCol-Instalador.exe /S /CLAVE=UNDREOCOL1....        (clave manual)
+;   Con acceso desde datos móviles (túnel de Cloudflare, lo entrega tunel_acueducto.py):
+;     ... /TOKENTUNEL=eyJhIjoi... /URLPUBLICA=https://limonar.undreocol.com
   ${GetParameters} $0
   ${GetOptions} $0 "/CLAVE=" $Clave
   ${GetOptions} $0 "/CORREO=" $Correo
   ${GetOptions} $0 "/CONTRASENA=" $Contrasena
+  ${GetOptions} $0 "/TOKENTUNEL=" $TokenTunel
+  ${GetOptions} $0 "/URLPUBLICA=" $UrlPublica
 FunctionEnd
 
 ; ---------------------------------------------------------------- Página de la clave
@@ -316,7 +322,14 @@ Section "UndreoCol" SecPrincipal
       StrCpy $R9 $Contrasena
       System::Call 'Kernel32::SetEnvironmentVariable(t "UNDREOCOL_CONTRASENA", t R9) i'
     ${EndIf}
-    ExecWait '"${POWERSHELL}" -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\paquete\scripts\instalar.ps1" -Raiz "${RAIZ}" -NoPreguntar -SinCopias -Correo "$Correo" -ClaveLicencia "$Clave" -ArchivoResumen "$Resumen"' $0
+    ; El token del túnel también va por variable de entorno (es un secreto).
+    ${If} $TokenTunel != ""
+      StrCpy $R8 $TokenTunel
+      System::Call 'Kernel32::SetEnvironmentVariable(t "UNDREOCOL_TOKEN_TUNEL", t R8) i'
+    ${EndIf}
+    ExecWait '"${POWERSHELL}" -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\paquete\scripts\instalar.ps1" -Raiz "${RAIZ}" -NoPreguntar -SinCopias -Correo "$Correo" -ClaveLicencia "$Clave" -UrlPublica "$UrlPublica" -ArchivoResumen "$Resumen"' $0
+    System::Call 'Kernel32::SetEnvironmentVariable(t "UNDREOCOL_TOKEN_TUNEL", p 0) i'
+    StrCpy $TokenTunel ""
     System::Call 'Kernel32::SetEnvironmentVariable(t "UNDREOCOL_CONTRASENA", p 0) i'
     StrCpy $Contrasena ""
     StrCpy $1 "instalacion.log"

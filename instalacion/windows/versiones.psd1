@@ -24,6 +24,14 @@
         Sha256      = 'bba9061c3dce081701ab353ec8cb73a78be73b71a538aad560f2d1067602b7fe'
         Licencia    = 'BSD-2-Clause'
     }
+    # Túnel de Cloudflare (acceso desde datos móviles). Es un solo .exe, no un zip. Se instala como
+    # servicio de Windows solo en los acueductos que tienen túnel (ver TUNEL.bat).
+    Cloudflared = @{
+        Version     = '2026.12.0'
+        Url         = 'https://github.com/cloudflare/cloudflared/releases/download/2026.12.0/cloudflared-windows-amd64.exe'
+        Sha256      = 'd0e5ea55d46d0d28e5b55029f5a960b08751594634eb75e43652aeeb0082bcba'
+        Licencia    = 'Apache-2.0'
+    }
     # PHP para Windows necesita el "Visual C++ Redistributable 2015-2022 (x64)" de Microsoft.
     VcRedist = @{
         Url = 'https://aka.ms/vs/17/release/vc_redist.x64.exe'

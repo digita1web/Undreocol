@@ -13,28 +13,10 @@
 	auto_https disable_redirects
 }
 
-https://{{IP}}:{{PUERTO_HTTPS}} {
-	tls internal
-
+# Contenido de la aplicación (API, archivos públicos y frontend). Lo comparten el sitio HTTPS de la
+# red local y el sitio del túnel de Cloudflare, para que nunca sean distintos.
+(aplicacion) {
 	encode zstd gzip
-
-	# Certificado raíz, también por HTTPS: la app del lector (APK) lo baja de aquí al emparejarse y lo
-	# acepta SOLO si su huella SHA-256 es la del código QR (no depende de que el canal sea confiable).
-	handle /ca.crt {
-		root * {{CA_DIR}}
-		rewrite * /UndreoCol-CA.crt
-		header Content-Type application/x-x509-ca-cert
-		header Content-Disposition `attachment; filename="UndreoCol-CA.crt"`
-		file_server
-	}
-	handle /app.apk {
-		root * {{FE_DIST}}
-		rewrite * /app/UndreoCol-Lector.apk
-		header Content-Type application/vnd.android.package-archive
-		header Content-Disposition `attachment; filename="UndreoCol-Lector.apk"`
-		header Cache-Control "no-cache"
-		file_server
-	}
 
 	# La API y todo lo de Laravel.
 	@api path /api/*
@@ -70,6 +52,30 @@ https://{{IP}}:{{PUERTO_HTTPS}} {
 		Referrer-Policy same-origin
 		-Server
 	}
+}
+
+https://{{IP}}:{{PUERTO_HTTPS}} {
+	tls internal
+
+	# Certificado raíz, también por HTTPS: la app del lector (APK) lo baja de aquí al emparejarse y lo
+	# acepta SOLO si su huella SHA-256 es la del código QR (no depende de que el canal sea confiable).
+	handle /ca.crt {
+		root * {{CA_DIR}}
+		rewrite * /UndreoCol-CA.crt
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition `attachment; filename="UndreoCol-CA.crt"`
+		file_server
+	}
+	handle /app.apk {
+		root * {{FE_DIST}}
+		rewrite * /app/UndreoCol-Lector.apk
+		header Content-Type application/vnd.android.package-archive
+		header Content-Disposition `attachment; filename="UndreoCol-Lector.apk"`
+		header Cache-Control "no-cache"
+		file_server
+	}
+
+	import aplicacion
 
 	log {
 		output file {{LOGS}}/acceso.log {
@@ -111,5 +117,20 @@ http://{{IP}}:{{PUERTO_HTTP}} {
 	}
 	handle {
 		redir https://{{IP}}{{SUFIJO_PUERTO_HTTPS}}{uri} permanent
+	}
+}
+
+# Túnel de Cloudflare (cloudflared, acceso desde datos móviles). Escucha SOLO en este PC (127.0.0.1):
+# nunca en la red de la oficina. cloudflared le entrega aquí lo que llega a <acueducto>.undreocol.com
+# (con el nombre de esa dirección, por eso el sitio acepta cualquier nombre). Sin /ca.crt ni /app.apk:
+# por internet no se instala ningún certificado.
+http://:{{PUERTO_TUNEL}} {
+	bind 127.0.0.1
+	import aplicacion
+	log {
+		output file {{LOGS}}/acceso-tunel.log {
+			roll_size 5mb
+			roll_keep 3
+		}
 	}
 }

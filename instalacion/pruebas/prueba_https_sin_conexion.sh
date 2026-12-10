@@ -11,7 +11,11 @@ A="$TRAB/A"
 detener_prueba "$A"; rm -rf "$A" "$TRAB/e2e"; mkdir -p "$TRAB"
 
 echo "== Instalando (scripts reales de PowerShell)…"
-instalar_prueba "$PAQ" "$A" -ArchivoResumen "$TRAB/resumen.txt" | tee "$TRAB/instalacion.out" | grep -E "Paso|LISTO|ERROR|Contraseña|Dirección|Huella" || true
+# Túnel de Cloudflare: token FALSO con la forma real (Base64 de {"a","t","s"}); en Linux no se instala el
+# servicio, pero sí se valida y se escribe la dirección pública en el .env.
+TOKEN_FALSO="$(python3 -c 'import base64,json;print(base64.b64encode(json.dumps({"a":"0123456789abcdef0123456789abcdef","t":"11111111-2222-3333-4444-555555555555","s":"c2VjcmV0by1kZS1wcnVlYmEtbXV5LWxhcmdvLXBhcmEtbm8tc2VyLWNvcnRv"}).encode()).decode())')"
+export UNDREOCOL_TOKEN_TUNEL="$TOKEN_FALSO"
+instalar_prueba "$PAQ" "$A" -UrlPublica https://prueba.undreocol.com -ArchivoResumen "$TRAB/resumen.txt" | tee "$TRAB/instalacion.out" | grep -E "Paso|LISTO|ERROR|Contraseña|Dirección|Huella" || true
 CLAVE="$(grep -oP 'Contraseña temporal:\s+\K\S+' "$TRAB/instalacion.out")"
 echo "$CLAVE" > "$TRAB/clave-admin.txt"
 esperar_https "$A" || { echo "El servidor HTTPS no responde"; exit 1; }
@@ -19,6 +23,24 @@ IP="$(ip_local)"; D="$(ca_dir "$A")"
 
 grep -q "Contraseña temporal:     $CLAVE" "$TRAB/resumen.txt" && grep -q "https://$IP:$HTTPS_PUERTO" "$TRAB/resumen.txt" \
   && echo "El resumen para el instalador .exe trae la dirección y la contraseña temporal" || { echo "Resumen incorrecto"; cat "$TRAB/resumen.txt"; exit 1; }
+unset UNDREOCOL_TOKEN_TUNEL
+echo "== Túnel de Cloudflare (parte que se puede probar en Linux)"
+grep -q '^UNDREOCOL_URL_PUBLICA=https://prueba.undreocol.com$' "$A/app/be/.env" && echo "la dirección pública quedó en el .env" || { echo "Falta UNDREOCOL_URL_PUBLICA en el .env"; exit 1; }
+grep -q "Dirección desde internet (datos móviles):  https://prueba.undreocol.com" "$TRAB/resumen.txt" && echo "el resumen trae la dirección de internet" || { echo "Falta la dirección de internet en el resumen"; exit 1; }
+if grep -rqF "$TOKEN_FALSO" "$A/datos/logs" "$TRAB/resumen.txt" "$TRAB/instalacion.out" 2>/dev/null; then echo "¡El token del túnel apareció en un registro!"; exit 1; fi
+echo "el token del túnel no aparece en los registros ni en el resumen"
+# Caddy: el sitio del túnel solo escucha en 127.0.0.1 y atiende cualquier nombre (así llega <acueducto>.undreocol.com).
+test "$(c -s -o /dev/null -w '%{http_code}' -H 'Host: prueba.undreocol.com' http://127.0.0.1:8081/api/health)" = 200 && echo "el túnel (127.0.0.1:8081) entrega la API con el nombre del acueducto" || { echo "El sitio del túnel no responde"; exit 1; }
+test "$(c -s -o /dev/null -w '%{http_code}' -H 'Host: prueba.undreocol.com' http://127.0.0.1:8081/admin/inicio)" = 200 && echo "el túnel entrega la app web"
+c -s http://127.0.0.1:8081/ca.crt | grep -q "BEGIN CERTIFICATE" && { echo "¡El túnel entrega el certificado raíz!"; exit 1; } || echo "el túnel NO entrega /ca.crt (correcto)"
+c -s http://127.0.0.1:8081/app.apk | head -c2 | grep -q PK && { echo "¡El túnel entrega el APK!"; exit 1; } || echo "el túnel NO entrega /app.apk (correcto)"
+if c -s -o /dev/null "http://$(ip_local):8081/api/health" 2>/dev/null; then echo "¡El sitio del túnel responde desde la red!"; exit 1; else echo "el sitio del túnel NO escucha en la red de la oficina (correcto)"; fi
+pwsh -NoProfile -Command ". '$A/scripts/comun.ps1'; Iniciar-Entorno -Raiz '$A' -HerramientasDelSistema
+\$ok = Validar-TokenTunel '$TOKEN_FALSO'
+if (-not \$ok) { exit 1 }
+foreach (\$malo in @('', 'abc', ('A' * 80), 'eyJhIjoiMSJ9' + ('A' * 70))) { if (Validar-TokenTunel \$malo) { Write-Host \"token malo aceptado: \$malo\"; exit 1 } }
+if ((Validar-UrlPublica 'https://Limonar.undreocol.com/') -ne 'https://limonar.undreocol.com') { exit 1 }
+foreach (\$malo in @('http://a.undreocol.com', 'https://undreocol.com', 'https://a.b.undreocol.com', 'https://a.undreocol.com:8443', 'https://a.undreocol.com/x', 'https://a.undreocol.com.malo.com', 'https://evil.com')) { if (Validar-UrlPublica \$malo) { Write-Host \"url mala aceptada: \$malo\"; exit 1 } }" && echo "token y dirección pública: formatos buenos aceptados y 11 malos rechazados" || { echo "Falló la validación del token o de la dirección"; exit 1; }
 echo "== Comprobaciones HTTPS"
 c -s --cacert "$D/root.crt" "https://$IP:$HTTPS_PUERTO/api/health"; echo
 test "$(c -s -o /dev/null -w '%{http_code}' --cacert "$D/root.crt" "https://$IP:$HTTPS_PUERTO/admin/inicio")" = 200 && echo "SPA /admin/inicio: 200"

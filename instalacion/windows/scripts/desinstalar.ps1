@@ -17,6 +17,7 @@ if ($script:EsWindows) {
     foreach ($t in @($script:TareaServidor, $script:TareaCopia, $script:TareaActualizacion)) {
         Unregister-ScheduledTask -TaskName $t -Confirm:$false -ErrorAction SilentlyContinue
     }
+    Quitar-ServicioTunel   # el túnel de Cloudflare, si lo había
     Get-NetFirewallRule -DisplayName 'UndreoCol HTTPS (red privada)' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
     # El certificado propio que se agregó a este PC.
     $ca = Join-Path $Raiz 'UndreoCol-CA.crt'

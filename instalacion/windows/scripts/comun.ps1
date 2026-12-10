@@ -43,8 +43,8 @@ function Nombre-Exe([string]$nombre) {
 }
 
 function Ruta-Herramienta {
-    # Devuelve la ruta del ejecutable: 'php', 'php-cgi', 'caddy' o 'restic'.
-    param([Parameter(Mandatory)][ValidateSet('php', 'php-cgi', 'caddy', 'restic')][string]$Nombre)
+    # Devuelve la ruta del ejecutable: 'php', 'php-cgi', 'caddy', 'restic' o 'cloudflared'.
+    param([Parameter(Mandatory)][ValidateSet('php', 'php-cgi', 'caddy', 'restic', 'cloudflared')][string]$Nombre)
     if (-not $script:HerramientasDelSistema) {
         $sub = $Nombre
         if ($Nombre -eq 'php-cgi') { $sub = 'php' }
@@ -227,6 +227,7 @@ function Escribir-Caddyfile {
         CA_DIR              = (Normalizar-RutaCaddy $script:CaddyDatos)
         STORAGE_PUBLICO     = (Normalizar-RutaCaddy (Join-Path $script:Storage 'app/public'))
         BLOQUE_PHP          = $bloque
+        PUERTO_TUNEL        = $script:PuertoTunel
     }
     $destino = Join-Path $script:Config 'Caddyfile'
     Escribir-Texto $destino $texto
@@ -351,6 +352,8 @@ function Identificador-Equipo {
 # ---------------------------------------------------------------------------
 # Servicio y tareas programadas (solo Windows)
 # ---------------------------------------------------------------------------
+$script:PuertoTunel   = 8081          # Caddy escucha aquí SOLO en 127.0.0.1; cloudflared le entrega lo que llega de internet
+$script:ServicioTunel = 'Cloudflared' # nombre que le pone «cloudflared service install»
 $script:TareaServidor = 'UndreoCol - Servidor'
 $script:TareaCopia    = 'UndreoCol - Copia diaria'
 $script:TareaActualizacion = 'UndreoCol - Actualizaciones'
@@ -435,6 +438,112 @@ function Registrar-TareaCopia {
     $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
     Register-ScheduledTask -TaskName $script:TareaCopia -Action $accion -Trigger $gatillo -Settings $ajustes -Principal $principal `
         -Description 'Copia de seguridad cifrada de UndreoCol (USB y Cloudflare R2).' -Force | Out-Null
+}
+
+# ---------------------------------------------------------------------------
+# Túnel de Cloudflare (cloudflared): acceso desde datos móviles
+# ---------------------------------------------------------------------------
+# El token de conexión del PC es un SECRETO (lo crea scripts/cloudflare/tunel_acueducto.py): nunca se
+# escribe en los registros ni en mensajes de error.
+function Validar-TokenTunel {
+    # El token de cloudflared es Base64 de {"a":cuenta,"t":túnel,"s":secreto}. Devuelve el token limpio,
+    # o $null si no tiene esa forma (así un texto pegado a medias no llega a instalar un servicio roto).
+    param([string]$Token)
+    $t = ([string]$Token) -replace '\s', ''
+    if ($t -notmatch '^[A-Za-z0-9+/=_-]{60,1500}$') { return $null }
+    try {
+        $b = $t.Replace('-', '+').Replace('_', '/')
+        while ($b.Length % 4) { $b += '=' }
+        $j = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b)) | ConvertFrom-Json
+        if ($j.a -and $j.s -and ([string]$j.t -match '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$')) { return $t }
+    } catch { }
+    return $null
+}
+
+function Validar-UrlPublica {
+    # Solo https://<un-subdominio>.undreocol.com (la misma regla que aplican el servidor y la app).
+    param([string]$Url)
+    $u = ([string]$Url).Trim().TrimEnd('/').ToLower()
+    if ($u -match '^https://[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?\.undreocol\.com$') { return $u }
+    return $null
+}
+
+function Servicio-Tunel {
+    if (-not $script:EsWindows) { return $null }
+    return (Get-Service -Name $script:ServicioTunel -ErrorAction SilentlyContinue)
+}
+
+function Detener-ServicioTunel {
+    # Antes de reemplazar cloudflared.exe (un programa en marcha no se puede sobrescribir).
+    $svc = Servicio-Tunel
+    if ($svc -and $svc.Status -ne 'Stopped') { Stop-Service -Name $script:ServicioTunel -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2 }
+    return [bool]$svc
+}
+
+function Quitar-ServicioTunel {
+    if (-not $script:EsWindows) { return }
+    $svc = Servicio-Tunel
+    if (-not $svc) { return }
+    Stop-Service -Name $script:ServicioTunel -Force -ErrorAction SilentlyContinue
+    $cf = Join-Path (Join-Path $script:Herr 'cloudflared') 'cloudflared.exe'
+    if (Test-Path $cf) { $null = & $cf service uninstall 2>&1 }
+    if (Servicio-Tunel) { $null = & sc.exe delete $script:ServicioTunel 2>&1 }
+    Log '  Servicio del túnel (Cloudflared) quitado.'
+}
+
+function Instalar-ServicioTunel {
+    # «cloudflared service install <token>» (lo oficial de Cloudflare): servicio de Windows que arranca
+    # solo con el PC y se reinicia si se cae. Después se fija el protocolo http2 (TCP): el de
+    # por defecto usa UDP y muchas redes lo bloquean (hallazgo del 2026-12-09), y se apaga la
+    # autoactualización para que el programa sea siempre el verificado con SHA-256 en versiones.psd1.
+    param([Parameter(Mandatory)][string]$Token)
+    if (-not $script:EsWindows) { Log '  (pruebas en Linux: no se instala el servicio del túnel)'; return }
+    $cf = Ruta-Herramienta 'cloudflared'
+    $limpiar = { param($t) if ($null -eq $t) { return '' } return ([string]$t).Replace($Token, '***') }
+    if (Servicio-Tunel) { Quitar-ServicioTunel }
+    $previo = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    try {
+        $salida = @(& $cf service install $Token 2>&1 | ForEach-Object { & $limpiar $_.ToString() })
+        $codigo = $LASTEXITCODE
+    } finally { $ErrorActionPreference = $previo }
+    foreach ($l in $salida) { if ($l.Trim()) { Log "    $l" } }
+    if ($codigo -ne 0 -or -not (Servicio-Tunel)) { throw "No se pudo instalar el servicio del túnel (código $codigo). Revise datos\logs\instalacion.log." }
+    # Línea de comando del servicio: siempre http2, sin autoactualización.
+    $nombre = $script:ServicioTunel
+    $ruta = (Get-CimInstance Win32_Service -Filter "Name='$nombre'").PathName
+    if ($ruta -notmatch '--protocol\s+http2' -or $ruta -notmatch '--no-autoupdate') {
+        $nueva = '"{0}" tunnel --no-autoupdate --protocol http2 run --token {1}' -f $cf, $Token
+        # Se escribe directo en el registro (ImagePath): evita los problemas de comillas de sc.exe en PowerShell 5.1.
+        try { Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\$nombre" -Name ImagePath -Value $nueva -ErrorAction Stop }
+        catch { throw "No se pudo fijar el protocolo http2 del túnel: $(& $limpiar $_.Exception.Message)" }
+    }
+    $null = & sc.exe config $nombre start= delayed-auto 2>&1
+    # Si se cae: reinicia a los 5 s, a los 5 s y a los 30 s; el contador se limpia al día.
+    $null = & sc.exe failure $nombre reset= 86400 actions= restart/5000/restart/5000/restart/30000 2>&1
+    $null = & sc.exe failureflag $nombre 1 2>&1
+    Start-Service -Name $nombre -ErrorAction Stop
+    $enMarcha = $false
+    for ($i = 0; $i -lt 20 -and -not $enMarcha; $i++) { $enMarcha = ((Servicio-Tunel).Status -eq 'Running'); if (-not $enMarcha) { Start-Sleep -Seconds 1 } }
+    if (-not $enMarcha) { throw 'El servicio del túnel se instaló pero no arrancó. Revise el Visor de eventos de Windows (Aplicación → Cloudflared).' }
+    $ver = (& $cf --version 2>&1 | Select-Object -First 1)
+    Log "  Túnel en marcha: servicio $nombre ($ver), protocolo http2, arranque automático."
+}
+
+function Configurar-Tunel {
+    # Deja este PC accesible desde internet: guarda la dirección pública en el .env (el QR de los
+    # celulares pasa al modo público), regenera Caddy (sitio del túnel, solo en este PC) e instala el servicio.
+    param([Parameter(Mandatory)][string]$Token, [string]$UrlPublica, [string]$ArchivoEnv)
+    $t = Validar-TokenTunel $Token
+    if (-not $t) { throw 'El token del túnel no tiene el formato correcto (debe ser el texto largo que entrega tunel_acueducto.py). Cópielo completo, sin comillas.' }
+    if ($UrlPublica) {
+        $u = Validar-UrlPublica $UrlPublica
+        if (-not $u) { throw "La dirección pública «$UrlPublica» no es válida: debe ser como https://limonar.undreocol.com (un solo nombre, sin puerto ni ruta)." }
+        if ($ArchivoEnv) { Poner-ValorEnv $ArchivoEnv 'UNDREOCOL_URL_PUBLICA' $u; Optimizar-App }
+        Log "  Dirección en internet: $u"
+    } else {
+        Log '  AVISO: no se indicó la dirección pública (https://<acueducto>.undreocol.com). El túnel funciona, pero el código QR de los celulares seguirá en modo oficina.'
+    }
+    Instalar-ServicioTunel -Token $t
 }
 
 function Copiar-Scripts {

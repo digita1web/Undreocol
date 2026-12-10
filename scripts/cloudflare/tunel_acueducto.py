@@ -7,7 +7,7 @@
 
 Variables: CLOUDFLARE_API_TOKEN (obligatoria; permisos: Cuenta→Cloudflare Tunnel→Editar y
 Zona→DNS→Editar), UNDREOCOL_DOMINIO (por defecto undreocol.com), UNDREOCOL_SERVICIO_LOCAL
-(a dónde manda el túnel en el PC del acueducto; por defecto http://127.0.0.1:80).
+(a dónde manda el túnel en el PC del acueducto; por defecto http://127.0.0.1:8081, el sitio de Caddy que solo escucha en ese PC).
 
 Reglas de seguridad (están probadas en fe/tests-e2e/... y en la prueba del propio script):
   * SOLO toca la zona del dominio de UndreoCol: nunca lista ni modifica otras zonas de la cuenta.
@@ -145,7 +145,7 @@ def main():
     p.add_argument("sub", help="nombre del acueducto en minúsculas, ej.: limonar")
     p.add_argument("--salida", help="archivo donde guardar el token de conexión del PC (permisos 600)")
     p.add_argument("--dominio", default=os.environ.get("UNDREOCOL_DOMINIO", "undreocol.com"))
-    p.add_argument("--servicio", default=os.environ.get("UNDREOCOL_SERVICIO_LOCAL", "http://127.0.0.1:80"))
+    p.add_argument("--servicio", default=os.environ.get("UNDREOCOL_SERVICIO_LOCAL", "http://127.0.0.1:8081"))
     args = p.parse_args()
     args.api_token = os.environ.get("CLOUDFLARE_API_TOKEN", "")
     if not args.api_token:

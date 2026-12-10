@@ -4,7 +4,7 @@
 #   instalacion/construir_instalador.sh [carpeta-de-salida]      (por defecto dist/)
 #
 # 1. Arma el paquete (construir_paquete.sh).
-# 2. Le agrega PHP, Caddy, restic y el Visual C++ de Microsoft, verificando la huella
+# 2. Le agrega PHP, Caddy, restic, cloudflared y el Visual C++ de Microsoft, verificando la huella
 #    SHA-256 de versiones.psd1, para que la instalación NO dependa de descargas.
 #    Se guardan en ~/.cache/undreocol-descargas para no bajarlos cada vez.
 # 3. Compila el instalador con NSIS (makensis) y calcula su huella SHA-256.
@@ -37,6 +37,7 @@ RAIZ_PSD="$RAIZ" pwsh -NoProfile -Command '
   "php-$($v.Php.Version).zip|$($v.Php.Url)|$($v.Php.UrlArchivo)|$($v.Php.Sha256)"
   "caddy-$($v.Caddy.Version).zip|$($v.Caddy.Url)||$($v.Caddy.Sha256)"
   "restic-$($v.Restic.Version).zip|$($v.Restic.Url)||$($v.Restic.Sha256)"
+  "cloudflared-$($v.Cloudflared.Version).exe|$($v.Cloudflared.Url)||$($v.Cloudflared.Sha256)"
   "vc_redist.x64.exe|$($v.VcRedist.Url)||"' > "$SALIDA/descargas.lst"
 while IFS='|' read -r nombre url alterna hash; do
   [ -n "$nombre" ] || continue
@@ -71,7 +72,7 @@ rm -f "$LIC"
 # Copia con nombre FIJO para "Releases": la página enlaza .../releases/latest/download/UndreoCol-Instalador.exe
 cp "$EXE" "$SALIDA/UndreoCol-Instalador.exe"
 ( cd "$SALIDA" && sha256sum "$(basename "$EXE")" > "$(basename "$EXE").sha256" && sha256sum UndreoCol-Instalador.exe > UndreoCol-Instalador.exe.sha256 )
-# Actualización automática: el paquete (sin PHP/Caddy/restic, que se descargan solo si
+# Actualización automática: el paquete (sin PHP/Caddy/restic/cloudflared, que se descargan solo si
 # cambian de versión) y su manifiesto FIRMADO con la llave maestra. Nombres fijos para
 # .../releases/latest/download/ (los busca App\Services\UpdateService).
 ZIPPAQ="$SALIDA/$(basename "$PAQ").zip"
