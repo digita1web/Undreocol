@@ -46,32 +46,37 @@
     $(valor).textContent = hash
     $(bloque).hidden = false
   }
-  var mostrarApk = function (info) {
-    var apk = (info.assets || []).filter(function (a) { return a.name === 'UndreoCol-Lector.apk' })[0]
+  // «Versión X · fecha · peso» de un archivo de la publicación fija (lo que baja el botón hoy).
+  var textoArchivo = function (etiqueta, asset, decimales) {
+    var partes = []
+    if (etiqueta) partes.push('Versión ' + etiqueta)
+    var fecha = asset && asset.updated_at ? new Date(asset.updated_at) : null
+    if (fecha && !isNaN(fecha.getTime())) partes.push(fecha.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }))
+    if (asset && asset.size) partes.push((decimales ? Math.round(asset.size / 1048576 * 10) / 10 : Math.round(asset.size / 1048576)) + ' MB')
+    return partes.join(' · ')
+  }
+  var buscar = function (info, nombre) { return (info.assets || []).filter(function (a) { return a.name === nombre })[0] }
+  var huellaDe = function (asset) { var m = /^sha256:([0-9a-f]{64})$/.exec((asset && asset.digest) || ''); return m && m[1] }
+  // Las dos tarjetas salen de la MISMA publicación «instalador»: cada versión nueva que se publique
+  // cambia sola la versión, la fecha, el peso y la huella. La app del lector solo aparece si el APK
+  // ya está en la publicación (nunca un enlace roto).
+  var pintar = function (info, etiqueta) {
+    var exe = buscar(info, 'UndreoCol-Instalador.exe')
+    var textoExe = textoArchivo(etiqueta, exe, false)
+    if (textoExe) { textoVersion.textContent = textoExe; textoVersion.hidden = false }
+    mostrarHuella('huella-exe', 'huella-exe-valor', huellaDe(exe))
+    var apk = buscar(info, 'UndreoCol-Lector.apk')
     if (!apk || !c.descargaApk || !$('bloque-apk')) return
     $('boton-apk').href = c.descargaApk
-    var huella = /^sha256:([0-9a-f]{64})$/.exec(apk.digest || '')
-    if (apk.size) { $('version-apk').textContent = Math.round(apk.size / 1048576 * 10) / 10 + ' MB'; $('version-apk').hidden = false }
-    mostrarHuella('huella-apk-bloque', 'huella-apk-valor', huella && huella[1])
+    var textoApk = textoArchivo(etiqueta, apk, true)
+    if (textoApk) { $('version-apk').textContent = textoApk; $('version-apk').hidden = false }
+    mostrarHuella('huella-apk-bloque', 'huella-apk-valor', huellaDe(apk))
     $('bloque-apk').hidden = false
   }
   if (c.infoDescarga && textoVersion && window.fetch) {
     pedirJson(c.infoDescarga)
       .then(function (info) {
-        mostrarApk(info)
-        var exeAsset = (info.assets || []).filter(function (a) { return a.name === 'UndreoCol-Instalador.exe' })[0]
-        var hExe = /^sha256:([0-9a-f]{64})$/.exec((exeAsset && exeAsset.digest) || '')
-        mostrarHuella('huella-exe', 'huella-exe-valor', hExe && hExe[1])
-        return etiquetaDe(info).then(function (etiqueta) {
-          if (!etiqueta) return
-          var exe = (info.assets || []).filter(function (a) { return a.name === 'UndreoCol-Instalador.exe' })[0]
-          var fecha = exe && exe.updated_at ? new Date(exe.updated_at) : null
-          var texto = 'Versión ' + etiqueta
-          if (fecha && !isNaN(fecha.getTime())) texto += ' · ' + fecha.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })
-          if (exe && exe.size) texto += ' · ' + Math.round(exe.size / 1048576) + ' MB'
-          textoVersion.textContent = texto
-          textoVersion.hidden = false
-        })
+        return etiquetaDe(info).catch(function () { return null }).then(function (etiqueta) { pintar(info, etiqueta) })
       })
       .catch(function () { /* sin versión visible; la descarga sigue funcionando */ })
   }

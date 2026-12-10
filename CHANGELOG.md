@@ -9,7 +9,8 @@ Arreglos que salieron de una auditoría de pruebas automáticas con Playwright (
 ### Página pública: sección de descarga más clara
 - Las dos descargas están en tarjetas separadas y alineadas: **Windows** (instalador .exe, botón blanco principal) y **Android** (app del lector .apk, botón de contorno del mismo tamaño). Cada una trae su icono, versión o peso y botón; en el celular se apilan.
 - Cada tarjeta muestra la **huella SHA‑256** en letra monoespaciada con un botón «Copiar». El aviso «Windows protegió su PC» queda a la derecha, alineado con las tarjetas.
-- Probada con capturas en escritorio y a 390 px (sin desplazamiento horizontal) y con datos simulados de GitHub.
+- **Conectada a las publicaciones de GitHub:** los dos botones bajan siempre lo último de la publicación fija «instalador», y cada tarjeta muestra la versión, la fecha, el peso y la huella SHA‑256 de ese archivo, leídas de GitHub. Al publicar una versión nueva, la página se pone al día sola, sin cambiar nada en ella.
+- Probada con capturas en escritorio y a 390 px (sin desplazamiento horizontal) y contra la API real de GitHub.
 
 ### Nuevo: app del lector (APK) y conexión del celular con un QR
 - **Una sola app para todos los acueductos, sin instalar certificados.** El administrador genera un código QR por lector (Lectores → su nombre → «Conectar celular (QR)»). El lector instala la app, lo escanea y queda conectado. El código vale 15 minutos y sirve una sola vez; no lleva contraseñas.
