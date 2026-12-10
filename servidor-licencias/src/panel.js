@@ -145,6 +145,7 @@ ${aviso ? `<div class="mensaje ok">${e(aviso)}</div>` : ''}
 <tbody id="tbody"></tbody></table>
 </div>
 <p class="peq" style="margin-top:12px">Cada PC avisa que está vivo cada 10 minutos; aparece «Sin conexión» si pasan más de 25. El panel solo recibe conteos y estado técnico: nunca nombres ni datos de los suscriptores.</p>
+${/* nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag (revisado: «datos» es JSON con «<» escapado como \u003c en la línea de paginaLista, así que nada cierra la etiqueta; y la página lleva CSP con nonce) */ ''}
 <script type="application/json" id="datos">${datos}</script>
 <script nonce="${nonce}">${VIVO_CLIENTE}</script>`)
 }
@@ -222,6 +223,17 @@ Licencia vigente hasta el ${fechaLarga(a.vence)}.`
 </div>`)
 }
 
+/** «En línea · hace 3 min» (con el dato en vivo, si hay) o «hace 2 días (2026-12-06 14:05 UTC)». */
+function conexionTexto(i, extra) {
+  const ts = extra.vivoTs ?? (i.ultima_conexion ? Date.parse(String(i.ultima_conexion).replace(' ', 'T') + 'Z') : null)
+  if (!ts) return 'sin reporte todavía'
+  const edad = (extra.ahora ?? Date.now()) - ts
+  const min = Math.max(0, Math.round(edad / 60000))
+  const hace = min < 1 ? 'ahora mismo' : min < 60 ? `hace ${min} min` : min < 2880 ? `hace ${Math.round(min / 60)} h` : `hace ${Math.round(min / 1440)} días`
+  const hora = new Date(ts).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
+  return edad < 25 * 60000 ? `<span class="etq ok">En línea</span> ${e(hace)}` : `<span class="etq aviso">Sin conexión</span> ${e(hace)} (${e(hora)})`
+}
+
 export function paginaAcueducto(a, instalaciones, eventos, hoy, extra = {}) {
   const est = estadoLicencia(a, hoy)
   const activa = instalaciones.find((i) => i.activa)
@@ -265,7 +277,7 @@ export function paginaAcueducto(a, instalaciones, eventos, hoy, extra = {}) {
 </div>
 <div class="caja">
   <h2>PC donde está activada</h2>
-  ${activa ? `<p><b>${e(activa.equipo || 'PC sin nombre')}</b> · activada el ${e((activa.activada || '').slice(0, 10))} · última conexión ${e((activa.ultima_conexion || '').slice(0, 16))}</p>
+  ${activa ? `<p><b>${e(activa.equipo || 'PC sin nombre')}</b> · activada el ${e((activa.activada || '').slice(0, 10))} · última conexión ${conexionTexto(activa, extra)}</p>
   ${(() => { const s = saludPc(activa); return `<p>Salud: <span class="etq ${s.clase}">${e(s.texto)}</span></p>${s.detalle.length ? `<p class="peq">${s.detalle.map(e).join(' · ')}</p>` : '<p class="peq">El PC reporta su salud cada vez que renueva la licencia (al menos una vez al día si las copias están configuradas).</p>'}` })()}
   <form method="post" action="/panel/acueducto/${a.id}/liberar"><button class="boton claro" type="submit">Pasar a un PC nuevo</button></form>
   <p class="peq">Úselo si el PC se dañó o lo cambiaron. Después genere una «Contraseña nueva» y entréguesela: con ella se activa el PC nuevo. El PC viejo ya no podrá renovar.</p>`

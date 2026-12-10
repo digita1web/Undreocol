@@ -28,7 +28,11 @@ function Terminar([string]$Estado, [string]$Mensaje, [string]$Version) {
 
 # «Sigo vivo» para el panel del proveedor (tiempo real). Primero, para que se envíe aunque la
 # actualización tarde o falle. No imprime nada, no falla y sin internet no hace nada.
-$null = Artisan -Argumentos @('undreocol:latido') -Silencioso -IgnorarError -Archivo 'latido.log'
+# Con «-v» el comando dice POR QUÉ no pudo avisar (sin internet, certificado, servidor caído…): eso se anota en
+# datos\logs\latido.log SOLO cuando falla (una línea cada 10 minutos como mucho), para poder diagnosticarlo.
+$latido = @(Artisan -Argumentos @('undreocol:latido', '-v') -Silencioso -IgnorarError -Archivo 'latido.log')
+$textoLatido = ($latido | Where-Object { $_.Trim() }) -join ' '
+if ($textoLatido -like 'Latido no enviado*') { Log "Panel del proveedor: $textoLatido" 'latido.log' }
 
 # Acceso por datos móviles: si el proveedor lo activó, cambió o quitó en su panel, se aplica aquí (el
 # latido de arriba ya trajo el cambio). Casi siempre no hay nada que hacer. Nunca detiene la actualización.

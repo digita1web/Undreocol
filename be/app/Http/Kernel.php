@@ -69,6 +69,7 @@ class Kernel extends HttpKernel
         'api' => [
             // \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
             EnsureTokenNotIdle::class,
+            \App\Http\Middleware\LatidoAlUsar::class,
             ThrottleRequests::class.':api',
             SubstituteBindings::class,
         ],

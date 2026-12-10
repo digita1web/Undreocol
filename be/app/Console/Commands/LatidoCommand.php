@@ -19,7 +19,12 @@ class LatidoCommand extends Command
     public function handle(LicenseOnlineService $enLinea): int
     {
         if ($this->getOutput()->isVerbose()) {
-            $this->line($enLinea->heartbeat() ? 'Latido enviado.' : 'Latido no enviado (sin internet o sin activar en línea).');
+            if ($enLinea->heartbeat()) {
+                $this->line('Latido enviado.');
+            } else {
+                $motivo = $enLinea->heartbeatStatus()['error'] ?? null;
+                $this->line('Latido no enviado'.($motivo ? ': '.$motivo : ' (sin activar en línea o sin servidor configurado).'));
+            }
         } else {
             $enLinea->heartbeat();
         }

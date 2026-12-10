@@ -35,6 +35,13 @@ return [
     // Windows (App\Support\HttpSalida); en Linux, los del sistema.
     'certificados' => (string) env('UNDREOCOL_CERTIFICADOS', ''),
 
+    // «Sigo vivo» mientras el sistema está en USO: además de la tarea de cada 10 minutos, si alguien usa el sistema y
+    // el último aviso fue hace más de `latido_uso_segundos`, el propio sistema avisa al panel del proveedor (así el
+    // panel lo muestra «En línea» mientras se trabaja, aunque la tarea programada falle). Si falla, espera 10 minutos.
+    'latido_al_usar' => (bool) env('LICENCIA_LATIDO_AL_USAR', true),
+    'latido_uso_segundos' => 240,
+    'latido_en_pruebas' => false,   // solo lo activan las pruebas automáticas que lo prueban
+
     // Contacto del proveedor que se muestra en los avisos.
     'contacto' => env('LICENCIA_CONTACTO', 'Mateo Castro, proveedor de UndreoCol'),
 ];

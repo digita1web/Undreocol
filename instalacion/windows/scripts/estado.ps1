@@ -26,6 +26,13 @@ if ($script:EsWindows) {
     $libre = [math]::Round((Get-PSDrive $unidad).Free / 1GB, 1)
     if ($libre -lt 2) { Linea 'MAL' "Quedan solo $libre GB libres." } else { Linea 'OK' "$libre GB libres en el disco." }
 }
+# Aviso al panel del proveedor («sigo vivo»): lo manda la tarea cada 10 minutos y el propio sistema mientras se usa.
+if ($script:EsWindows -and (Test-Path (Join-Path $script:Be 'artisan'))) {
+    $lat = @(Artisan -Argumentos @('undreocol:latido', '-v') -Silencioso -IgnorarError)
+    $textoLat = ($lat | Where-Object { $_.Trim() }) -join ' '
+    if ($textoLat -like 'Latido enviado*') { Linea 'OK' 'El panel del proveedor recibe el aviso de que este PC está en línea.' }
+    elseif ($textoLat) { Linea 'AVISO' "No se pudo avisar al panel del proveedor: $textoLat" }
+}
 # Túnel de Cloudflare (solo si este acueducto lo tiene)
 if ($script:EsWindows) {
     $svcT = Servicio-Tunel

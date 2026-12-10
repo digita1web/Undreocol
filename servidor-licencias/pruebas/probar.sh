@@ -182,6 +182,29 @@ npx wrangler d1 execute undreocol-licencias --local --command "SELECT * FROM acu
 ! grep -qF "$TOK" "$TMP/d1.txt" && ! grep -qF "$TOK" "$TMP/dev.log" && ok "el token del túnel no está ni en la base ni en los registros del servidor" || bad "el token apareció en la base o en el registro"
 cf /__estado | python3 -c "import sys,json; d=json.load(sys.stdin)['result']; l=d['llamadas']; assert not any('/zones' in x and 'dns_records' not in x and x!='GET /zones' for x in l)" && ok "solo se tocó la zona undreocol.com y su DNS" || bad "llamadas a otras zonas"
 
+echo "== Seguridad del panel: XSS guardado, inyección y acceso sin sesión"
+XN='<img src=x onerror=alert(1)>"><script>alert(2)</script>'
+HTML="$(c -b "$TMP/g" -X POST --data-urlencode "nombre=$XN" -d 'correo=xss@ejemplo.co&meses=1' "$B/panel/nuevo")"
+CX="$(printf '%s' "$HTML" | grep -o 'Contraseña temporal:<br><span class="credencial">[^<]*' | sed 's/.*">//')"
+IDX="$(id_de xss@ejemplo.co)"
+c -o /dev/null -X POST -H 'content-type: application/json' -d "{\"correo\":\"xss@ejemplo.co\",\"contrasena\":\"$CX\",\"instalacion\":\"pcx-$(head -c 8 /dev/urandom | od -An -tx1 | tr -d ' \n')aaaaaaaaaaaa\",\"equipo\":\"</script><script>alert(3)</script>\"}" "$B/api/activar"
+for pagina in "/panel" "/panel/acueducto/$IDX"; do
+  CUERPO="$(c -b "$TMP/g" "$B$pagina")"
+  if printf '%s' "$CUERPO" | grep -qF -e '<img src=x' -e '<script>alert' -e '</script><script>'; then bad "XSS: la página $pagina muestra HTML o script de un dato sin escapar"; fi
+done
+ok "los datos con <script> o <img onerror> (nombre del acueducto y nombre del equipo) salen escapados en el panel y en su ficha"
+c -b "$TMP/g" "$B/panel" | grep -q "content-security-policy" || true
+c -b "$TMP/g" -D "$TMP/h2" -o /dev/null "$B/panel"; grep -qi "content-security-policy:.*script-src 'nonce-" "$TMP/h2" && grep -qi "x-frame-options: DENY" "$TMP/h2" && ok "el panel envía CSP con nonce y X-Frame-Options: DENY" || bad "faltan cabeceras de seguridad en el panel"
+for ruta in /panel/estado.json /panel/respaldos /panel/seguridad /panel/mi-clave "/panel/acueducto/$IDX" "/panel/acueducto/$IDX/tunel" /panel/nuevo; do
+  C="$(c -o /dev/null -w '%{http_code}' "$B$ruta")"; [[ "$C" == 401 || "$C" == 200 ]] || bad "sin sesión $ruta → $C"
+  c "$B$ruta" | grep -q '"acueductos":\|"vivo":\|class="credencial"\|xss@ejemplo\|limonar@ejemplo' && bad "sin sesión, $ruta muestra datos" || true
+done
+ok "sin sesión ninguna página del panel muestra datos"
+c -o /dev/null -w '%{http_code}' -X POST -d 'accion=quitar' "$B/panel/acueducto/$IDX/tunel" | grep -q 40 && ok "sin sesión no se puede activar ni quitar un túnel"
+c -b "$TMP/g" -o /dev/null -w '%{http_code}' "$B/panel/acueducto/1%27%20OR%201=1--" | grep -q 404 && ok "una inyección SQL en el identificador del acueducto da 404"
+c -b "$TMP/g" -o /dev/null -w '%{http_code}' -X POST -d "accion=activar&sub=a'; DROP TABLE acueductos;--" "$B/panel/acueducto/$IDX/tunel" | grep -q 303 && c -b "$TMP/g" "$B/panel/estado.json" | grep -q '"acueductos"' && ok "una inyección SQL en el nombre del túnel se rechaza y la tabla sigue intacta"
+c -b "$TMP/g" -D "$TMP/h3" -o /dev/null -X POST -d 'accion=quitar' "$B/panel/acueducto/$IDX/tunel"; grep -qi '^location: .*/panel/acueducto/' "$TMP/h3" && ok "las redirecciones son siempre dentro del panel (sin redirección abierta)"
+
 echo "== Salud del PC en el panel"
 R="$(c -X POST -H 'content-type: application/json' -d "{\"correo\":\"roble@ejemplo.co\",\"contrasena\":\"$CLAVE4\",\"instalacion\":\"$INST3\"}" "$B/api/activar")"
 SEC3="$(printf '%s' "$R" | python3 -c 'import sys,json; print(json.load(sys.stdin)["secreto"])')"
@@ -204,6 +227,7 @@ node pruebas/ws-prueba.mjs "$WSURL" "$COOKIE" "https://sitio-malo.com" 2 "$TMP/w
 node pruebas/ws-prueba.mjs "$WSURL" "$COOKIE" "-" 7 "$TMP/ws-ok.txt" & WSP=$!
 sleep 2
 R="$(lat vivo-1 50)"; [[ "$R" == *'"ok":true'*200 ]] && ok "latido válido: 200" || bad "$R"
+c -b "$TMP/g" "$B/panel/acueducto/$ID3" | grep -q 'class="etq ok">En línea</span> \(ahora mismo\|hace [0-9]* min\)' && ok "la ficha del acueducto muestra «En línea» en cuanto el PC avisa (dato en vivo, no el de la base)" || bad "la ficha no muestra la conexión en vivo"
 sleep 1; lat vivo-1 50 >/dev/null
 wait $WSP
 grep -q '"t":"estado"' "$TMP/ws-ok.txt" && ok "el panel abierto recibe el estado al conectar" || bad "sin estado inicial: $(cat "$TMP/ws-ok.txt")"

@@ -510,7 +510,17 @@ async function panel(request, env, url) {
     if (!m[2] && request.method === 'GET') {
       const { results: instalaciones } = await env.DB.prepare('SELECT * FROM instalaciones WHERE acueducto_id = ? ORDER BY id DESC').bind(id).all()
       const { results: eventos } = await env.DB.prepare('SELECT * FROM eventos WHERE acueducto_id = ? ORDER BY id DESC LIMIT 30').bind(id).all()
-      return html(paginaAcueducto(acueducto, instalaciones, eventos, hoy(), { tunelConfigurado: tunelConfigurado(env), tunelUrl: acueducto.tunel_sub ? urlPublica(env, acueducto.tunel_sub) : null, aviso: url.searchParams.get('aviso'), malo: url.searchParams.get('malo') === '1' }))
+      // La hora de la última conexión sale del estado EN VIVO (el Centro la actualiza con cada aviso del PC); la de la
+      // base de datos solo se escribe cuando algo cambia o cada 6 horas.
+      let vivoTs = null
+      let ahora = Date.now()
+      try {
+        const activa = instalaciones.find((i) => i.activa)
+        const r = await (await centro(env).fetch('https://centro/instantanea')).json()
+        ahora = r.ahora
+        if (activa && r.vivo[activa.id]) vivoTs = r.vivo[activa.id].ts
+      } catch { /* sin estado en vivo: se muestra lo guardado */ }
+      return html(paginaAcueducto(acueducto, instalaciones, eventos, hoy(), { vivoTs, ahora, tunelConfigurado: tunelConfigurado(env), tunelUrl: acueducto.tunel_sub ? urlPublica(env, acueducto.tunel_sub) : null, aviso: url.searchParams.get('aviso'), malo: url.searchParams.get('malo') === '1' }))
     }
     if (request.method !== 'POST') return html('Método no permitido.', 405)
     const f = await formulario(request)

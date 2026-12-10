@@ -146,26 +146,31 @@ class LicenseOnlineService
      * panel del proveedor muestre el estado en tiempo real. Es una petición mínima (estado técnico
      * y conteos, nunca datos de suscriptores). Nunca lanza error: sin internet se ignora.
      */
-    public function heartbeat(): bool
+    public function heartbeat(int $segundos = 10): bool
     {
         if (! $this->configured()) {
             return false;
         }
+        $extra = $this->licencias->extra();
+        if (empty($extra['secreto'])) {
+            return false;
+        }
         try {
-            $extra = $this->licencias->extra();
-            if (empty($extra['secreto'])) {
-                return false;
-            }
-            $respuesta = HttpSalida::cliente(10)->acceptJson()->post(config('licencia.servidor').'/api/latido', [
+            $respuesta = HttpSalida::cliente($segundos)->acceptJson()->post(config('licencia.servidor').'/api/latido', [
                 'instalacion' => $this->licencias->installationId(),
                 'secreto' => Crypt::decryptString((string) $extra['secreto']),
                 'salud' => $this->health(),
                 'uso' => $this->usage(),
             ]);
+            if (! $respuesta->successful()) {
+                $this->anotarLatido(false, 'El servidor respondió '.$respuesta->status().': '.mb_substr((string) ($respuesta->json('mensaje') ?? ''), 0, 120));
 
+                return false;
+            }
+            $this->anotarLatido(true, null);
             // El servidor avisa qué túnel tiene este acueducto: si no coincide con el del PC (lo activaron,
             // lo quitaron o lo cambiaron en el panel), se renueva enseguida para recibirlo sin esperar días.
-            if ($respuesta->successful() && is_array($respuesta->json()) && array_key_exists('tunel_id', $respuesta->json())) {
+            if (is_array($respuesta->json()) && array_key_exists('tunel_id', $respuesta->json())) {
                 $vigente = $respuesta->json('tunel_id');
                 $propio = $extra['tunel_id'] ?? null;
                 if (($vigente ?: null) !== ($propio ?: null)) {
@@ -177,10 +182,38 @@ class LicenseOnlineService
                 }
             }
 
-            return $respuesta->successful();
-        } catch (\Throwable) {
+            return true;
+        } catch (\Throwable $e) {
+            // Nunca lanza error, pero SÍ deja escrito el motivo (sin internet, certificado, servidor caído…).
+            $this->anotarLatido(false, mb_substr(preg_replace('/\s+/', ' ', $e->getMessage()) ?? '', 0, 200));
+
             return false;
         }
+    }
+
+    /** Guarda cómo salió el último «sigo vivo» (lo muestran `undreocol:latido -v` y ESTADO.bat). */
+    private function anotarLatido(bool $bien, ?string $error): void
+    {
+        try {
+            $this->licencias->mergeExtra(array_filter([
+                'latido_intento' => now()->toIso8601String(),
+                'latido_ok' => $bien ? now()->toIso8601String() : null,
+            ], fn ($v) => $v !== null) + ['latido_error' => $bien ? null : $error]);
+        } catch (\Throwable) {
+            // la base ocupada no debe tumbar nada
+        }
+    }
+
+    /** @return array{ultimo_ok: ?string, ultimo_intento: ?string, error: ?string} */
+    public function heartbeatStatus(): array
+    {
+        $extra = $this->licencias->extra();
+
+        return [
+            'ultimo_ok' => $extra['latido_ok'] ?? null,
+            'ultimo_intento' => $extra['latido_intento'] ?? null,
+            'error' => $extra['latido_error'] ?? null,
+        ];
     }
 
     // ---------------------------------------------------------------- túnel de Cloudflare (acceso por datos móviles)
