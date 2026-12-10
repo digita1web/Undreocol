@@ -41,6 +41,8 @@ class Kernel extends HttpKernel
      */
     protected $middleware = [
         // \App\Http\Middleware\TrustHosts::class,
+        // Primero: la IP real del cliente cuando llega por el túnel de Cloudflare (ver la clase).
+        \App\Http\Middleware\ClientIpFromCloudflare::class,
         TrustProxies::class,
         HandleCors::class,
         PreventRequestsDuringMaintenance::class,

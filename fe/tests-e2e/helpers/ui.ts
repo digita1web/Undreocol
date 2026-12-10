@@ -66,6 +66,17 @@ export async function textoPagina(page: Page): Promise<string> {
  * Errores de consola y excepciones capturados durante la prueba.
  * Útil para detectar regresiones silenciosas (HARNESS T6/T7).
  */
+/**
+ * Las tipografías de Google se piden por internet. En este equipo la salida es intermitente: una vez
+ * tardaron ~90 s y K4 se quedó esperando «networkidle» (2026-12-09). Se responden con una hoja VACÍA
+ * (no se cortan: un corte dejaría un error de consola) y la app usa su tipografía de respaldo. Así la
+ * prueba no depende de internet y sigue viendo cualquier error real de consola.
+ */
+export async function sinTipografiasDeInternet(page: Page): Promise<void> {
+  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (ruta) =>
+    ruta.fulfill({ status: 200, contentType: ruta.request().url().includes('googleapis') ? 'text/css' : 'font/woff2', body: '' }))
+}
+
 export function vigilarConsola(page: Page): { errores: () => string[] } {
   const errores: string[] = []
   page.on('console', (mensaje) => {

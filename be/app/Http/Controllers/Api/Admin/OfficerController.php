@@ -71,12 +71,30 @@ class OfficerController extends Controller
         ], 201);
     }
 
+    /**
+     * Cómo se emparejan los celulares en ESTE servidor (la pantalla lo pregunta antes de pedir un código):
+     * «publico» (dirección pública con certificado público, QR sin huella), «red_local» (QR con la huella
+     * de la CA propia) o «sin_configurar».
+     */
+    public function pairingMode(PairingService $pairing): JsonResponse
+    {
+        $publica = $pairing->publicUrl();
+        $huella = $publica ? null : $pairing->caFingerprint();
+
+        return response()->json([
+            'modo' => $publica ? 'publico' : ($huella ? 'red_local' : 'sin_configurar'),
+            'url_publica' => $publica,
+        ]);
+    }
+
     /** Código de emparejamiento (QR) para la app del lector. Vale pocos minutos y se gasta al usarse. */
     public function pairingCode(Request $request, User $officer, PairingService $pairing, AuditLogger $auditLogger): JsonResponse
     {
         abort_unless($officer->role === 'petugas' && $officer->status === 'aktif', 404);
-        $fingerprint = $pairing->caFingerprint();
-        if ($fingerprint === null) {
+        // Con dirección pública (certificado público) el QR no lleva huella; si no, hace falta la CA propia.
+        $publica = $pairing->publicUrl();
+        $fingerprint = $publica ? null : $pairing->caFingerprint();
+        if ($publica === null && $fingerprint === null) {
             return response()->json(['message' => 'Este servidor todavía no tiene el certificado de la red local listo. Ejecute la reparación del servidor y vuelva a intentar.'], 409);
         }
         $issued = $pairing->issue($officer, $request->user());
@@ -86,6 +104,7 @@ class OfficerController extends Controller
             'code' => $issued['code'],
             'expires_at' => $issued['expires_at']->toIso8601String(),
             'ca_fingerprint' => $fingerprint,
+            'url_publica' => $publica,
             'officer' => $officer->only(['id', 'name', 'username']),
         ]);
     }

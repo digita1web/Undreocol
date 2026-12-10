@@ -152,6 +152,77 @@ class PairingCodeTest extends TestCase
         $this->assertDatabaseCount('pairing_codes', 0);
     }
 
+    // ---------------------------------------------------------------- modo público (Camino B)
+
+    public function test_with_a_public_address_the_qr_has_no_fingerprint_and_no_local_ca_is_needed(): void
+    {
+        config(['emparejamiento.ca_archivo' => '', 'emparejamiento.url_publica' => 'https://limonar.undreocol.com']);
+
+        $data = $this->issue();
+
+        $this->assertNull($data['ca_fingerprint']);
+        $this->assertSame('https://limonar.undreocol.com', $data['url_publica']);
+        $this->postJson('/api/auth/emparejar', ['codigo' => $data['code']])->assertOk();
+    }
+
+    public function test_the_public_address_takes_precedence_over_the_local_certificate(): void
+    {
+        config(['emparejamiento.url_publica' => 'https://limonar.undreocol.com/']); // con «/» final también vale
+
+        $data = $this->issue();
+
+        $this->assertNull($data['ca_fingerprint'], 'con certificado público, fijar la CA local rompería la conexión');
+        $this->assertSame('https://limonar.undreocol.com', $data['url_publica']);
+    }
+
+    public function test_the_mode_endpoint_tells_the_screen_how_to_pair(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $this->getJson('/api/admin/emparejamiento')->assertOk()->assertExactJson(['modo' => 'red_local', 'url_publica' => null]);
+
+        config(['emparejamiento.url_publica' => 'https://Limonar.UndreoCol.com']);
+        $this->getJson('/api/admin/emparejamiento')->assertOk()->assertExactJson(['modo' => 'publico', 'url_publica' => 'https://limonar.undreocol.com']);
+
+        config(['emparejamiento.url_publica' => '', 'emparejamiento.ca_archivo' => '']);
+        $this->getJson('/api/admin/emparejamiento')->assertOk()->assertExactJson(['modo' => 'sin_configurar', 'url_publica' => null]);
+
+        Sanctum::actingAs($this->officer);
+        $this->getJson('/api/admin/emparejamiento')->assertForbidden();
+    }
+
+    /** Direcciones que NO son un subdominio limpio de undreocol.com: se ignoran (y sin CA, no hay código). */
+    public static function direccionesPublicasInvalidas(): array
+    {
+        return [
+            'http sin cifrar' => ['http://limonar.undreocol.com'],
+            'otro dominio' => ['https://limonar.evil.com'],
+            'sufijo disfrazado' => ['https://limonar.undreocol.com.evil.com'],
+            'dominio pegado' => ['https://evilundreocol.com'],
+            'el dominio raíz' => ['https://undreocol.com'],
+            'dos niveles' => ['https://a.b.undreocol.com'],
+            'con puerto' => ['https://limonar.undreocol.com:8443'],
+            'con ruta' => ['https://limonar.undreocol.com/admin'],
+            'con consulta' => ['https://limonar.undreocol.com/?x=1'],
+            'con usuario' => ['https://u:p@limonar.undreocol.com'],
+            'guion al inicio' => ['https://-limonar.undreocol.com'],
+            'guion bajo' => ['https://lim_onar.undreocol.com'],
+            'sin esquema' => ['limonar.undreocol.com'],
+            'IP' => ['https://192.168.0.5'],
+            'basura' => ['no es una url'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('direccionesPublicasInvalidas')]
+    public function test_an_invalid_public_address_is_ignored(string $direccion): void
+    {
+        config(['emparejamiento.url_publica' => $direccion, 'emparejamiento.ca_archivo' => '']);
+        Sanctum::actingAs($this->admin);
+
+        $this->postJson('/api/admin/officers/'.$this->officer->id.'/pairing-code')->assertStatus(409);
+        $this->getJson('/api/admin/emparejamiento')->assertJsonPath('modo', 'sin_configurar');
+        $this->assertDatabaseCount('pairing_codes', 0);
+    }
+
     public function test_pairing_is_rate_limited(): void
     {
         for ($i = 0; $i < 10; $i++) {

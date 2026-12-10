@@ -39,7 +39,7 @@ if [ "$MODO" = licencia ]; then
 else
   arrancar env LICENCIA_EXIGIR=false
   rm -rf "$R/fe/tests-e2e/.state" "$R/fe/tests-e2e/artefactos"
-  cd "$R/fe" && QA_RAIZ="$R" QA_CA_ARCHIVO="$T/UndreoCol-CA.crt" QA_BASE_URL=http://127.0.0.1:4174 QA_API_URL=http://127.0.0.1:8000/api npx playwright test --grep-invert "H[0-9]\." "${EXTRA[@]}"
+  cd "$R/fe" && QA_RAIZ="$R" QA_DB="$T/qa.sqlite" QA_CA_ARCHIVO="$T/UndreoCol-CA.crt" QA_BASE_URL=http://127.0.0.1:4174 QA_API_URL=http://127.0.0.1:8000/api npx playwright test --grep-invert "H[0-9]\." "${EXTRA[@]}"
 fi
 CODIGO=$?
 detener

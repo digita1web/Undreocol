@@ -26,9 +26,16 @@ export function EmparejarPage({ onListo }: Props) {
     setError('')
     try {
       const confianza = pluginConfianza()
-      if (!confianza) throw new Error('Esta versión de la app no puede guardar el certificado. Instale la app nueva desde el PC de la oficina.')
-      setEstado('Comprobando el certificado del PC de la oficina…')
-      await confianza.emparejar({ huella: datos.huella, url: datos.url })
+      if (datos.huella === null) {
+        // Dirección pública (…undreocol.com) con certificado público: el celular confía en él como en
+        // cualquier sitio. Se SUELTA cualquier CA de oficina fijada antes; si no, se rechazaría este certificado.
+        setEstado('Conectando con el acueducto…')
+        await confianza?.olvidar()
+      } else {
+        if (!confianza) throw new Error('Esta versión de la app no puede guardar el certificado. Instale la app nueva desde el PC de la oficina.')
+        setEstado('Comprobando el certificado del PC de la oficina…')
+        await confianza.emparejar({ huella: datos.huella, url: datos.url })
+      }
       guardarServidor(datos.url)
       setEstado('Entrando…')
       onListo(await pairWithCode(datos.codigo))
@@ -80,7 +87,7 @@ export function EmparejarPage({ onListo }: Props) {
         </div>
         <h2 className="text-2xl font-black tracking-tight text-slate-800">Conectar este celular</h2>
         <p className="mt-2 text-sm font-medium leading-relaxed text-slate-500">
-          Esté en el Wi‑Fi de la oficina y apunte la cámara al código que le muestra el administrador (en el PC: Lectores → su nombre → «Conectar celular»). Solo se hace una vez.
+          Apunte la cámara al código que le muestra el administrador (en el PC: Lectores → su nombre → «Conectar celular»). Solo se hace una vez. Si su acueducto todavía no tiene dirección en internet, el celular debe estar en el Wi‑Fi de la oficina.
         </p>
 
         {camara && (

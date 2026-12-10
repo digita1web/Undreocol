@@ -28,14 +28,19 @@ export function hoyBogota(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
 }
 
+/**
+ * OJO: es la fecha UTC. Desde las 7 p. m. de Colombia ya es «mañana» y el servidor (que usa la hora de
+ * Colombia) la rechaza como fecha futura. Para fechas que se envían al servidor use hoyBogota().
+ */
 export function hoyIso(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
 /** Fecha ISO del día (America/Bogota no se necesita para estos cálculos simples). */
 export function diasDesdeHoy(dias: number): string {
-  const fecha = new Date()
-  fecha.setDate(fecha.getDate() + dias)
+  // Desde «hoy» en Colombia (no en UTC), para que «mañana» sea mañana también para el servidor.
+  const [a, m, d] = hoyBogota().split('-').map(Number)
+  const fecha = new Date(Date.UTC(a, m - 1, d + dias))
   return fecha.toISOString().slice(0, 10)
 }
 
@@ -216,7 +221,7 @@ export class Api {
         cash_account_id: cuentaCajaId,
         category: 'Mantenimiento',
         description: `Gasto de prueba ${unico('g')}`,
-        expense_date: hoyIso(),
+        expense_date: hoyBogota(), // con hoyIso() fallaba después de las 7 p. m. (fecha UTC = mañana)
         is_public: true,
         payment_method: 'cash',
       },

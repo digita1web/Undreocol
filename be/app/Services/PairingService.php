@@ -61,6 +61,28 @@ class PairingService
         });
     }
 
+    /**
+     * Dirección pública válida (https://<un-subdominio>.undreocol.com, sin puerto, ruta ni datos extra),
+     * o null. Cualquier otra cosa en UNDREOCOL_URL_PUBLICA se ignora: la app la rechazaría igual.
+     */
+    public function publicUrl(): ?string
+    {
+        $url = trim((string) config('emparejamiento.url_publica'));
+        $dominio = (string) config('emparejamiento.dominio_publico');
+        if ($url === '' || $dominio === '') {
+            return null;
+        }
+        $partes = parse_url($url);
+        if ($partes === false || ($partes['scheme'] ?? '') !== 'https' || isset($partes['port']) || isset($partes['user'])
+            || isset($partes['pass']) || isset($partes['query']) || isset($partes['fragment']) || ! in_array($partes['path'] ?? '', ['', '/'], true)) {
+            return null;
+        }
+        $host = strtolower((string) ($partes['host'] ?? ''));
+        $patron = '/^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?\.'.preg_quote($dominio, '/').'$/';
+
+        return preg_match($patron, $host) === 1 ? 'https://'.$host : null;
+    }
+
     /** Huella SHA-256 (hex, mayúsculas) del certificado raíz, o null si no hay archivo. */
     public function caFingerprint(): ?string
     {

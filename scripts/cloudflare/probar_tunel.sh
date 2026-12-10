@@ -63,6 +63,10 @@ cat > "$T/Caddyfile" <<C
 	auto_https off
 }
 :8082 {
+	log {
+		output file $T/acceso.log
+		format json
+	}
 	encode zstd gzip
 	handle /api/* {
 		reverse_proxy 127.0.0.1:8010
@@ -87,6 +91,25 @@ cuerpo="$(curl -sS -m 30 -X POST "https://$HOST/api/auth/login" -H 'Content-Type
 echo "$cuerpo" | grep -q "incorrectos" && ok "el ingreso con contraseña mala se rechaza en español" || mal "ingreso: $cuerpo"
 curl -sS -m 30 -o /dev/null -w "%{http_code}" -H "Host: otro.$DOM" "http://127.0.0.1:8082/" >/dev/null 2>&1
 echo "$HOST" > "$T/host.txt"
+# La IP real del visitante llega en CF-Connecting-IP (el PC la usa para los límites de intentos: ClientIpFromCloudflare).
+sleep 1
+IP_CF="$(python3 - "$T/acceso.log" <<'PY'
+import json, sys, ipaddress
+for linea in open(sys.argv[1]):
+    try:
+        h = json.loads(linea).get("request", {}).get("headers", {})
+    except ValueError:
+        continue
+    for v in h.get("Cf-Connecting-Ip", []):
+        ip = ipaddress.ip_address(v)
+        print(v, "pública" if ip.is_global else "NO-pública"); sys.exit(0)
+PY
+)"
+case "$IP_CF" in
+  *" pública") ok "Cloudflare entrega la IP real del visitante en CF-Connecting-IP (${IP_CF%% *})" ;;
+  "") mal "las peticiones por el túnel NO traen CF-Connecting-IP" ;;
+  *) mal "CF-Connecting-IP no es una IP pública: $IP_CF" ;;
+esac
 
 echo "6) Borrar deja la cuenta limpia"
 pkill -x cloudflared; sleep 2

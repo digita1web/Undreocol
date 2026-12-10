@@ -16,6 +16,8 @@ Arreglos que salieron de una auditoría de pruebas automáticas con Playwright (
 
 ### Nuevo: preparación para usar UndreoCol con datos móviles (dominio undreocol.com)
 - Se compró el dominio y se probó, contra la cuenta real de Cloudflare, que cada acueducto puede tener su dirección propia (`<acueducto>.undreocol.com`) con certificado público, sin instalar nada en los celulares. Todavía no está en el instalador: ver CONTINUIDAD, fila 6.
+- **El código QR ya sirve con la dirección en internet:** cuando el acueducto tenga su dirección (`<acueducto>.undreocol.com`), el QR del lector no necesita certificado de la oficina y funciona también con datos móviles. La app solo acepta direcciones de `undreocol.com`, y un celular que antes estaba conectado por la red de la oficina se pasa con «Conectar de nuevo con un código QR».
+- **Límites de intentos por persona también por internet:** detrás del túnel todas las visitas llegaban al PC con la misma dirección, y diez intentos fallidos de cualquiera habrían bloqueado a todos los lectores del acueducto. Ahora el sistema usa la dirección real que entrega Cloudflare, y desde el Wi‑Fi de la oficina no se puede falsificar.
 - Herramienta para el proveedor: `scripts/cloudflare/tunel_acueducto.py` crea, consulta o borra el túnel de un acueducto sin pisar nunca registros DNS ajenos.
 
 ### Arreglos

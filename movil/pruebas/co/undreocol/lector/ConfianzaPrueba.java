@@ -37,6 +37,22 @@ public class ConfianzaPrueba {
         }
     }
 
+    /** true si la excepción es «no hay red» (no dice nada de los certificados). */
+    static boolean sinRed(Throwable t) {
+        return t instanceof java.net.SocketTimeoutException || t instanceof java.net.UnknownHostException || t instanceof java.net.ConnectException || t instanceof java.net.NoRouteToHostException;
+    }
+
+    /** Como falla(), para sitios de INTERNET: si no hay red, se omite con aviso en vez de fallar. */
+    static void fallaInternet(String nombre, Accion a) {
+        try { a.correr(); pasos++; fallos++; System.out.println("  ✘ " + nombre + " (no falló)"); }
+        catch (Throwable t) {
+            if (sinRed(t)) { System.out.println("  · " + nombre + ": omitido, sin salida a internet (" + t.getClass().getSimpleName() + ")"); return; }
+            pasos++;
+            if (t instanceof SSLException) System.out.println("  ✔ " + nombre + "  → " + t.getClass().getSimpleName());
+            else { fallos++; System.out.println("  ✘ " + nombre + " (falló distinto: " + t + ")"); }
+        }
+    }
+
     static String get(String url, javax.net.ssl.SSLSocketFactory fabrica) throws Exception {
         HttpsURLConnection c = (HttpsURLConnection) new URL(url).openConnection();
         if (fabrica != null) c.setSSLSocketFactory(fabrica);
@@ -100,7 +116,7 @@ public class ConfianzaPrueba {
         ok("ok".equals(get(a + "/", fabrica)), "el servidor emparejado responde");
         falla(SSLException.class, "OTRO servidor (otra CA) NO es de confianza (fijado a una sola CA)", () -> get(b + "/", fabrica));
         falla(SSLException.class, "mismo servidor por 127.0.0.1: el nombre no coincide con el certificado (IP verificada)", () -> get("https://127.0.0.1:" + pa + "/", fabrica));
-        falla(SSLException.class, "internet (certificados públicos) NO es de confianza para la app", () -> get("https://example.com/", fabrica));
+        fallaInternet("internet (certificados públicos) NO es de confianza para la app", () -> get("https://example.com/", fabrica));
 
         System.out.println("5) Instalación global (lo que hace la app al abrir)");
         ConfianzaNucleo.instalar(carpeta);
@@ -114,6 +130,25 @@ public class ConfianzaPrueba {
         ok(true, "instalar() con archivo corrupto no lanza");
         ConfianzaNucleo.olvidar(carpeta);
         ok(ConfianzaNucleo.fabrica(carpeta) == null, "olvidar() borra el certificado");
+
+        System.out.println("7) Pasar a dirección pública: olvidar() suelta la CA fijada SIN reiniciar la app");
+        ConfianzaNucleo.guardar(carpeta, ca);
+        ConfianzaNucleo.instalar(carpeta);
+        ok(ConfianzaNucleo.fijada(), "con la CA de oficina instalada, el HTTPS está fijado");
+        fallaInternet("fijado: un sitio con certificado PÚBLICO se rechaza (por eso hay que soltarlo)", () -> get("https://example.com/", null));
+        ConfianzaNucleo.olvidar(carpeta);
+        ok(!ConfianzaNucleo.fijada(), "tras olvidar(), vuelve la confianza del sistema (mismo objeto que al arrancar)");
+        ok(!new File(carpeta, ConfianzaNucleo.ARCHIVO).exists(), "y el archivo de la CA ya no existe");
+        try {
+            String cuerpo = get("https://example.com/", null);
+            ok(cuerpo.contains("Example Domain"), "un sitio con certificado PÚBLICO vuelve a funcionar (example.com)");
+        } catch (SSLException e) {
+            fallos++; pasos++; System.out.println("  ✘ el certificado público sigue rechazado tras olvidar(): " + e);
+        } catch (java.io.IOException e) {
+            if (!sinRed(e)) { fallos++; pasos++; System.out.println("  ✘ example.com falló distinto: " + e); }
+            else System.out.println("  · (sin salida directa a internet desde este equipo: se omite la conexión a example.com; la comprobación de identidad de arriba sí corrió)");
+        }
+        falla(SSLException.class, "y la oficina de la CA olvidada ya no es de confianza", () -> get(a + "/", null));
 
         System.out.println();
         System.out.println(fallos == 0 ? "TODO BIEN: " + pasos + " comprobaciones" : "FALLARON " + fallos + " de " + pasos);

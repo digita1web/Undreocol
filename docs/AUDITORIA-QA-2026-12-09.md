@@ -74,3 +74,31 @@ movil/pruebas/probar_confianza.sh         # lógica nativa en la JVM (≈20 s)
 cd be && php artisan test                 # 167 pruebas del servidor
 ```
 La suite M necesita `caddy` en `~/.local/bin` y una IP privada en el equipo; si no, se omite.
+
+---
+
+## Continuación (noche del 9 de diciembre): dominio `undreocol.com` y modo público
+
+Se compró el dominio y se probó contra la cuenta real de Cloudflare. Con el token de pruebas (permisos de túnel y DNS) se crearon y borraron túneles de verdad.
+
+### Fallas reales encontradas (corregidas)
+
+| # | Gravedad | Qué pasaba | Corrección | Prueba que la vigila |
+|---|---|---|---|---|
+| 2 | Alta (bloqueo de todos los lectores) | Detrás del túnel, **todas** las peticiones de internet llegan al PC desde `127.0.0.1` (ahí corre `cloudflared`). Los límites de intentos (ingreso, emparejamiento, recuperar) se volvían **uno solo para todo internet**: diez intentos fallidos de cualquiera bloqueaban a todos los lectores del acueducto. Lo destapó la regresión: la suite M agotaba el límite de `127.0.0.1` y la N quedaba bloqueada. | Middleware `ClientIpFromCloudflare`: usa `CF-Connecting-IP` **solo** si la conexión viene del propio PC y el valor es una IP válida. Desde el Wi‑Fi de la oficina el encabezado se ignora (no se puede falsificar). | `ClientIpFromCloudflareTest` (4, con 2 mutaciones atrapadas) y `probar_tunel.sh`: Cloudflare **sí** entrega la IP pública real en ese encabezado. |
+| 3 | Alta (el celular no conectaría) | Un celular emparejado antes en red local tiene **fijada** la CA de la oficina como única confianza: con la dirección pública, rechazaría su certificado público. | Al emparejar en modo público la app llama `olvidar()`, que **restaura la confianza del sistema** (sin reiniciar la app). | `probar_confianza.sh` paso 7 (incluye una conexión real a un sitio con certificado público) y N4. |
+| 4 | Media (pruebas) | El ayudante de las pruebas calculaba «hoy» en UTC: después de las 7 p. m. de Colombia el servidor rechazaba los gastos como «fecha futura» (con razón) y fallaban 3 pruebas antiguas. | `hoyBogota()` y `diasDesdeHoy()` desde la fecha de Colombia. | F1, I2, L5 corridas de noche. |
+| 5 | Media (pruebas) | M8 y N3 daban por emparejado el celular porque la dirección era `/lector/…`, pero la app **arranca** en esa dirección aunque no esté emparejada. Una prueba así no demuestra nada. | `esperarEmparejado()`: exige que se vaya la pantalla de emparejar y que haya sesión guardada. | M8, N3, N4. |
+
+### Qué se comprobó y pasa
+
+- **Modo público del QR** (`UNDREOCOL_URL_PUBLICA`): el QR va sin huella; la app y el servidor aceptan **solo un subdominio** de `undreocol.com`. 15 direcciones tramposas rechazadas en el servidor y 16 en la app (sufijo disfrazado, dos niveles, puerto, ruta, consulta, usuario, http, guiones en los bordes, IP pública…). Una IP privada SIN huella o una dirección pública CON huella también se rechazan.
+- **Pruebas unitarias** del lector del QR (`npm run test:unit`, 9 grupos), validadas con **3 mutaciones** de seguridad que las pruebas atrapan.
+- **Suite N de Playwright** (6): segundo backend en modo público sobre la misma base; el administrador obtiene el QR aunque abra la pantalla desde una dirección que no es de red local; el celular empareja sin fijar certificado y sus pedidos van a la dirección pública; paso de red local a pública con «Conectar de nuevo»; QR alterados rechazados sin tocar la red; código usado con error claro.
+- **Túnel real** (`scripts/cloudflare/probar_tunel.sh`, 28 comprobaciones): crear, repetir sin romper, no pisar un registro DNS ajeno, certificado público válido por HTTP/2, API, IP real del visitante, borrar sin dejar nada. Hallazgo: `cloudflared` debe usar `--protocol http2`; el modo por defecto (UDP) no conectó en esta red.
+- **Código nativo** en la JVM: 32 comprobaciones. Las que necesitan internet se **omiten con aviso** si no hay salida (este equipo la tiene intermitente) en vez de fallar o pasar en falso.
+
+### Pendiente
+- Instalar `cloudflared` en el instalador de Windows: necesita un sitio de Caddy **solo en 127.0.0.1** para el túnel (el puerto 80 de hoy solo redirige a HTTPS) y su prueba en un Windows real.
+- Probar la app en un celular Android real.
+- Revocar el token de Cloudflare usado en estas pruebas.

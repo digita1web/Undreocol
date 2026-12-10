@@ -67,6 +67,17 @@ async function lectorNuevo(sufijo: string) {
   return { api, lector }
 }
 
+/**
+ * Emparejado DE VERDAD. Ojo: en la app la dirección ya es /lector/… aunque NO esté emparejada (la app
+ * arranca ahí), así que mirar la URL no prueba nada: se exige que se vaya la pantalla de emparejar y
+ * que haya sesión guardada.
+ */
+async function esperarEmparejado(p: Page) {
+  await expect(p.getByRole('heading', { name: 'Conectar este celular' })).toHaveCount(0, { timeout: 20_000 })
+  await expect.poll(() => p.evaluate(() => localStorage.getItem('pamsimas.auth.session.v1')), { timeout: 10_000 }).not.toBeNull()
+  await expect(p).toHaveURL(/\/lector\//)
+}
+
 /** Abre la ficha del lector desde la lista (botón «Detalle» de su fila). */
 async function abrirFicha(page: Page, nombreLector: string) {
   await page.goto('/admin/lectores')
@@ -230,7 +241,7 @@ test.describe('M. Conexión del celular (APK)', () => {
     await tel.locator('details').evaluate((d: HTMLDetailsElement) => { d.open = true }) // abierto, haya o no fallado ya la cámara
     await tel.getByPlaceholder('undreocol://emparejar?u=https://…').fill(texto)
     await tel.getByRole('button', { name: 'Conectar' }).click()
-    await expect(tel).toHaveURL(/\/lector\//, { timeout: 20_000 })
+    await esperarEmparejado(tel)
 
     const guardado = await tel.evaluate(() => window.localStorage.getItem('undreocol.servidor.v1'))
     expect(guardado).toBe(URL_HTTPS)

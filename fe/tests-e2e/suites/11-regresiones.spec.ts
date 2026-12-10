@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { nuevaApi } from '../helpers/api'
-import { ESTADO_ADMIN, esperarTexto, vigilarConsola } from '../helpers/ui'
+import { ESTADO_ADMIN, esperarTexto, sinTipografiasDeInternet, vigilarConsola } from '../helpers/ui'
 
 /**
  * Suite K: regresiones conocidas y recorrido de humo por las pantallas
@@ -57,6 +57,7 @@ test.describe('K. Regresiones', () => {
   })
 
   test('K4. Recorrido de humo: pantallas principales sin errores de consola', async ({ page }) => {
+    await sinTipografiasDeInternet(page) // no depender de la salida a internet (ver la función)
     const consola = vigilarConsola(page)
     const rutas = [
       '/admin/inicio',

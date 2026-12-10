@@ -28,6 +28,12 @@ final class ConfianzaNucleo {
 
     static final String ARCHIVO = "ca-oficina.crt";
     private static final int MAX_BYTES = 16 * 1024;
+    /**
+     * Confianza del SISTEMA, capturada al cargar la clase (antes de fijar nada). {@link #olvidar} la
+     * restaura: al pasar a una dirección pública (…undreocol.com) la CA de oficina fijada rechazaría
+     * su certificado público.
+     */
+    private static final SSLSocketFactory DEL_SISTEMA = HttpsURLConnection.getDefaultSSLSocketFactory();
 
     private ConfianzaNucleo() { }
 
@@ -89,9 +95,16 @@ final class ConfianzaNucleo {
         if (!temporal.renameTo(destino)) throw new IOException("No se pudo guardar el certificado");
     }
 
+    /** Borra la CA guardada y devuelve el HTTPS de la app a la confianza del sistema (efecto inmediato). */
     static void olvidar(File carpeta) {
         //noinspection ResultOfMethodCallIgnored
         new File(carpeta, ARCHIVO).delete();
+        HttpsURLConnection.setDefaultSSLSocketFactory(DEL_SISTEMA);
+    }
+
+    /** true si el HTTPS de la app está fijado a una CA de oficina (no a la del sistema). */
+    static boolean fijada() {
+        return HttpsURLConnection.getDefaultSSLSocketFactory() != DEL_SISTEMA;
     }
 
     /** Fábrica SSL que confía ÚNICAMENTE en el certificado guardado, o null si no hay. */

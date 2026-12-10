@@ -622,15 +622,25 @@ export async function resetAdminOfficerPassword(officer: Officer): Promise<strin
   return response.temporary_password
 }
 
-export type OfficerPairingCode = { caFingerprint: string; code: string; expiresAt: string }
+/** `caFingerprint` null + `urlPublica` = dirección pública con certificado público (QR sin huella). */
+export type OfficerPairingCode = { caFingerprint: string | null; code: string; expiresAt: string; urlPublica: string | null }
+export type PairingMode = { modo: 'publico' | 'red_local' | 'sin_configurar'; urlPublica: string | null }
+
+/** Cómo empareja los celulares este servidor: se pregunta ANTES de pedir un código (no se gasta uno inútil). */
+export async function getPairingMode(): Promise<PairingMode> {
+  if (appEnvironment.useMockApi) throw new Error('No disponible en modo de prueba.')
+  const response = await apiRequest<{ modo: PairingMode['modo']; url_publica: string | null }>('/admin/emparejamiento')
+
+  return { modo: response.modo, urlPublica: response.url_publica }
+}
 
 /** Código de un solo uso (QR) para conectar el celular del lector con la app (APK). Vale unos minutos. */
 export async function createOfficerPairingCode(officer: Officer): Promise<OfficerPairingCode> {
   if (appEnvironment.useMockApi) throw new Error('No disponible en modo de prueba.')
   const backendId = officer.backendId ?? Number(officer.id.replace(/\D/g, ''))
-  const response = await apiRequest<{ ca_fingerprint: string; code: string; expires_at: string }>(`/admin/officers/${backendId}/pairing-code`, { method: 'POST' })
+  const response = await apiRequest<{ ca_fingerprint: string | null; code: string; expires_at: string; url_publica: string | null }>(`/admin/officers/${backendId}/pairing-code`, { method: 'POST' })
 
-  return { caFingerprint: response.ca_fingerprint, code: response.code, expiresAt: response.expires_at }
+  return { caFingerprint: response.ca_fingerprint, code: response.code, expiresAt: response.expires_at, urlPublica: response.url_publica }
 }
 
 export async function updateAdminOfficer(input: Officer, photo?: Blob | null): Promise<Officer> {

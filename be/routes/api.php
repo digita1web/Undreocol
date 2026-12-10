@@ -73,6 +73,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/regions/parents', [RegionController::class, 'parents']);
         Route::post('/regions', [RegionController::class, 'store']);
         Route::apiResource('/officers', OfficerController::class);
+        Route::get('/emparejamiento', [OfficerController::class, 'pairingMode']);
         Route::post('/officers/{officer}/pairing-code', [OfficerController::class, 'pairingCode'])->middleware('throttle:cuenta');
         Route::post('/officers/{officer}/reset-password', [OfficerController::class, 'resetPassword'])->middleware('idempotent');
         Route::get('/receipts', [ReceiptController::class, 'index']);
