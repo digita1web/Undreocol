@@ -456,7 +456,7 @@ function Validar-TokenTunel {
         while ($b.Length % 4) { $b += '=' }
         $j = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b)) | ConvertFrom-Json
         if ($j.a -and $j.s -and ([string]$j.t -match '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$')) { return $t }
-    } catch { }
+    } catch { $null = $_ }   # no es Base64/JSON: se devuelve $null
     return $null
 }
 
