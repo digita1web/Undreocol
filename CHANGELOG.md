@@ -6,6 +6,17 @@ Aquí anoto lo que va cambiando en UndreoCol, de lo más nuevo a lo más viejo. 
 
 Arreglos que salieron de una auditoría de pruebas automáticas con Playwright (el informe está en `docs/AUDITORIA-QA-2026-12-08.md`). Cada uno tiene ahora una prueba que avisa si vuelve a pasar.
 
+### Seguridad: auditoría con herramientas estándar y correcciones (informe: `docs/AUDITORIA-SEGURIDAD-2026-12-10.md`)
+- **App del lector (APK):** Capacitor 8.3.8 tenía una vulnerabilidad **crítica** publicada (carga de contenido remoto con el origen de la app); se subió a 8.6.3. **Hay que publicar el APK nuevo** para que llegue a los celulares.
+- **Servidor:** Laravel 12.75 → 12.77 y Guzzle 7.15 → 7.18 (11 avisos de seguridad medios y bajos). Todo `/api/*` responde siempre en JSON (antes, una petición sin la cabecera JSON daba un error 500 en HTML). El servidor ya no revela la versión de PHP, y el túnel trae cabeceras de seguridad completas.
+- **Auditoría repetible:** `scripts/auditoria/auditar.sh` revisa secretos en todo el historial (gitleaks), dependencias (osv-scanner, npm y composer audit), configuración (trivy) y código (semgrep); con `NUCLEI` y `ZAP_SH` también ataca el túnel (398 intentos de evasión propios, nuclei y OWASP ZAP activo). Resultado: 0 secretos, 0 vulnerabilidades en lo que se entrega, 0 alertas.
+- El servidor de licencias se probó contra XSS guardado, inyección SQL, acceso sin sesión y redirecciones abiertas.
+
+### Conexión en tiempo real con el panel del proveedor
+- Mientras alguien **usa** el sistema, el propio sistema avisa al panel del proveedor que el PC está en línea (como mucho cada 4 minutos y sin hacer esperar a nadie), además de la tarea de cada 10 minutos. Si no puede avisar, anota el motivo (sin internet, certificado, servidor caído…) y espera 10 minutos antes de reintentar.
+- `ESTADO.bat` muestra si el aviso llega al panel y, si no, por qué; `datos\logs\latido.log` guarda los fallos.
+- La ficha de cada acueducto en el panel muestra «En línea · hace N min» con el dato en vivo (antes mostraba la hora guardada en la base de datos, que se escribe como mucho cada 6 horas y podía parecer de hace días).
+
 ### Acceso por datos móviles automático y más seguro
 - **Sin pegar tokens:** en el panel del proveedor, cada acueducto tiene «Acceso por internet»: se escribe un nombre (por ejemplo `limonar`) y el servidor de licencias crea el túnel en Cloudflare. El PC lo recibe solo al activarse con su correo y contraseña, o en unos 10 minutos si ya estaba instalado, y deja el servicio funcionando. También se puede cambiar la llave del túnel o quitarlo, y al suspender la cuenta o pasar a un PC nuevo el túnel se corta o se cambia solo.
 - **Seguridad del PC:** el PC no abre puertos y su IP no se publica. Por internet solo pasa lo que necesita el celular del lector; el panel del administrador, la web, la API de administración y los archivos no salen de la oficina. Se limitan los métodos y el tamaño de lo que se sube, y el token del túnel va cifrado en el PC, no se guarda en el servidor ni aparece en ningún registro.

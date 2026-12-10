@@ -160,6 +160,7 @@ memory_limit = 256M
 upload_max_filesize = 12M
 post_max_size = 16M
 max_execution_time = 60
+expose_php = Off
 display_errors = Off
 log_errors = On
 error_log = "$((Join-Path $script:Logs 'php-errores.log'))"

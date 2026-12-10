@@ -1,0 +1,23 @@
+# Avisos de dependencias aceptados en la auditoría del 2026-12-10 (docs/AUDITORIA-SEGURIDAD-2026-12-10.md).
+# Son herramientas de COMPILACIÓN del frontend (glob y minimatch dentro de vite-plugin-pwa/workbox): no viajan al
+# instalador ni al APK, y exigen patrones o argumentos controlados por un atacante, que aquí no existen.
+# Arreglarlos pide un cambio mayor de vite-plugin-pwa; se revisa en esa fecha.
+[[IgnoredVulns]]
+id = "GHSA-3g3m-2fjr-6pw4"
+ignoreUntil = 2027-03-10
+reason = "glob (dev, compilación del frontend): inyección por la línea de comandos de glob; no hay entradas de terceros"
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2027-03-10
+reason = "glob (dev, compilación del frontend): ídem"
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2027-03-10
+reason = "minimatch (dev, compilación del frontend): ReDoS con patrones hostiles; los patrones son del propio proyecto"
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2027-03-10
+reason = "minimatch (dev, compilación del frontend): ídem"

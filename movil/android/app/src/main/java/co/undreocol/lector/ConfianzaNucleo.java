@@ -43,7 +43,10 @@ final class ConfianzaNucleo {
         if (!"https".equals(destino.getProtocol()) || !esLocal(destino.getHost())) {
             throw new IOException("Dirección no permitida");
         }
+        // nosemgrep: java.lang.security.audit.weak-ssl-context.weak-ssl-context -- «TLS» negocia lo más alto que el sistema permite; el servidor (Caddy) exige TLS 1.2 como mínimo. Revisado en la auditoría 2026-12-10.
         SSLContext sinValidar = SSLContext.getInstance("TLS");
+        // Confianza total SOLO para bajar el certificado PÚBLICO (/ca.crt) de una dirección local por https, sin redirecciones y con tope de tamaño;
+        // su contenido NO se acepta sin pasar por verificar(): huella SHA-256 idéntica a la del QR, que sea una CA y que esté vigente.
         sinValidar.init(null, new TrustManager[] { new ConfiaEnTodo() }, null);
         HttpsURLConnection c = (HttpsURLConnection) new URL(destino.getProtocol(), destino.getHost(), destino.getPort(), "/ca.crt").openConnection();
         c.setSSLSocketFactory(sinValidar.getSocketFactory());
@@ -118,6 +121,7 @@ final class ConfianzaNucleo {
             almacen.setCertificateEntry("undreocol", ca);
             TrustManagerFactory tm = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
             tm.init(almacen);
+            // nosemgrep: java.lang.security.audit.weak-ssl-context.weak-ssl-context -- la confianza es SOLO la CA fijada por huella; el servidor exige TLS 1.2 o más. Revisado en la auditoría 2026-12-10.
             SSLContext contexto = SSLContext.getInstance("TLS");
             contexto.init(null, tm.getTrustManagers(), null);
             return contexto.getSocketFactory();
@@ -167,7 +171,9 @@ final class ConfianzaNucleo {
 
     /** Solo para bajar el certificado público: su integridad se comprueba por la huella. */
     private static final class ConfiaEnTodo implements X509TrustManager {
+        // nosemgrep: java.lang.security.audit.crypto.ssl.insecure-trust-manager.insecure-trust-manager -- ver el comentario de la clase: solo baja el certificado público y luego verificar() exige la huella del QR.
         @Override public void checkClientTrusted(X509Certificate[] cadena, String tipo) { }
+        // nosemgrep: java.lang.security.audit.crypto.ssl.insecure-trust-manager.insecure-trust-manager -- ídem.
         @Override public void checkServerTrusted(X509Certificate[] cadena, String tipo) { }
         @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
     }

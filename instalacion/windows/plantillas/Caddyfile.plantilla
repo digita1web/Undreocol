@@ -51,6 +51,7 @@
 		X-Content-Type-Options nosniff
 		Referrer-Policy same-origin
 		-Server
+		-X-Powered-By
 	}
 }
 
@@ -150,10 +151,20 @@ http://:{{PUERTO_TUNEL}} {
 		respond 404
 	}
 
+	# Cabeceras de seguridad (es una API JSON: nada debe poder mostrarse dentro de otra página ni ejecutar nada).
+	# HSTS lo ve el navegador a través de Cloudflare (aquí el sitio es HTTP local).
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+		Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		Permissions-Policy "geolocation=(), camera=(), microphone=(), payment=(), usb=()"
+		Strict-Transport-Security "max-age=31536000"
+		X-Permitted-Cross-Domain-Policies none
+		Cross-Origin-Opener-Policy same-origin
+		Cross-Origin-Resource-Policy same-origin
 		-Server
+		-X-Powered-By
 	}
 	log {
 		output file {{LOGS}}/acceso-tunel.log {

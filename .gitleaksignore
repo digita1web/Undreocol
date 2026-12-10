@@ -1,0 +1,9 @@
+# Falsos positivos de gitleaks revisados a mano el 2026-12-10 (auditoría de seguridad, docs/AUDITORIA-SEGURIDAD-2026-12-10.md).
+# Todos son datos de PRUEBA (contraseñas fijas de la suite de QA o de un test) o definiciones de tipos, no secretos reales.
+# fe/.env: clave pública de Reverb heredada de la base PAMSIMAS; es una clave de cliente (pública por diseño) y no se usa.
+11e7ed496f6e3ff78adbd47b3e4ecfed38fa2bad:fe/tests-e2e/montaje/preparar-licencia.mjs:generic-api-key:20
+11e7ed496f6e3ff78adbd47b3e4ecfed38fa2bad:fe/tests-e2e/montaje/preparar-licencia.mjs:generic-api-key:20
+11e7ed496f6e3ff78adbd47b3e4ecfed38fa2bad:fe/tests-e2e/montaje/preparar-licencia.mjs:generic-api-key:21
+7195825db020e0cbe4eaeafb9eb351207ff69061:be/tests/Feature/LicenseOnlineTest.php:generic-api-key:175
+cd3faab1439f2aff3a3ddc50b9c914af9431eb1f:fe/src/app/services/authService.ts:generic-api-key:6
+cb13ea6d3f317c603e1c06e0c52cadaee573e86d:fe/.env:generic-api-key:3

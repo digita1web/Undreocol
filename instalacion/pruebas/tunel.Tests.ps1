@@ -190,4 +190,7 @@ Describe 'Plantilla de Caddy' {
         foreach ($prohibido in 'ca\.crt', 'app\.apk', '/storage', 'FE_DIST', '/api/admin', 'file_server') { $script:Bloque | Should -Not -Match $prohibido }
     }
     It 'limita el tamaño de lo que se sube' { $script:Bloque | Should -Match 'max_size 16MB' }
+    It 'trae las cabeceras de seguridad y oculta las que revelan versiones' {
+        foreach ($h in 'X-Frame-Options DENY', 'Content-Security-Policy', 'Permissions-Policy', 'Strict-Transport-Security', 'X-Content-Type-Options nosniff', '-Server', '-X-Powered-By') { $script:Bloque | Should -Match ([regex]::Escape($h)) }
+    }
 }

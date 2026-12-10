@@ -1,0 +1,4 @@
+# be/Dockerfile es un archivo de desarrollo heredado de PAMSIMAS: no se usa en Windows y desde 2026-12-10 ya no viaja
+# dentro del instalador (instalacion/construir_paquete.sh lo excluye). Auditoría: docs/AUDITORIA-SEGURIDAD-2026-12-10.md
+DS-0002
+DS-0029

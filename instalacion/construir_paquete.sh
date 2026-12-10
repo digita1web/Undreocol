@@ -40,7 +40,7 @@ rsync -a \
   --exclude '/database/*.sqlite' --exclude '/database/*.sqlite-*' --exclude '/bootstrap/ruta-datos.php' \
   --exclude '/bootstrap/cache/*' --exclude '/storage/app/*' --exclude '/storage/logs/*' \
   --exclude '/storage/framework/cache/data/*' --exclude '/storage/framework/sessions/*' --exclude '/storage/framework/views/*' \
-  --exclude '/phpunit.xml' --exclude '/.gitignore' --exclude '/.editorconfig' \
+  --exclude '/phpunit.xml' --exclude '/.gitignore' --exclude '/.editorconfig' --exclude '/Dockerfile' --exclude '/.dockerignore' \
   "$RAIZ/be/" "$PAQ/app/be/"
 mkdir -p "$PAQ/app/be/bootstrap/cache"
 
