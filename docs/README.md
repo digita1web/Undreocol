@@ -3,6 +3,9 @@
 | Documento | Para qué |
 |---|---|
 | [INSTALACION-WINDOWS.md](INSTALACION-WINDOWS.md) | **Guía vigente** para instalar UndreoCol en el PC de la oficina: instalador `.exe`, copias de seguridad, celulares, actualizar, restaurar y la lista de verificación manual (Anexo A). |
+| [AUDITORIA-SEGURIDAD-2026-12-10.md](AUDITORIA-SEGURIDAD-2026-12-10.md) | La **auditoría de seguridad** con herramientas estándar: hallazgos, correcciones y límites. Se repite antes de cada versión con `scripts/auditoria/auditar.sh`. |
+| [AUDITORIA-QA-2026-12-09.md](AUDITORIA-QA-2026-12-09.md), [AUDITORIA-QA-2026-12-08.md](AUDITORIA-QA-2026-12-08.md) | Las auditorías de **calidad** con pruebas automáticas (Playwright): fallas encontradas y cómo se corrigieron. |
+| [capturas/](capturas/) | Las capturas del README, hechas con una oficina de demostración de datos inventados (`scripts/capturas/regenerar.sh`). |
 | [legacy/](legacy/) | Los README y el resumen técnico originales de **PAMSIMAS**, el proyecto del que nació UndreoCol. Solo como historia. |
 
 ## Documentos históricos de PAMSIMAS (en indonesio)

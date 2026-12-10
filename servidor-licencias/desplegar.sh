@@ -87,7 +87,7 @@ else
   cat <<'TXT'
 Sin este permiso todo funciona igual; solo falta el botón «Activar acceso por internet» de cada acueducto.
 Para activarlo (una vez):
-  1. Entre a Cloudflare con la cuenta DONDE ESTÁ EL DOMINIO undreocol.com (guardcontrol360@gmail.com), no con la
+  1. Entre a Cloudflare con la cuenta DONDE ESTÁ EL DOMINIO undreocol.com, no con la
      del servidor. dash.cloudflare.com/profile/api-tokens → «Crear token» → «Crear token personalizado».
   2. Permisos (SOLO estos dos):  Cuenta → Cloudflare Tunnel → Editar   y   Zona → DNS → Editar.
   3. Recursos: Cuenta = esa misma (la del dominio);  Zona = «Específica» → undreocol.com  (ninguna otra zona).

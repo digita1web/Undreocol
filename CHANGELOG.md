@@ -4,6 +4,12 @@ Aquí anoto lo que va cambiando en UndreoCol, de lo más nuevo a lo más viejo. 
 
 ## Sin publicar
 
+### Documentación con capturas y página pública
+- El README se rehízo con capturas del sistema (oficina, app del lector, recibo, página pública y panel del proveedor), un diagrama de cómo funciona, el estado real del proyecto y la sección de seguridad. Las capturas usan una oficina de **demostración con datos inventados**; se rehacen con `scripts/capturas/regenerar.sh`.
+- **Página pública:** el nombre del acueducto en el encabezado se veía con los rabillos de la «g», la «p» y la «y» cortados («Aguas» parecía «Aquas»). Corregido.
+
+## 2026.12.10-2 (10 de diciembre de 2026)
+
 Arreglos que salieron de una auditoría de pruebas automáticas con Playwright (el informe está en `docs/AUDITORIA-QA-2026-12-08.md`). Cada uno tiene ahora una prueba que avisa si vuelve a pasar.
 
 ### Seguridad: auditoría con herramientas estándar y correcciones (informe: `docs/AUDITORIA-SEGURIDAD-2026-12-10.md`)

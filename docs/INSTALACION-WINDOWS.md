@@ -17,7 +17,7 @@ Al terminar va a tener esto:
 |---|---|
 | PC de la oficina | Windows 10 u 11 de 64 bits, 4 GB de memoria o más, 5 GB libres. Debe quedar encendido en la jornada. |
 | Wi‑Fi de la oficina | El PC y los celulares de los lectores deben conectarse al mismo Wi‑Fi (el PC mejor por cable). |
-| Internet en el PC | Solo para instalar y para la copia a internet. |
+| Internet en el PC | Para instalar y activar la licencia, para la copia a internet y para que el sistema avise al proveedor que está en línea. Sin internet el sistema sigue funcionando. |
 | Memoria USB | Cualquiera de 8 GB o más, solo para las copias. |
 | Cuenta de Cloudflare | Gratis (se crea en el paso 5). Un correo del acueducto. |
 | Acceso al router | Para reservar la dirección del PC (paso 2). Si no tiene la clave del router, pídala al proveedor de internet. |
@@ -151,7 +151,20 @@ Para ver otra vez la clave: MOSTRAR-CLAVES.bat.
 
 Cada celular debe hacer esto una sola vez, conectado al Wi‑Fi de la oficina y con una carga de batería razonable. Tarda unos minutos. El celular debe tener bloqueo de pantalla (PIN, patrón o huella): Android lo exige para instalar certificados.
 
-### 6.1 Con el código QR (la forma fácil)
+### 6.0 Con la app de Android (la forma recomendada)
+
+La app es la misma para todos los acueductos y **no hay que instalar ningún certificado a mano**: el código QR le da a la app todo lo que necesita.
+
+1. En el celular, abra la página <https://digita1web.github.io/Undreocol/> y, en la tarjeta de **Android**, toque **Descargar app (.apk)**. Debajo del botón aparece la huella SHA‑256 del archivo: puede compararla con la que muestra *Registros → Conectar un celular* en el PC.
+2. Abra el archivo descargado. Android pedirá permitir «instalar apps desconocidas» para el navegador: acepte solo para esta instalación. Al terminar, aparece el ícono de UndreoCol (el símbolo verde).
+3. En el PC, como administrador: *Registros → Lectores →* el nombre del lector *→ Conectar celular (QR)*. El código vale 15 minutos y sirve una sola vez; no lleva contraseñas.
+4. En el celular, con el Wi‑Fi de la oficina, abra la app y escanee el código. La app comprueba que el certificado del PC sea exactamente el del código y lo guarda; desde ese momento solo confía en él.
+5. Entre con su usuario y la contraseña temporal, cree su contraseña y deje que descargue la ruta (con el Wi‑Fi de la oficina). El lector de fotos (OCR) ya viene dentro de la app: no se descarga nada más. Cuando en *Lectura* aparecen los suscriptores, está lista.
+6. Para actualizar la app, se instala el APK nuevo encima del anterior (la firma es la misma): no se pierde nada.
+
+Si el celular cambia de acueducto, use *Conectar de nuevo con un código QR* en la app. **Antes**, el lector debe haber enviado todas sus lecturas («Al día»).
+
+### 6.1 Con el navegador (Chrome) y el código QR (la alternativa)
 
 1. En el PC, entre a UndreoCol como administrador → Registros → Conectar un celular. Aparece un código QR grande. Puede imprimirlo y pegarlo en la oficina.
 2. El lector, con el celular en el Wi‑Fi de la oficina, abre la cámara y apunta al código. Toca el enlace que aparece (`http://IP/conectar`).
@@ -177,7 +190,17 @@ Cada celular debe hacer esto una sola vez, conectado al Wi‑Fi de la oficina y 
 4. Desactive el modo avión y conéctese al Wi‑Fi de la oficina: en un minuto debe decir "Al día".
 5. Si en el paso 3 sale "No hay conexión a internet" (el dinosaurio de Chrome), el certificado no está bien instalado o abrió la dirección con `http`: repita 6.1 (o 6.2).
 
-> Entrar (iniciar sesión) sí necesita conexión al Wi‑Fi de la oficina; hágalo antes de salir a la ruta. iPhone: no cubierto en esta guía.
+> Entrar (iniciar sesión) sí necesita conexión al Wi‑Fi de la oficina (o a los datos móviles, si el acueducto los tiene); hágalo antes de salir a la ruta. iPhone: no cubierto en esta guía.
+
+### 6.4 Con datos móviles (opcional; lo activo yo)
+
+Si el acueducto lo contrata, los lectores pueden sincronizar desde la calle, sin estar en el Wi‑Fi de la oficina.
+
+- **No hay que hacer nada en el PC ni abrir puertos en el router.** Yo activo «Acceso por internet» en mi panel; el PC recibe su dirección (por ejemplo `limonar.undreocol.com`) y su conexión segura al conectarse a internet (en unos 10 minutos) y la instala solo.
+- Los códigos QR que genere después ya traen esa dirección y **no necesitan certificado**. Los celulares que ya estaban conectados por el Wi‑Fi de la oficina se pasan con *Conectar de nuevo con un código QR*.
+- Por internet solo pasa lo que usa el celular del lector. El panel del administrador, la página web y las fotos del sistema **no** se pueden abrir desde afuera: solo desde la oficina.
+- Para saber si está funcionando, en el PC ejecute `ESTADO.bat`: dice si el túnel está en marcha y si el aviso al proveedor llega. Si el sistema no logra avisar, dice por qué.
+- Si el acueducto deja de contratarlo, o la cuenta se suspende, el acceso se corta solo.
 
 ---
 
@@ -347,5 +370,6 @@ Revisar y actualizar cada vez que cambie una clave.
 - **Renovar:** no hay que hacer nada. Cuando renuevo la suscripción, el sistema recibe la licencia nueva solo (al abrir el sistema y en la copia diaria). Para traerla de inmediato: *Ajustes → Licencia → Actualizar licencia ahora*. Sin internet todo sigue funcionando con la licencia que ya tiene.
 - **¿Olvidó la contraseña del administrador?** Pídame una contraseña nueva. En la pantalla de entrada pulse **«¿Olvidó su contraseña?»**, escriba el correo del acueducto y esa contraseña, y pulse *Recuperar acceso*. Después entre con ellos: el sistema le pedirá crear una propia. Los lectores que olviden la suya se la piden al administrador.
 - **Las contraseñas que yo entrego** sirven hasta 24 horas después de usarlas por primera vez.
+- **El sistema avisa que está en línea.** Cada 10 minutos, y mientras alguien lo usa, el PC le dice a mi panel que está encendido (versión, estado de las copias y espacio en disco; nunca datos de los suscriptores). Si el panel marca «Sin conexión» y el PC sí tiene internet, ejecute `ESTADO.bat`: dice por qué no pudo avisar.
 - **Una cuenta, un PC:** la licencia queda atada a este PC. Si copia la base a otro PC, allá queda en *solo consulta* («Es de otro PC»).
 - **Cambiar de PC** (PC nuevo, Windows reinstalado o restauración desde una copia): pídame que «libere» el PC viejo en mi panel y le entregue una contraseña nueva; con ella y el mismo correo se activa el PC nuevo (en el instalador o en *Ajustes → Licencia*).
