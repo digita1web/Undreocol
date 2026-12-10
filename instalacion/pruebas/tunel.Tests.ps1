@@ -99,12 +99,95 @@ echo "cloudflared version 2026.12.0"
     }
 }
 
-Describe 'Plantilla de Caddy' {
-    It 'el sitio del túnel escucha solo en 127.0.0.1 y no sirve el certificado ni el APK' {
-        $t = Get-Content -Raw (Join-Path $script:Scripts '../plantillas/Caddyfile.plantilla')
-        $bloque = $t.Substring($t.IndexOf('http://:{{PUERTO_TUNEL}}'))
-        $bloque | Should -Match 'bind 127\.0\.0\.1'
-        $bloque | Should -Not -Match 'ca\.crt'
-        $bloque | Should -Not -Match 'app\.apk'
+Describe 'Sincronizar-Tunel (automático, desde lo que asigna el servidor de licencias)' {
+    BeforeEach {
+        $script:EsWindows = $true
+        $script:Carpeta = Join-Path ([IO.Path]::GetTempPath()) ('sync-' + [guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path (Join-Path $script:Carpeta 'be') -Force | Out-Null
+        New-Item -ItemType File -Path (Join-Path $script:Carpeta 'be/artisan') | Out-Null
+        Set-Content (Join-Path $script:Carpeta 'be/.env') 'APP_ENV=production'
+        $script:Be = Join-Path $script:Carpeta 'be'
+        $script:Config = Join-Path $script:Carpeta 'config'
+        New-Item -ItemType Directory -Path $script:Config -Force | Out-Null
+        $script:Id = '11111111-2222-3333-4444-555555555555'
+        $script:UltimoCodigo = 0
+        $script:Artisans = [System.Collections.Generic.List[string]]::new()
+        $script:RegistroLog = [System.Collections.Generic.List[string]]::new()
+        $script:Plan = @()
+        Mock Servicio-Tunel { $null }
+        Mock Log { param($Mensaje) $script:RegistroLog.Add([string]$Mensaje) }
+        Mock Leer-JsonConfig { $null }
+        Mock Configurar-Tunel { }
+        Mock Quitar-ServicioTunel { }
+        Mock Poner-ValorEnv { }
+        Mock Optimizar-App { }
+        Mock Artisan { param($Argumentos) $script:Artisans.Add(($Argumentos -join ' ')); if ($Argumentos[0] -eq 'undreocol:tunel' -and $Argumentos[1] -like '--servicio=*') { $script:Plan } }
     }
+    AfterEach { Remove-Item $script:Carpeta -Recurse -Force -ErrorAction SilentlyContinue }
+
+    It 'instala con la dirección y el token que mandó el servidor, y anota el túnel aplicado' {
+        $script:Plan = @('ACCION=instalar', 'URL=https://limonar.undreocol.com', "ID=$($script:Id)", "TOKEN=$($script:Token)")
+        Sincronizar-Tunel
+        Should -Invoke Configurar-Tunel -Times 1 -Exactly -ParameterFilter { $Token -eq $script:Token -and $UrlPublica -eq 'https://limonar.undreocol.com' }
+        $script:Artisans | Should -Contain "undreocol:tunel --aplicado=$($script:Id)"
+        ($script:RegistroLog -join "`n") | Should -Not -Match ([regex]::Escape($script:Token))
+    }
+    It 'ignora datos con formato incorrecto (un servidor roto o hostil)' -ForEach @(
+        @{ plan = @('ACCION=instalar', 'URL=https://evil.com', 'ID=11111111-2222-3333-4444-555555555555', 'TOKEN=XX') },
+        @{ plan = @('ACCION=instalar', 'URL=https://limonar.undreocol.com', 'ID=no-es-un-id', 'TOKEN=XX') },
+        @{ plan = @('ACCION=instalar', 'URL=https://limonar.undreocol.com', 'ID=11111111-2222-3333-4444-555555555555', 'TOKEN=corto') }
+    ) {
+        $script:Plan = $plan
+        Sincronizar-Tunel
+        Should -Invoke Configurar-Tunel -Times 0 -Exactly
+        $script:Artisans | Should -Not -Contain "undreocol:tunel --aplicado=11111111-2222-3333-4444-555555555555"
+    }
+    It 'no hace nada cuando no hay nada que hacer' {
+        $script:Plan = @('ACCION=nada')
+        Sincronizar-Tunel
+        Should -Invoke Configurar-Tunel -Times 0 -Exactly
+        Should -Invoke Quitar-ServicioTunel -Times 0 -Exactly
+    }
+    It 'quita el servicio y la dirección pública cuando el proveedor lo apagó' {
+        $script:Plan = @('ACCION=quitar')
+        Sincronizar-Tunel
+        Should -Invoke Quitar-ServicioTunel -Times 1 -Exactly
+        Should -Invoke Poner-ValorEnv -Times 1 -Exactly   # UNDREOCOL_URL_PUBLICA vuelve a quedar vacía (el QR vuelve al modo oficina)
+        $script:Artisans | Should -Contain 'undreocol:tunel --aplicado='
+    }
+    It 'si el sistema no responde bien (código distinto de 0), no toca nada' {
+        $script:Plan = @('ACCION=instalar', 'URL=https://limonar.undreocol.com', "ID=$($script:Id)", "TOKEN=$($script:Token)")
+        Mock Artisan { $script:UltimoCodigo = 1; $script:Plan }
+        Sincronizar-Tunel
+        Should -Invoke Configurar-Tunel -Times 0 -Exactly
+    }
+    It 'si el Caddyfile no tiene el sitio del túnel, lo regenera antes de instalar' {
+        Set-Content (Join-Path $script:Config 'Caddyfile') 'sitio viejo sin túnel'
+        Mock Leer-JsonConfig { [pscustomobject]@{ ip = '192.168.1.10'; puerto_https = 443; puerto_http = 80; modo_php = 'fastcgi' } }
+        Mock Detener-Servidor { }; Mock Iniciar-Servidor { }
+        Mock Escribir-Caddyfile { Join-Path $script:Config 'Caddyfile' }
+        $script:Plan = @('ACCION=instalar', 'URL=https://limonar.undreocol.com', "ID=$($script:Id)", "TOKEN=$($script:Token)")
+        Sincronizar-Tunel
+        Should -Invoke Escribir-Caddyfile -Times 1 -Exactly
+        Should -Invoke Iniciar-Servidor -Times 1 -Exactly
+        Should -Invoke Configurar-Tunel -Times 1 -Exactly
+    }
+}
+
+Describe 'Plantilla de Caddy' {
+    BeforeAll {
+        $t = Get-Content -Raw (Join-Path $script:Scripts '../plantillas/Caddyfile.plantilla')
+        # Solo las instrucciones, sin los comentarios (que explican lo que NO se sirve).
+        $script:Bloque = ($t.Substring($t.IndexOf('http://:{{PUERTO_TUNEL}}')) -split "`n" | Where-Object { $_.Trim() -notlike '#*' }) -join "`n"
+    }
+    It 'el sitio del túnel escucha solo en 127.0.0.1' { $script:Bloque | Should -Match 'bind 127\.0\.0\.1' }
+    It 'solo deja pasar GET y POST de la API del lector, y todo lo demás da 404' {
+        $script:Bloque | Should -Match 'method GET POST'
+        $script:Bloque | Should -Match 'path /api/health /api/auth/login /api/auth/emparejar /api/auth/me /api/auth/logout /api/auth/change-password /api/petugas/\*'
+        $script:Bloque | Should -Match '(?s)handle \{\s*respond 404'
+    }
+    It 'no sirve el certificado, el APK, los archivos ni la web ni la administración' {
+        foreach ($prohibido in 'ca\.crt', 'app\.apk', '/storage', 'FE_DIST', '/api/admin', 'file_server') { $script:Bloque | Should -Not -Match $prohibido }
+    }
+    It 'limita el tamaño de lo que se sube' { $script:Bloque | Should -Match 'max_size 16MB' }
 }

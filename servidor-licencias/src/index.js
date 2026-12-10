@@ -1,14 +1,15 @@
 // Servidor de licencias de UndreoCol (Cloudflare Workers + D1).
 //
 //  Para los PC de los acueductos (JSON):
-//    POST /api/activar   { correo, contrasena, instalacion, equipo }  → licencia atada a ese PC
-//    POST /api/renovar   { instalacion, secreto }                     → licencia con la fecha actual
+//    POST /api/activar   { correo, contrasena, instalacion, equipo }  → licencia atada a ese PC (+ túnel, si lo tiene)
+//    POST /api/renovar   { instalacion, secreto, tunel_id }           → licencia con la fecha actual (+ túnel)
 //    POST /api/latido    { instalacion, secreto, salud, uso }         → «sigo vivo» cada 10 min (panel en vivo)
 //    GET  /api/salud
 //  Para el proveedor (panel web en /panel, con usuario y contraseña).
 import QRCode from 'qrcode'
 import { aleatorio, b64u, claveTemporal, codigosEmergencia, firmarLicencia, hashClave, secretoTotp, sha256Hex, verificarClave, verificarTotp } from './cripto.js'
 import { Centro } from './centro.js'
+import { FallaTunel, configurado as tunelConfigurado, crearTunel, quitarTunel, tokenTunel, urlPublica, validarSub } from './tunel.js'
 import { paginaAcueducto, paginaCodigosEmergencia, paginaCredenciales, paginaEntrar, paginaLista, paginaMiClave, paginaNuevo, paginaRespaldos, paginaSeguridad, paginaVerificar } from './panel.js'
 
 export { Centro }
@@ -131,6 +132,29 @@ async function licenciaPara(env, acueducto, instalacionHash) {
   }, env.LLAVE_PRIVADA)
 }
 
+// ---------------------------------------------------------------- túnel de Cloudflare (acceso por datos móviles)
+
+/**
+ * Lo que el servidor le dice al PC sobre su túnel. El token (secreto) solo viaja cuando el PC no
+ * tiene el de ESTE túnel (idConocido distinto) y solo por activar/renovar, que ya autentican al PC.
+ *   { activo: false }                     → el PC no debe tener túnel (lo quita si lo tenía)
+ *   { activo: true, url, id }             → ya tiene el vigente
+ *   { activo: true, url, id, token }      → debe instalar/actualizar el servicio con este token
+ *   { pendiente: true }                   → no se pudo pedir el token ahora: que no cambie nada
+ */
+async function estadoTunel(env, acueducto, idConocido) {
+  if (!acueducto.tunel_sub || !acueducto.tunel_id || acueducto.estado !== 'activo') return { activo: false }
+  const t = { activo: true, url: urlPublica(env, acueducto.tunel_sub), id: acueducto.tunel_id }
+  if (idConocido === acueducto.tunel_id) return t
+  try {
+    t.token = await tokenTunel(env, acueducto.tunel_id)
+  } catch (error) {
+    console.error('tunel-token:', error.message)   // el mensaje nunca lleva el token
+    return { pendiente: true }
+  }
+  return t
+}
+
 // ---------------------------------------------------------------- API de los PC
 
 async function activar(request, env) {
@@ -183,6 +207,7 @@ async function activar(request, env) {
     correo: acueducto.correo,
     vence: acueducto.vence,
     clave_temporal: Boolean(acueducto.clave_temporal),
+    tunel: await estadoTunel(env, acueducto, null),
   })
 }
 
@@ -232,7 +257,7 @@ async function latido(request, env) {
   const { instalacion, secreto, salud, uso } = await leerJson(request)
   if (!instalacion || !secreto) return json({ mensaje: 'Faltan datos.' }, 422)
   const instHash = await sha256Hex(String(instalacion))
-  const fila = await env.DB.prepare('SELECT i.id AS inst_id, i.secreto_hash, a.id AS acueducto_id, a.estado FROM instalaciones i JOIN acueductos a ON a.id = i.acueducto_id WHERE i.instalacion_hash = ? AND i.activa = 1').bind(instHash).first()
+  const fila = await env.DB.prepare('SELECT i.id AS inst_id, i.secreto_hash, a.id AS acueducto_id, a.estado, a.tunel_id FROM instalaciones i JOIN acueductos a ON a.id = i.acueducto_id WHERE i.instalacion_hash = ? AND i.activa = 1').bind(instHash).first()
   if (!fila || fila.secreto_hash !== (await sha256Hex(String(secreto)))) {
     return json({ mensaje: 'Este PC no está activado (o la licencia se pasó a otro PC).' }, 401)
   }
@@ -244,11 +269,12 @@ async function latido(request, env) {
     await env.DB.prepare("UPDATE instalaciones SET version = ?, ultima_copia = ?, copias = ?, disco_gb = ?, uso = COALESCE(?, uso), ultima_conexion = datetime('now'), reportado = datetime('now') WHERE id = ?")
       .bind(s.version, s.ultima_copia, s.copias, s.disco_gb, estado.u, fila.inst_id).run()
   }
-  return json({ ok: true, siguiente_segundos: 600, cuenta: fila.estado })
+  // tunel_id: si no coincide con el del PC, el PC renueva enseguida y recibe el túnel nuevo (o la orden de quitarlo).
+  return json({ ok: true, siguiente_segundos: 600, cuenta: fila.estado, tunel_id: fila.estado === 'activo' ? (fila.tunel_id || null) : null })
 }
 
 async function renovar(request, env) {
-  const { instalacion, secreto, salud, uso } = await leerJson(request)
+  const { instalacion, secreto, salud, uso, tunel_id: tunelConocido } = await leerJson(request)
   if (!instalacion || !secreto) return json({ mensaje: 'Faltan datos.' }, 422)
   if (await demasiadosIntentos(env, 'renovar-ip:' + ip(request), 60)) return json({ mensaje: 'Demasiados intentos.' }, 429)
   const instHash = await sha256Hex(String(instalacion))
@@ -259,7 +285,7 @@ async function renovar(request, env) {
   await env.DB.prepare("UPDATE instalaciones SET ultima_conexion = datetime('now') WHERE id = ?").bind(fila.inst_id).run()
   await guardarSalud(env, fila.inst_id, salud, uso)
   if (fila.estado !== 'activo') return json({ estado: 'suspendido', mensaje: 'La cuenta está suspendida. Comuníquese con Mateo Castro.' }, 403)
-  return json({ licencia: await licenciaPara(env, fila, instHash), vence: fila.vence, acueducto: fila.nombre })
+  return json({ licencia: await licenciaPara(env, fila, instHash), vence: fila.vence, acueducto: fila.nombre, tunel: await estadoTunel(env, fila, typeof tunelConocido === 'string' ? tunelConocido : null) })
 }
 
 // ---------------------------------------------------------------- panel del proveedor
@@ -476,7 +502,7 @@ async function panel(request, env, url) {
     return html(paginaCredenciales(acueducto, clave, 'Cuenta creada'))
   }
 
-  const m = /^\/panel\/acueducto\/(\d+)(?:\/(renovar|estado|clave|liberar|archivo))?$/.exec(url.pathname)
+  const m = /^\/panel\/acueducto\/(\d+)(?:\/(renovar|estado|clave|liberar|archivo|tunel))?$/.exec(url.pathname)
   if (m) {
     const id = Number(m[1])
     const acueducto = await env.DB.prepare('SELECT * FROM acueductos WHERE id = ?').bind(id).first()
@@ -484,7 +510,7 @@ async function panel(request, env, url) {
     if (!m[2] && request.method === 'GET') {
       const { results: instalaciones } = await env.DB.prepare('SELECT * FROM instalaciones WHERE acueducto_id = ? ORDER BY id DESC').bind(id).all()
       const { results: eventos } = await env.DB.prepare('SELECT * FROM eventos WHERE acueducto_id = ? ORDER BY id DESC LIMIT 30').bind(id).all()
-      return html(paginaAcueducto(acueducto, instalaciones, eventos, hoy()))
+      return html(paginaAcueducto(acueducto, instalaciones, eventos, hoy(), { tunelConfigurado: tunelConfigurado(env), tunelUrl: acueducto.tunel_sub ? urlPublica(env, acueducto.tunel_sub) : null, aviso: url.searchParams.get('aviso'), malo: url.searchParams.get('malo') === '1' }))
     }
     if (request.method !== 'POST') return html('Método no permitido.', 405)
     const f = await formulario(request)
@@ -501,7 +527,26 @@ async function panel(request, env, url) {
       const estado = f.estado === 'suspendido' ? 'suspendido' : 'activo'
       await env.DB.prepare("UPDATE acueductos SET estado = ?, actualizado = datetime('now') WHERE id = ?").bind(estado, id).run()
       await evento(env, id, estado === 'suspendido' ? 'suspendido' : 'reactivado', admin.usuario)
-      return Response.redirect(new URL(`/panel/acueducto/${id}`, url), 303)
+      // Suspender CORTA el túnel al instante; reactivar lo vuelve a crear (con llave nueva).
+      let aviso = ''
+      if (acueducto.tunel_sub && tunelConfigurado(env)) {
+        try {
+          if (estado === 'suspendido') {
+            await quitarTunel(env, acueducto.tunel_sub)
+            await env.DB.prepare('UPDATE acueductos SET tunel_id = NULL WHERE id = ?').bind(id).run()
+            await evento(env, id, 'tunel-cortado', 'por suspensión')
+          } else if (!acueducto.tunel_id) {
+            const t = await crearTunel(env, acueducto.tunel_sub)
+            await env.DB.prepare('UPDATE acueductos SET tunel_id = ? WHERE id = ?').bind(t.id, id).run()
+            await evento(env, id, 'tunel-activado', 'por reactivación')
+          }
+        } catch (error) {
+          if (!(error instanceof FallaTunel)) throw error
+          await evento(env, id, 'tunel-error', error.message.slice(0, 200))
+          aviso = `?malo=1&aviso=${encodeURIComponent('El túnel no se pudo actualizar: ' + error.message)}`
+        }
+      }
+      return Response.redirect(new URL(`/panel/acueducto/${id}${aviso}`, url), 303)
     }
     if (m[2] === 'clave') {
       const clave = claveTemporal()
@@ -530,7 +575,52 @@ async function panel(request, env, url) {
     if (m[2] === 'liberar') {
       await env.DB.prepare('UPDATE instalaciones SET activa = 0 WHERE acueducto_id = ?').bind(id).run()
       await evento(env, id, 'pc-liberado', `por ${admin.usuario}: puede activarse en un PC nuevo`)
-      return Response.redirect(new URL(`/panel/acueducto/${id}`, url), 303)
+      // El PC viejo conserva el token de su túnel: se cambia (borrar y crear), así solo sirve el del PC nuevo.
+      let aviso = ''
+      if (acueducto.tunel_sub && acueducto.tunel_id && tunelConfigurado(env)) {
+        try {
+          await quitarTunel(env, acueducto.tunel_sub)
+          const t = await crearTunel(env, acueducto.tunel_sub)
+          await env.DB.prepare('UPDATE acueductos SET tunel_id = ? WHERE id = ?').bind(t.id, id).run()
+          await evento(env, id, 'tunel-rotado', 'por cambio de PC: el token del PC viejo ya no sirve')
+        } catch (error) {
+          if (!(error instanceof FallaTunel)) throw error
+          await env.DB.prepare('UPDATE acueductos SET tunel_id = NULL WHERE id = ?').bind(id).run()
+          await evento(env, id, 'tunel-error', error.message.slice(0, 200))
+          aviso = `?malo=1&aviso=${encodeURIComponent('El túnel quedó cortado y no se pudo recrear: ' + error.message)}`
+        }
+      }
+      return Response.redirect(new URL(`/panel/acueducto/${id}${aviso}`, url), 303)
+    }
+    if (m[2] === 'tunel') {
+      const volver = (texto, malo = false) => Response.redirect(new URL(`/panel/acueducto/${id}?${malo ? 'malo=1&' : ''}aviso=${encodeURIComponent(texto)}`, url), 303)
+      if (!tunelConfigurado(env)) return volver('El servidor todavía no tiene el permiso de Cloudflare (secreto CF_API_TOKEN). Ver HARNESS §8.9c.', true)
+      if (await demasiadosIntentos(env, 'tunel:' + admin.id, 20)) return volver('Demasiados cambios seguidos. Espere unos minutos.', true)
+      try {
+        if (f.accion === 'quitar') {
+          if (acueducto.tunel_sub) await quitarTunel(env, acueducto.tunel_sub)
+          await env.DB.prepare('UPDATE acueductos SET tunel_sub = NULL, tunel_id = NULL WHERE id = ?').bind(id).run()
+          await evento(env, id, 'tunel-quitado', `por ${admin.usuario}`)
+          return volver('Acceso por internet quitado. El PC lo desinstala solo la próxima vez que tenga internet (unos 10 minutos).')
+        }
+        if (f.accion === 'activar' || f.accion === 'rotar') {
+          if (acueducto.estado !== 'activo') return volver('La cuenta está suspendida: reactívela antes de dar acceso por internet.', true)
+          const sub = validarSub(f.accion === 'rotar' ? acueducto.tunel_sub : f.sub)
+          const otro = await env.DB.prepare('SELECT id FROM acueductos WHERE tunel_sub = ? AND id <> ?').bind(sub, id).first()
+          if (otro) return volver(`El nombre «${sub}» ya lo usa otro acueducto.`, true)
+          // Cambiar de nombre o rotar = borrar el túnel anterior (su token deja de servir) y crear uno nuevo.
+          if (acueducto.tunel_sub) await quitarTunel(env, acueducto.tunel_sub)
+          const t = await crearTunel(env, sub)
+          await env.DB.prepare('UPDATE acueductos SET tunel_sub = ?, tunel_id = ? WHERE id = ?').bind(sub, t.id, id).run()
+          await evento(env, id, f.accion === 'rotar' ? 'tunel-rotado' : 'tunel-activado', `${sub}.undreocol.com por ${admin.usuario}`)
+          return volver(`Listo: ${urlPublica(env, sub)}. El PC lo recibe solo la próxima vez que tenga internet (unos 10 minutos).`)
+        }
+        return volver('Acción desconocida.', true)
+      } catch (error) {
+        if (!(error instanceof FallaTunel)) throw error
+        await evento(env, id, 'tunel-error', error.message.slice(0, 200))
+        return volver(error.message, true)
+      }
     }
   }
   return html('No encontrado.', 404)

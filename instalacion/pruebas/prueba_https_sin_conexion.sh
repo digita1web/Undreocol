@@ -31,9 +31,22 @@ if grep -rqF "$TOKEN_FALSO" "$A/datos/logs" "$TRAB/resumen.txt" "$TRAB/instalaci
 echo "el token del túnel no aparece en los registros ni en el resumen"
 # Caddy: el sitio del túnel solo escucha en 127.0.0.1 y atiende cualquier nombre (así llega <acueducto>.undreocol.com).
 test "$(c -s -o /dev/null -w '%{http_code}' -H 'Host: prueba.undreocol.com' http://127.0.0.1:8081/api/health)" = 200 && echo "el túnel (127.0.0.1:8081) entrega la API con el nombre del acueducto" || { echo "El sitio del túnel no responde"; exit 1; }
-test "$(c -s -o /dev/null -w '%{http_code}' -H 'Host: prueba.undreocol.com' http://127.0.0.1:8081/admin/inicio)" = 200 && echo "el túnel entrega la app web"
-c -s http://127.0.0.1:8081/ca.crt | grep -q "BEGIN CERTIFICATE" && { echo "¡El túnel entrega el certificado raíz!"; exit 1; } || echo "el túnel NO entrega /ca.crt (correcto)"
-c -s http://127.0.0.1:8081/app.apk | head -c2 | grep -q PK && { echo "¡El túnel entrega el APK!"; exit 1; } || echo "el túnel NO entrega /app.apk (correcto)"
+T=http://127.0.0.1:8081; HT=(-H 'Host: prueba.undreocol.com')
+cod() { c -s -o /dev/null -w '%{http_code}' "${HT[@]}" "$@"; }
+# Por internet SOLO pasa lo que usa el celular del lector (la app va empaquetada en el APK).
+for ruta in /api/petugas/account /api/auth/me; do
+  [ "$(cod "$T$ruta")" = 401 ] && echo "por el túnel llega a la API del lector: $ruta → 401 (pide ingresar)" || { echo "El túnel no deja pasar $ruta"; exit 1; }
+done
+[ "$(cod -X POST -H 'content-type: application/json' -d '{"email":"x","password":"y"}' $T/api/auth/login)" != 404 ] && echo "por el túnel se puede ingresar (POST /api/auth/login)" || { echo "El túnel no deja ingresar"; exit 1; }
+for ruta in /admin/inicio / /sitio /api/admin/license /api/admin/account /api/publik/profile /api/auth/recuperar /storage/officer-photos/prueba.txt /ca.crt /app.apk /conectar /sw.js /api/otra-cosa; do
+  [ "$(cod "$T$ruta")" = 404 ] && echo "el túnel NO entrega $ruta (404)" || { echo "¡El túnel entrega $ruta! ($(cod "$T$ruta"))"; exit 1; }
+done
+for metodo in PUT DELETE PATCH; do
+  [ "$(cod -X $metodo $T/api/petugas/account)" = 404 ] && echo "el túnel rechaza el método $metodo (404)" || { echo "¡El túnel acepta $metodo!"; exit 1; }
+done
+head -c 20000000 /dev/zero > "$TRAB/grande.bin"
+[ "$(cod -X POST --data-binary @"$TRAB/grande.bin" -H 'content-type: application/octet-stream' $T/api/petugas/meter-readings/photo)" = 413 ] && echo "el túnel rechaza cuerpos de más de 16 MB (413)" || { echo "El túnel aceptó un cuerpo de 20 MB"; exit 1; }
+rm -f "$TRAB/grande.bin"
 if c -s -o /dev/null "http://$(ip_local):8081/api/health" 2>/dev/null; then echo "¡El sitio del túnel responde desde la red!"; exit 1; else echo "el sitio del túnel NO escucha en la red de la oficina (correcto)"; fi
 pwsh -NoProfile -Command ". '$A/scripts/comun.ps1'; Iniciar-Entorno -Raiz '$A' -HerramientasDelSistema
 \$ok = Validar-TokenTunel '$TOKEN_FALSO'

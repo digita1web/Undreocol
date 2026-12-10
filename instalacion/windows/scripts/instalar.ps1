@@ -387,6 +387,11 @@ cgi.force_redirect = 0
         try { Configurar-Tunel -Token $TokenTunel -UrlPublica $UrlPublica -ArchivoEnv (Join-Path $script:Be '.env'); $tunelListo = $true }
         catch { Log "  AVISO: el túnel no quedó instalado ($($_.Exception.Message)). El sistema funciona en la oficina; reintente con TUNEL.bat." }
     }
+    elseif ($script:EsWindows) {
+        # Lo normal: si el proveedor le dio acceso por internet a este acueducto, el servidor de licencias
+        # lo entregó al activar y se instala solo (sin que el técnico pegue nada). Si falla, no corta la instalación.
+        try { Sincronizar-Tunel } catch { Log "  AVISO: el túnel no quedó instalado ($($_.Exception.Message)). Se reintenta solo cada 10 minutos." }
+    }
     $TokenTunel = $null; $env:UNDREOCOL_TOKEN_TUNEL = $null
 
     Set-Content -Path $marcaCompleta -Value (Get-Date).ToString('s')

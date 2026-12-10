@@ -120,13 +120,41 @@ http://{{IP}}:{{PUERTO_HTTP}} {
 	}
 }
 
-# Túnel de Cloudflare (cloudflared, acceso desde datos móviles). Escucha SOLO en este PC (127.0.0.1):
-# nunca en la red de la oficina. cloudflared le entrega aquí lo que llega a <acueducto>.undreocol.com
-# (con el nombre de esa dirección, por eso el sitio acepta cualquier nombre). Sin /ca.crt ni /app.apk:
-# por internet no se instala ningún certificado.
+# Túnel de Cloudflare (cloudflared, acceso desde datos móviles). Medidas de seguridad, de afuera hacia adentro:
+#  1. El PC NO abre puertos al exterior: cloudflared sale hacia Cloudflare y la IP del PC nunca se publica
+#     (la dirección del acueducto apunta a Cloudflare, no al PC).
+#  2. Este sitio escucha SOLO en 127.0.0.1 (nunca en la red de la oficina) y atiende cualquier nombre,
+#     porque cloudflared le entrega el de <acueducto>.undreocol.com.
+#  3. Por internet solo pasa LO QUE USA EL CELULAR DEL LECTOR (la app ya va empaquetada en el APK): ingreso,
+#     emparejamiento y la API del lector. NO salen el panel del administrador, la web, /storage, /ca.crt,
+#     /app.apk ni la API de administración: eso solo se usa en la oficina.
+#  4. Solo GET y POST, y cuerpos de hasta 16 MB (fotos y firmas ya comprimidas pesan menos de 1 MB).
+#  5. Los límites de intentos de Laravel (ingreso, emparejar, 60 por minuto) ven la IP real del visitante.
 http://:{{PUERTO_TUNEL}} {
 	bind 127.0.0.1
-	import aplicacion
+	encode zstd gzip
+
+	@lector {
+		method GET POST
+		path /api/health /api/auth/login /api/auth/emparejar /api/auth/me /api/auth/logout /api/auth/change-password /api/petugas/*
+	}
+	handle @lector {
+		request_body {
+			max_size 16MB
+		}
+		root * {{BE_PUBLIC}}
+{{BLOQUE_PHP}}
+	}
+	# Todo lo demás (incluida la web y el panel del administrador) no existe por internet.
+	handle {
+		respond 404
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
 	log {
 		output file {{LOGS}}/acceso-tunel.log {
 			roll_size 5mb

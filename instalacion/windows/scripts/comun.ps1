@@ -546,6 +546,47 @@ function Configurar-Tunel {
     Instalar-ServicioTunel -Token $t
 }
 
+function Sincronizar-Tunel {
+    # Aplica lo que el servidor de licencias asignó a ESTE acueducto (acceso por datos móviles): instala o
+    # actualiza el servicio del túnel con el token que recibió, o lo quita si el proveedor lo apagó.
+    # Lo llaman instalar.ps1 (al terminar) y la tarea de cada 10 minutos. Si no hay nada que hacer, es instantáneo.
+    # El token sale de `artisan undreocol:tunel` y pasa directo al servicio: nunca se escribe en ningún registro.
+    if (-not (Test-Path (Join-Path $script:Be 'artisan'))) { return }
+    $hay = if (Servicio-Tunel) { 'si' } else { 'no' }
+    $salida = @(Artisan -Argumentos @('undreocol:tunel', "--servicio=$hay") -Silencioso -IgnorarError)
+    if ($script:UltimoCodigo -ne 0) { return }
+    $dato = { param($n) (($salida | Where-Object { $_ -like "$n=*" } | Select-Object -First 1) -replace "^$n=", '').Trim() }
+    $accion = & $dato 'ACCION'
+    $envApp = Join-Path $script:Be '.env'
+    if ($accion -eq 'instalar') {
+        $url = Validar-UrlPublica (& $dato 'URL')
+        $id = & $dato 'ID'
+        $token = Validar-TokenTunel (& $dato 'TOKEN')
+        $salida = $null
+        if (-not $url -or -not $token -or $id -notmatch '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$') { Log '  Túnel: el servidor mandó datos con formato incorrecto; se ignoran.' 'tunel.log'; return }
+        # El sitio del túnel (solo en este PC) debe estar en el Caddyfile; los PC actualizados por OTA lo regeneran al actualizar.
+        $caddyfile = Join-Path $script:Config 'Caddyfile'
+        $inst = Leer-JsonConfig 'instalacion.json'
+        if ($inst -and (Test-Path $caddyfile) -and -not ((Get-Content -Raw $caddyfile) -match "http://:$($script:PuertoTunel)\b")) {
+            Log '  Túnel: se actualiza el Caddyfile con el sitio del túnel.' 'tunel.log'
+            Detener-Servidor
+            $modo = if ($inst.modo_php) { $inst.modo_php } else { 'fastcgi' }
+            $null = Escribir-Caddyfile -Ip $inst.ip -PuertoHttps ([int]$inst.puerto_https) -PuertoHttp ([int]$inst.puerto_http) -ModoPhp $modo
+            Iniciar-Servidor -ModoPhp $modo
+        }
+        Log "  Túnel: instalando el acceso por internet $url." 'tunel.log'
+        Configurar-Tunel -Token $token -UrlPublica $url -ArchivoEnv $envApp
+        $token = $null
+        $null = Artisan -Argumentos @('undreocol:tunel', "--aplicado=$id") -Silencioso -IgnorarError
+    } elseif ($accion -eq 'quitar') {
+        Log '  Túnel: el proveedor quitó el acceso por internet; se desinstala.' 'tunel.log'
+        Quitar-ServicioTunel
+        if (Test-Path $envApp) { Poner-ValorEnv $envApp 'UNDREOCOL_URL_PUBLICA' ''; Optimizar-App }
+        $null = Artisan -Argumentos @('undreocol:tunel', '--aplicado=') -Silencioso -IgnorarError
+    }
+    $salida = $null
+}
+
 function Copiar-Scripts {
     # Los scripts se instalan en C:\UndreoCol\scripts para que las tareas y los .bat
     # no dependan de la carpeta del paquete (que el usuario puede borrar).

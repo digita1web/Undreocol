@@ -30,6 +30,10 @@ function Terminar([string]$Estado, [string]$Mensaje, [string]$Version) {
 # actualización tarde o falle. No imprime nada, no falla y sin internet no hace nada.
 $null = Artisan -Argumentos @('undreocol:latido') -Silencioso -IgnorarError -Archivo 'latido.log'
 
+# Acceso por datos móviles: si el proveedor lo activó, cambió o quitó en su panel, se aplica aquí (el
+# latido de arriba ya trajo el cambio). Casi siempre no hay nada que hacer. Nunca detiene la actualización.
+try { Sincronizar-Tunel } catch { Log "Túnel: $($_.Exception.Message)" 'tunel.log' }
+
 $salida = @(Artisan -Argumentos @('undreocol:actualizacion', '--preparar') -Silencioso -IgnorarError -Archivo $archivoLog)
 if ($script:UltimoCodigo -ne 0) {
     Log ('Actualización automática: no se pudo preparar. ' + (($salida | Where-Object { $_.Trim() }) -join ' ')) $archivoLog

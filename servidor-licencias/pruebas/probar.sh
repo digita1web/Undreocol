@@ -6,18 +6,22 @@ set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$AQUI"
 export PATH="$HOME/.local/bin:$PATH" NO_PROXY='*' no_proxy='*'
 PUERTO=8799; B="http://127.0.0.1:$PUERTO"
-TMP="$(mktemp -d)"; SERVIDOR=""
+TMP="$(mktemp -d)"; SERVIDOR=""; FALSO=""; PUERTO_CF=8798
 # Al salir se cierran el servidor y TODOS sus descendientes (npx → node → workerd, que Wrangler
 # arranca en otro grupo); si no, workerd queda vivo ocupando el puerto (T28).
 descendientes() { local h; for h in $(pgrep -P "$1"); do descendientes "$h"; echo "$h"; done; }
-cerrar() { [ -n "$SERVIDOR" ] && { kill $(descendientes "$SERVIDOR") "$SERVIDOR" 2>/dev/null; sleep 1; kill -9 $(descendientes "$SERVIDOR") 2>/dev/null; }; rm -rf "$TMP"; }
+cerrar() { [ -n "$FALSO" ] && kill "$FALSO" 2>/dev/null; [ -n "$SERVIDOR" ] && { kill $(descendientes "$SERVIDOR") "$SERVIDOR" 2>/dev/null; sleep 1; kill -9 $(descendientes "$SERVIDOR") 2>/dev/null; }; rm -rf "$TMP"; }
 trap cerrar EXIT
 ok() { echo "  ✔ $*"; }; bad() { echo "  ✘ $*"; exit 1; }
 c() { curl -s --max-time 20 "$@"; }
 
 echo "== Preparando (llave de prueba, base local limpia)"
 PUB="$(HOME="$TMP" php ../scripts/licencias/licencia.php crear-llaves | tail -1)"
-echo "LLAVE_PRIVADA=$(cat "$TMP/.undreocol/licencia-privada.key")" > .dev.vars
+# Cloudflare FALSO (pruebas/cloudflare-falso.mjs): el servidor crea túneles contra él, nunca contra la cuenta real.
+ss -ltn | grep -q ":$PUERTO_CF " && bad "el puerto $PUERTO_CF está ocupado (¿una prueba anterior?)"
+node pruebas/cloudflare-falso.mjs $PUERTO_CF > "$TMP/cf.log" 2>&1 & FALSO=$!
+{ echo "LLAVE_PRIVADA=$(cat "$TMP/.undreocol/licencia-privada.key")"
+  echo "CF_API_TOKEN=token-de-prueba"; echo "CF_CUENTA=cuenta1"; echo "CF_API_BASE=http://127.0.0.1:$PUERTO_CF"; } > .dev.vars
 rm -rf .wrangler/state
 npx wrangler d1 migrations apply undreocol-licencias --local >/dev/null 2>&1 || bad "migraciones"
 UNDREOCOL_ADMIN_CLAVE='Prueba-Panel-2026' node crear-admin.mjs --local mateo >/dev/null 2>&1 || bad "crear admin"
@@ -115,6 +119,68 @@ grep -qi 'filename="licencia-acueducto-el-roble.undreocol"' "$TMP/h" && ok "desc
 V="$(php -r 'require "../be/vendor/autoload.php"; [$p,$d,$f]=explode(".",trim(file_get_contents($argv[1]))); $b=fn($s)=>base64_decode(strtr($s,"-_","+/")); $j=json_decode($b($d),true); echo sodium_crypto_sign_verify_detached($b($f),"$p.$d",$b($argv[2]))?"FIRMA_OK ":"FIRMA_MAL "; echo ($j["tipo"]??"")."|".(isset($j["inst"])?"atada":"libre")."|".$j["correo"];' "$TMP/lic.undreocol" "$PUB")"
 [[ "$V" == "FIRMA_OK sin-internet|libre|roble@ejemplo.co" ]] && ok "firmada, por el tiempo de la cuenta y sin atar a un PC" || bad "$V"
 c -b "$TMP/g" "$B/panel/acueducto/$ID3" | grep -q 'licencia-sin-internet' && ok "queda en el historial"
+
+echo "== Acceso por internet (túnel de Cloudflare, contra un Cloudflare falso)"
+cf() { c "http://127.0.0.1:$PUERTO_CF$1"; }
+cfj() { cf /__estado | python3 -c "import sys,json; d=json.load(sys.stdin)['result']; $1"; }
+HTML="$(c -b "$TMP/g" -X POST --data-urlencode 'nombre=Acueducto Limonar' -d 'correo=limonar@ejemplo.co&meses=12' "$B/panel/nuevo")"
+CLAVET="$(printf '%s' "$HTML" | grep -o 'Contraseña temporal:<br><span class="credencial">[^<]*' | sed 's/.*">//')"
+IDT="$(id_de limonar@ejemplo.co)"
+INSTT="pct-$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+activarT() { c -X POST -H 'content-type: application/json' -d "{\"correo\":\"limonar@ejemplo.co\",\"contrasena\":\"$CLAVET\",\"instalacion\":\"$INSTT\",\"equipo\":\"PC-LIMONAR\"}" "$B/api/activar"; }
+j() { python3 -c "import sys,json; d=json.load(sys.stdin); print($1)"; }
+RT="$(activarT)"; SECT="$(printf '%s' "$RT" | j 'd["secreto"]')"
+[[ "$(printf '%s' "$RT" | j 'd["tunel"]')" == "{'activo': False}" ]] && ok "sin acceso por internet contratado: el PC recibe {activo:false}" || bad "$RT"
+tun() { c -b "$TMP/g" -D "$TMP/th" -o /dev/null -X POST "$@"; grep -i '^location:' "$TMP/th" | sed 's/^[Ll]ocation: *//' | tr -d '\r'; }
+L="$(tun -d 'accion=activar&sub=admin' "$B/panel/acueducto/$IDT/tunel")"; [[ "$L" == *malo=1* && "$L" == *reservado* ]] && ok "un nombre reservado («admin») se rechaza"
+L="$(tun -d 'accion=activar&sub=Mal%20Nombre' "$B/panel/acueducto/$IDT/tunel")"; [[ "$L" == *malo=1* ]] && ok "un nombre con espacios o mayúsculas se rechaza"
+L="$(tun -d 'accion=activar&sub=ocupado' "$B/panel/acueducto/$IDT/tunel")"; [[ "$L" == *malo=1* && "$L" == *NO%20es%20de%20este%20t* ]] && ok "una dirección que ya es de otro registro DNS NO se pisa" || bad "$L"
+cfj "assert not d['tuneles'], 'se creó un túnel aunque la dirección estaba ocupada'; assert d['dns']['dns-ajeno']['content']=='203.0.113.9'" && ok "…y no quedó ningún túnel creado ni se tocó el registro ajeno" || bad "dejó rastro"
+L="$(tun -H 'Origin: https://sitio-malo.com' -d 'accion=activar&sub=limonar' "$B/panel/acueducto/$IDT/tunel")"; cfj "assert not d['tuneles']" && ok "desde otro sitio (CSRF): nada se crea"
+L="$(tun -d 'accion=activar&sub=limonar' "$B/panel/acueducto/$IDT/tunel")"; [[ "$L" != *malo=1* ]] && ok "«Activar acceso por internet» (limonar)" || bad "$L"
+cfj "
+t=list(d['tuneles'].values()); assert len(t)==1 and t[0]['name']=='undreocol-limonar'
+reg=[x for x in d['dns'].values() if x['name']=='limonar.undreocol.com']; assert len(reg)==1 and reg[0]['type']=='CNAME' and reg[0]['proxied'] is True and reg[0]['content']==t[0]['id']+'.cfargotunnel.com'
+ing=d['configs'][t[0]['id']]['ingress']; assert ing[0]['hostname']=='limonar.undreocol.com' and ing[0]['service']=='http://127.0.0.1:8081' and ing[-1]=={'service':'http_status:404'}" \
+  && ok "Cloudflare quedó con: túnel, DNS con proxy, solo ese nombre hacia 127.0.0.1:8081 y todo lo demás 404" || bad "configuración incorrecta en Cloudflare"
+ID_T1="$(cfj "print(list(d['tuneles'])[0])")"
+L="$(tun -d 'accion=activar&sub=limonar' "$B/panel/acueducto/$ID/tunel")"; [[ "$L" == *malo=1* ]] && ok "otro acueducto no puede usar el mismo nombre"
+RT="$(activarT)"; SECT="$(printf '%s' "$RT" | j 'd["secreto"]')"   # reactivar el mismo PC entrega un secreto nuevo
+[[ "$(printf '%s' "$RT" | j 'd["tunel"]["url"]')" == "https://limonar.undreocol.com" && "$(printf '%s' "$RT" | j 'd["tunel"]["id"]')" == "$ID_T1" ]] && ok "al activar, el PC recibe su dirección y su túnel" || bad "$RT"
+TOK="$(printf '%s' "$RT" | j 'd["tunel"]["token"]')"
+printf '%s' "$TOK" | base64 -d 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); assert d['t']=='$ID_T1'" && ok "…con el token de ESE túnel" || bad "token incorrecto"
+R="$(c -X POST -H 'content-type: application/json' -d "{\"instalacion\":\"$INSTT\",\"secreto\":\"$SECT\",\"tunel_id\":\"$ID_T1\"}" "$B/api/renovar")"
+[[ "$(printf '%s' "$R" | j '"token" in d["tunel"]')" == "False" && "$(printf '%s' "$R" | j 'd["tunel"]["activo"]')" == "True" ]] && ok "renovar con el túnel ya instalado NO reenvía el token" || bad "$R"
+R="$(c -X POST -H 'content-type: application/json' -d "{\"instalacion\":\"$INSTT\",\"secreto\":\"$SECT\"}" "$B/api/renovar")"
+[[ "$(printf '%s' "$R" | j '"token" in d["tunel"]')" == "True" ]] && ok "renovar sin túnel instalado sí lo entrega (reinstalación)" || bad "$R"
+cf /__fallar?que=token >/dev/null
+R="$(c -X POST -H 'content-type: application/json' -d "{\"instalacion\":\"$INSTT\",\"secreto\":\"$SECT\"}" "$B/api/renovar")"
+[[ "$(printf '%s' "$R" | j 'd["tunel"]')" == "{'pendiente': True}" && "$(printf '%s' "$R" | j '"licencia" in d')" == "True" ]] && ok "si Cloudflare falla al dar el token: la licencia llega igual y el PC no cambia nada" || bad "$R"
+cf '/__fallar?que=nada' >/dev/null
+LT="$(c -X POST -H 'content-type: application/json' -d "{\"instalacion\":\"$INSTT\",\"secreto\":\"$SECT\"}" "$B/api/latido")"
+[[ "$(printf '%s' "$LT" | j 'd["tunel_id"]')" == "$ID_T1" ]] && ok "el latido avisa el túnel vigente (si no coincide, el PC renueva enseguida)" || bad "$LT"
+tun -d 'accion=rotar' "$B/panel/acueducto/$IDT/tunel" >/dev/null
+ID_T2="$(cfj "print(list(d['tuneles'])[0])")"
+[ "$ID_T2" != "$ID_T1" ] && cfj "assert len(d['tuneles'])==1 and '$ID_T1' not in d['tuneles']" && ok "«Cambiar la llave»: el túnel viejo se borra y nace uno nuevo" || bad "no rotó"
+R="$(c -X POST -H 'content-type: application/json' -d "{\"instalacion\":\"$INSTT\",\"secreto\":\"$SECT\",\"tunel_id\":\"$ID_T1\"}" "$B/api/renovar")"
+[[ "$(printf '%s' "$R" | j 'd["tunel"]["id"]')" == "$ID_T2" && "$(printf '%s' "$R" | j '"token" in d["tunel"]')" == "True" ]] && ok "el PC con la llave vieja recibe la nueva en su siguiente renovación" || bad "$R"
+c -b "$TMP/g" -o /dev/null -X POST -d 'estado=suspendido' "$B/panel/acueducto/$IDT/estado"
+cfj "assert not d['tuneles'] and not [x for x in d['dns'].values() if x['name']=='limonar.undreocol.com']" && ok "SUSPENDER la cuenta corta el túnel y su DNS al instante" || bad "el túnel siguió vivo"
+c -b "$TMP/g" -o /dev/null -X POST -d 'estado=activo' "$B/panel/acueducto/$IDT/estado"
+cfj "assert len(d['tuneles'])==1" && ok "reactivar la cuenta recrea el túnel" || bad "no se recreó"
+ID_T3="$(cfj "print(list(d['tuneles'])[0])")"
+c -b "$TMP/g" -o /dev/null -X POST "$B/panel/acueducto/$IDT/liberar"
+ID_T4="$(cfj "print(list(d['tuneles'])[0])")"
+[ "$ID_T4" != "$ID_T3" ] && ok "«Pasar a un PC nuevo» cambia la llave: el token del PC viejo deja de servir" || bad "no cambió la llave"
+c -b "$TMP/g" "$B/panel/acueducto/$IDT" | grep -q 'limonar.undreocol.com' && ok "la ficha muestra la dirección y los botones del túnel"
+c -b "$TMP/g" -o /dev/null -X POST -d 'accion=quitar' "$B/panel/acueducto/$IDT/tunel"
+cfj "assert not d['tuneles'] and [x for x in d['dns'].values()]==[d['dns']['dns-ajeno']]" && ok "«Quitar»: se borran el túnel y su DNS; el registro ajeno sigue intacto" || bad "quitar dejó rastro o tocó lo ajeno"
+RT="$(c -X POST -H 'content-type: application/json' -d "{\"correo\":\"limonar@ejemplo.co\",\"contrasena\":\"$CLAVET\",\"instalacion\":\"$INSTT\"}" "$B/api/activar")"
+[[ "$(printf '%s' "$RT" | j 'd["tunel"]')" == "{'activo': False}" ]] && ok "tras quitarlo, el PC recibe {activo:false} y desinstala el servicio" || bad "$RT"
+# El token NUNCA queda en la base ni en los registros del servidor.
+npx wrangler d1 execute undreocol-licencias --local --command "SELECT * FROM acueductos; SELECT * FROM eventos" > "$TMP/d1.txt" 2>&1
+! grep -qF "$TOK" "$TMP/d1.txt" && ! grep -qF "$TOK" "$TMP/dev.log" && ok "el token del túnel no está ni en la base ni en los registros del servidor" || bad "el token apareció en la base o en el registro"
+cf /__estado | python3 -c "import sys,json; d=json.load(sys.stdin)['result']; l=d['llamadas']; assert not any('/zones' in x and 'dns_records' not in x and x!='GET /zones' for x in l)" && ok "solo se tocó la zona undreocol.com y su DNS" || bad "llamadas a otras zonas"
 
 echo "== Salud del PC en el panel"
 R="$(c -X POST -H 'content-type: application/json' -d "{\"correo\":\"roble@ejemplo.co\",\"contrasena\":\"$CLAVE4\",\"instalacion\":\"$INST3\"}" "$B/api/activar")"

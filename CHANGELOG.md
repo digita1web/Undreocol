@@ -6,6 +6,11 @@ Aquí anoto lo que va cambiando en UndreoCol, de lo más nuevo a lo más viejo. 
 
 Arreglos que salieron de una auditoría de pruebas automáticas con Playwright (el informe está en `docs/AUDITORIA-QA-2026-12-08.md`). Cada uno tiene ahora una prueba que avisa si vuelve a pasar.
 
+### Acceso por datos móviles automático y más seguro
+- **Sin pegar tokens:** en el panel del proveedor, cada acueducto tiene «Acceso por internet»: se escribe un nombre (por ejemplo `limonar`) y el servidor de licencias crea el túnel en Cloudflare. El PC lo recibe solo al activarse con su correo y contraseña, o en unos 10 minutos si ya estaba instalado, y deja el servicio funcionando. También se puede cambiar la llave del túnel o quitarlo, y al suspender la cuenta o pasar a un PC nuevo el túnel se corta o se cambia solo.
+- **Seguridad del PC:** el PC no abre puertos y su IP no se publica. Por internet solo pasa lo que necesita el celular del lector; el panel del administrador, la web, la API de administración y los archivos no salen de la oficina. Se limitan los métodos y el tamaño de lo que se sube, y el token del túnel va cifrado en el PC, no se guarda en el servidor ni aparece en ningún registro.
+- Falta: crear en Cloudflare el permiso limitado para los túneles (`desplegar.sh` explica cómo), publicar el servidor de licencias y probar con un PC con Windows y un túnel real.
+
 ### Instalador: túnel de Cloudflare (cloudflared) para usar el sistema con datos móviles
 - El instalador ahora trae **cloudflared** (Apache‑2.0) con versión y huella SHA‑256 fijas, igual que PHP, Caddy y restic: va dentro del `.exe` (se instala sin internet) y el instalador se detiene si la huella no coincide.
 - Si el técnico entrega el **token del acueducto** (`/TOKENTUNEL=` y `/URLPUBLICA=` en la instalación sin ventanas, o `TUNEL.bat` en un PC ya instalado), lo deja como **servicio de Windows**: arranca solo con el PC, se reinicia si se cae y usa siempre http2. El QR de los lectores pasa al modo público (sin certificado).

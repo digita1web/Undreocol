@@ -34,3 +34,11 @@ class_name = "Centro"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Centro"]
+
+# Acceso desde datos móviles (túnel de Cloudflare por acueducto, src/tunel.js).
+# Secreto (no va aquí): CF_API_TOKEN = permiso de Cloudflare LIMITADO a «Cuenta → Cloudflare Tunnel → Editar» y
+# «Zona → DNS → Editar» solo de undreocol.com. Se carga con:  npx wrangler secret put CF_API_TOKEN
+# Sin ese secreto el servidor funciona igual y el panel avisa que falta.
+[vars]
+CF_CUENTA = "a04e520bb6a53f3ae1235c1f92f9302d"
+CF_DOMINIO = "undreocol.com"

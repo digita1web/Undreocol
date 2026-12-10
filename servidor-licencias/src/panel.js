@@ -222,7 +222,7 @@ Licencia vigente hasta el ${fechaLarga(a.vence)}.`
 </div>`)
 }
 
-export function paginaAcueducto(a, instalaciones, eventos, hoy) {
+export function paginaAcueducto(a, instalaciones, eventos, hoy, extra = {}) {
   const est = estadoLicencia(a, hoy)
   const activa = instalaciones.find((i) => i.activa)
   return plantilla(a.nombre, `
@@ -243,6 +243,25 @@ export function paginaAcueducto(a, instalaciones, eventos, hoy) {
       : `<form method="post" action="/panel/acueducto/${a.id}/estado"><input type="hidden" name="estado" value="activo"><button class="boton" type="submit">Reactivar</button></form>`}
   </div>
   <p class="peq" style="margin-top:10px">${a.clave_usada ? `La contraseña actual se usó el ${e(a.clave_usada.slice(0, 16))}. ` : 'La contraseña actual todavía no se ha usado. '}«Licencia para instalar sin internet» descarga un archivo para la carpeta <b>licencias</b> del kit USB: vale hasta el vencimiento de la cuenta y luego se ata al PC al activar con internet. «Contraseña nueva» sirve si el acueducto olvidó la suya («¿Olvidó su contraseña?» en el sistema) o va a instalar en un PC nuevo. Renovar suma los meses desde el vencimiento actual (no pierde días). El PC del acueducto toma la fecha nueva solo, la próxima vez que tenga internet. Suspender impide renovar y activar; el sistema queda en solo consulta cuando vence lo que ya tenía.</p>
+</div>
+<div class="caja">
+  <h2>Acceso por internet (datos móviles)</h2>
+  ${extra.aviso ? `<div class="mensaje ${extra.malo ? 'mal' : 'ok'}">${e(extra.aviso)}</div>` : ''}
+  ${a.tunel_sub
+    ? `<p>Dirección: <b>${e(extra.tunelUrl || a.tunel_sub)}</b> · ${a.tunel_id ? '<span class="etq ok">túnel creado</span>' : '<span class="etq aviso">sin túnel (cuenta suspendida o con error)</span>'}</p>
+  <div class="acciones">
+    <form method="post" action="/panel/acueducto/${a.id}/tunel"><input type="hidden" name="accion" value="rotar"><button class="boton claro" type="submit" title="Borra el túnel y crea otro: el token anterior deja de servir (úselo si el PC se perdió o se filtró el token)">Cambiar la llave del túnel</button></form>
+    <form method="post" action="/panel/acueducto/${a.id}/tunel"><input type="hidden" name="accion" value="quitar"><button class="boton peligro" type="submit">Quitar el acceso por internet</button></form>
+  </div>
+  <p class="peq">El PC recibe el túnel solo, al activarse o en la siguiente conexión (unos 10 minutos). Por internet solo pasa lo que usa el celular del lector: el panel del administrador y la web no salen del PC. Al suspender la cuenta o pasar a un PC nuevo, el túnel se corta o se cambia solo.</p>`
+    : `<p class="peq">Permite que los lectores sincronicen desde la calle, con datos móviles, sin instalar ningún certificado. El PC no abre puertos en el router: sale hacia Cloudflare, y su IP no se publica.</p>
+  ${extra.tunelConfigurado === false ? '<p class="peq"><b>Falta configurar el permiso de Cloudflare en este servidor</b> (secreto CF_API_TOKEN).</p>' : ''}
+  <form method="post" action="/panel/acueducto/${a.id}/tunel" class="acciones">
+    <input type="hidden" name="accion" value="activar">
+    <label>Nombre<input name="sub" required maxlength="40" pattern="[a-z0-9][a-z0-9\-]*[a-z0-9]|[a-z0-9]" placeholder="limonar"></label>
+    <button class="boton" type="submit">Activar acceso por internet</button>
+  </form>
+  <p class="peq">Quedará como <b>nombre</b>.undreocol.com. Solo minúsculas, números y guiones.</p>`}
 </div>
 <div class="caja">
   <h2>PC donde está activada</h2>

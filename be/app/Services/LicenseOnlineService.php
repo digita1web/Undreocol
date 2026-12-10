@@ -57,6 +57,7 @@ class LicenseOnlineService
             'ultimo_intento' => now()->toIso8601String(),
             'ultimo_error' => null,
         ]);
+        $this->recibirTunel($respuesta->json('tunel'));
         $this->vincularAdministrador($correo, $contrasena, (bool) $respuesta->json('clave_temporal', true));
 
         return $this->licencias->status();
@@ -94,6 +95,7 @@ class LicenseOnlineService
                 'secreto' => Crypt::decryptString((string) $extra['secreto']),
                 'salud' => $this->health(),
                 'uso' => $this->usage(),
+                'tunel_id' => (string) ($extra['tunel_id'] ?? ''),   // el servidor solo reenvía el token si cambió
             ]);
         } catch (ConnectionException) {
             $this->licencias->mergeExtra(['ultimo_error' => 'Sin conexión con el servidor de licencias.']);
@@ -106,6 +108,7 @@ class LicenseOnlineService
         }
         $this->licencias->install((string) $respuesta->json('licencia'));
         $this->licencias->mergeExtra(['ultima_renovacion' => now()->toIso8601String(), 'ultimo_error' => null]);
+        $this->recibirTunel($respuesta->json('tunel'));
 
         return $this->licencias->status();
     }
@@ -160,10 +163,100 @@ class LicenseOnlineService
                 'uso' => $this->usage(),
             ]);
 
+            // El servidor avisa qué túnel tiene este acueducto: si no coincide con el del PC (lo activaron,
+            // lo quitaron o lo cambiaron en el panel), se renueva enseguida para recibirlo sin esperar días.
+            if ($respuesta->successful() && is_array($respuesta->json()) && array_key_exists('tunel_id', $respuesta->json())) {
+                $vigente = $respuesta->json('tunel_id');
+                $propio = $extra['tunel_id'] ?? null;
+                if (($vigente ?: null) !== ($propio ?: null)) {
+                    try {
+                        $this->renew();
+                    } catch (\Throwable) {
+                        // se reintenta en el próximo latido
+                    }
+                }
+            }
+
             return $respuesta->successful();
         } catch (\Throwable) {
             return false;
         }
+    }
+
+    // ---------------------------------------------------------------- túnel de Cloudflare (acceso por datos móviles)
+
+    /**
+     * Guarda lo que el servidor dice del túnel de este acueducto. Se valida TODO como si viniera de
+     * un servidor hostil: la dirección solo puede ser https://<subdominio>.undreocol.com (la misma
+     * regla de la app y del QR), el id un UUID y el token un texto Base64. El token se guarda cifrado.
+     *
+     * @param  mixed  $t  {activo:false} | {activo:true,url,id[,token]} | {pendiente:true} | null (servidor viejo)
+     */
+    private function recibirTunel(mixed $t): void
+    {
+        if (! is_array($t) || ! empty($t['pendiente'])) {
+            return;   // servidor sin túneles o sin poder dar el token ahora: no se cambia nada
+        }
+        if (empty($t['activo'])) {
+            $this->licencias->mergeExtra(['tunel_url' => null, 'tunel_id' => null, 'tunel_token' => null]);
+
+            return;
+        }
+        $url = (string) ($t['url'] ?? '');
+        $id = (string) ($t['id'] ?? '');
+        $token = isset($t['token']) ? (string) $t['token'] : null;
+        if (! preg_match('#^https://[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?\.undreocol\.com$#', $url)
+            || ! preg_match('/^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i', $id)) {
+            return;
+        }
+        $extra = $this->licencias->extra();
+        if ($token !== null) {
+            if (! preg_match('/^[A-Za-z0-9+\/=_-]{40,1500}$/', $token)) {
+                return;
+            }
+            $this->licencias->mergeExtra(['tunel_url' => $url, 'tunel_id' => $id, 'tunel_token' => Crypt::encryptString($token)]);
+
+            return;
+        }
+        // Sin token solo se acepta si es el túnel que ya tenemos (el servidor no lo reenvía).
+        if (($extra['tunel_id'] ?? null) === $id) {
+            $this->licencias->mergeExtra(['tunel_url' => $url]);
+        }
+    }
+
+    /**
+     * Qué debe hacer el PC con el servicio de Windows del túnel (lo ejecuta tunel-sync, en PowerShell):
+     *   instalar → con esta dirección y este token;  quitar → el servidor ya no lo quiere;  nada.
+     *
+     * @return array{accion: string, url?: string, id?: string, token?: string}
+     */
+    public function tunelPlan(bool $servicioInstalado): array
+    {
+        $extra = $this->licencias->extra();
+        $id = (string) ($extra['tunel_id'] ?? '');
+        $aplicado = (string) ($extra['tunel_aplicado'] ?? '');
+        if ($id !== '' && ! empty($extra['tunel_url']) && ! empty($extra['tunel_token'])) {
+            if ($aplicado !== $id || ! $servicioInstalado) {
+                try {
+                    return ['accion' => 'instalar', 'url' => (string) $extra['tunel_url'], 'id' => $id, 'token' => Crypt::decryptString((string) $extra['tunel_token'])];
+                } catch (\Throwable) {
+                    return ['accion' => 'nada'];   // token ilegible (otra llave de la app): se espera a renovar
+                }
+            }
+
+            return ['accion' => 'nada'];
+        }
+        if ($id === '' && $aplicado !== '') {
+            return ['accion' => 'quitar'];
+        }
+
+        return ['accion' => 'nada'];
+    }
+
+    /** Lo llama PowerShell al terminar: '' = quitado, o el id del túnel ya instalado. */
+    public function marcarTunelAplicado(string $id): void
+    {
+        $this->licencias->mergeExtra(['tunel_aplicado' => $id !== '' ? $id : null]);
     }
 
     /** Solo conteos (para el panel del proveedor): suscriptores y lectores activos, lecturas del mes. */

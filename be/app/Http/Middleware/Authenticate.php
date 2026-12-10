@@ -8,10 +8,12 @@ use Illuminate\Http\Request;
 class Authenticate extends Middleware
 {
     /**
-     * Get the path the user should be redirected to when they are not authenticated.
+     * Este sistema no tiene pantalla de ingreso en el servidor (la app web ingresa por /api/auth/login):
+     * nunca se redirige. Antes, una petición a /api sin «Accept: application/json» buscaba la ruta
+     * «login», que no existe, y respondía 500 en vez de 401.
      */
     protected function redirectTo(Request $request): ?string
     {
-        return $request->expectsJson() ? null : route('login');
+        return null;
     }
 }

@@ -80,6 +80,20 @@ else
   npx wrangler secret put LLAVE_PRIVADA < "$LLAVE"
 fi
 
+paso "5b. Permiso de Cloudflare para el acceso por internet (túneles; opcional)"
+if npx wrangler secret list 2>/dev/null | grep -q CF_API_TOKEN; then
+  echo "El permiso de Cloudflare para los túneles ya está cargado."
+else
+  cat <<'TXT'
+Sin este permiso todo funciona igual; solo falta el botón «Activar acceso por internet» de cada acueducto.
+Para activarlo (una vez):
+  1. dash.cloudflare.com → Mi perfil → Tokens de API → «Crear token» → «Crear token personalizado».
+  2. Permisos (SOLO estos dos):  Cuenta → Cloudflare Tunnel → Editar   y   Zona → DNS → Editar.
+  3. Recursos: Cuenta = la de UndreoCol;  Zona = «Específica» → undreocol.com  (ninguna otra zona).
+  4. Copie el token y ejecute:   cd servidor-licencias && npx wrangler secret put CF_API_TOKEN
+TXT
+fi
+
 paso "6. Comprobación"
 for i in $(seq 1 10); do curl -s --max-time 15 "$URL/api/salud" | grep -q ok && break; sleep 3; done
 curl -s --max-time 15 "$URL/api/salud" | grep -q ok || falla "El servidor no responde en $URL/api/salud."

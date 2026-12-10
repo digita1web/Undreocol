@@ -34,6 +34,16 @@ class Handler extends ExceptionHandler
     ];
 
     /**
+     * Todo lo de /api/* se contesta en JSON aunque el cliente no mande «Accept: application/json».
+     * Sin esto, una petición sin ingresar (por ejemplo un sondeo desde internet) recibía un 500 en HTML
+     * (Laravel buscaba una ruta «login» que no existe) en vez de un 401.
+     */
+    protected function shouldReturnJson($request, Throwable $e): bool
+    {
+        return $request->is('api/*') || parent::shouldReturnJson($request, $e);
+    }
+
+    /**
      * Register the exception handling callbacks for the application.
      */
     public function register(): void
