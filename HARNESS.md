@@ -457,6 +457,7 @@ instalacion/construir_instalador.sh [salida]   # paquete + PHP/Caddy/restic/VC++
 - [landing/](landing/): HTML y CSS estáticos, sin dependencias salvo la fuente de Google Fonts.
   - Usa los colores del kit, con texto en `#007A55` (AA). Diseño adaptable (verificado a 390 px sin desplazamiento horizontal) y con `prefers-reduced-motion`.
   - Capturas **reales** del sistema en WebP (≈ 430 KB en total).
+- Sección «Descargue UndreoCol»: dos tarjetas (Windows .exe y Android .apk). `sitio.js` llena versión, peso y huellas SHA‑256 desde `asset.digest` de la publicación «instalador»; la tarjeta Android y las huellas solo aparecen si GitHub las entrega. Comprobada con capturas a 390 px y en escritorio.
 - Datos de contacto **solo** en [landing/config.js](landing/config.js): `whatsapp`, `correo` y `formspree` (ID del formulario; los mensajes llegan al correo). Un canal vacío no se muestra.
 - Publicación: [.github/workflows/pagina.yml](.github/workflows/pagina.yml) despliega `landing/` en GitHub Pages en cada push que la toque. **Una vez**, en GitHub: *Settings → Pages → Source: GitHub Actions*. Dirección: `https://digita1web.github.io/Undreocol/`.
 - Descarga: el botón apunta a `releases/download/instalador/UndreoCol-Instalador.exe` (publicación fija «instalador», desde 2026-11-24; antes `releases/latest/...`). Cada versión se publica en *Releases* con `UndreoCol-Instalador.exe` (nombre fijo) y su `.sha256`, que genera `construir_instalador.sh`.

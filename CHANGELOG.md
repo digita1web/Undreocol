@@ -6,6 +6,11 @@ Aquí anoto lo que va cambiando en UndreoCol, de lo más nuevo a lo más viejo. 
 
 Arreglos que salieron de una auditoría de pruebas automáticas con Playwright (el informe está en `docs/AUDITORIA-QA-2026-12-08.md`). Cada uno tiene ahora una prueba que avisa si vuelve a pasar.
 
+### Página pública: sección de descarga más clara
+- Las dos descargas están en tarjetas separadas y alineadas: **Windows** (instalador .exe, botón blanco principal) y **Android** (app del lector .apk, botón de contorno del mismo tamaño). Cada una trae su icono, versión o peso y botón; en el celular se apilan.
+- Cada tarjeta muestra la **huella SHA‑256** en letra monoespaciada con un botón «Copiar». El aviso «Windows protegió su PC» queda a la derecha, alineado con las tarjetas.
+- Probada con capturas en escritorio y a 390 px (sin desplazamiento horizontal) y con datos simulados de GitHub.
+
 ### Nuevo: app del lector (APK) y conexión del celular con un QR
 - **Una sola app para todos los acueductos, sin instalar certificados.** El administrador genera un código QR por lector (Lectores → su nombre → «Conectar celular (QR)»). El lector instala la app, lo escanea y queda conectado. El código vale 15 minutos y sirve una sola vez; no lleva contraseñas.
 - **La app confía solo en el certificado de su oficina**: la huella del certificado viaja en el QR y la app rechaza cualquier otro.

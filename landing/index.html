@@ -226,19 +226,39 @@
     <!-- ======================= Descargar ======================= -->
     <section class="seccion seccion-destacada" id="descargar">
       <div class="envoltura descarga">
-        <div>
-          <p class="etiqueta etiqueta-clara">Instalador para Windows</p>
+        <div class="descarga-intro">
+          <p class="etiqueta etiqueta-clara">Instalador para Windows y Android</p>
           <h2>Descargue UndreoCol</h2>
           <p>Un solo archivo, como cualquier programa. Para usarlo necesita el <strong>correo y la contraseña</strong> de su acueducto: si aún no la tiene, <a href="#contacto">escríbanos</a>.</p>
-          <a class="boton boton-claro" id="boton-descarga" href="#" download>Descargar instalador (.exe)</a>
-          <p class="nota-clara" id="version-descarga" hidden></p>
-          <p class="nota-clara">Windows 10 u 11 de 64 bits · <a id="enlace-versiones" href="#">versiones anteriores y huellas SHA‑256</a></p>
-          <div id="bloque-apk" hidden>
-            <p class="etiqueta etiqueta-clara" style="margin-top:1.5rem">App del lector para Android</p>
-            <a class="boton boton-claro" id="boton-apk" href="#" download>Descargar la app del lector (.apk)</a>
-            <p class="nota-clara" id="huella-apk"></p>
-            <p class="nota-clara">Es para el celular del lector. Se instala <strong>una sola vez</strong>; Android pedirá permitir «instalar apps desconocidas». Si el administrador ya tiene UndreoCol en su PC, también la puede bajar de ahí, en el Wi‑Fi de la oficina.</p>
-          </div>
+        </div>
+        <div class="tarjetas-descarga">
+          <article class="tarjeta-descarga">
+            <svg class="ico-tarjeta" viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.4L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg>
+            <h3>Windows</h3>
+            <p class="meta-descarga">Instalador (.exe)</p>
+            <p class="nota-clara" id="version-descarga" hidden></p>
+            <p class="nota-clara">Windows 10 u 11 de 64 bits</p>
+            <a class="boton boton-claro boton-descarga" id="boton-descarga" href="#" download><svg class="ico-btn" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>Descargar instalador</a>
+            <div class="huella" id="huella-exe" hidden>
+              <span class="huella-etiqueta">SHA‑256</span>
+              <code id="huella-exe-valor"></code>
+              <button type="button" class="copiar" data-copiar="huella-exe-valor" aria-label="Copiar huella SHA-256 del instalador">Copiar</button>
+            </div>
+            <p class="nota-clara"><a id="enlace-versiones" href="#">Versiones anteriores y huellas SHA‑256</a></p>
+          </article>
+          <article class="tarjeta-descarga" id="bloque-apk" hidden>
+            <svg class="ico-tarjeta" viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M6 18.5c0 .8.6 1.5 1.4 1.5H9v3h2v-3h2v3h2v-3h1.6c.8 0 1.4-.7 1.4-1.5V8H6zM3.5 8C2.7 8 2 8.7 2 9.5v6c0 .8.7 1.5 1.5 1.5S5 16.3 5 15.5v-6C5 8.7 4.3 8 3.5 8zm17 0c-.8 0-1.5.7-1.5 1.5v6c0 .8.7 1.5 1.5 1.5s1.5-.7 1.5-1.5v-6c0-.8-.7-1.5-1.5-1.5zM15.5 2.2l1.3-1.3-.7-.7-1.5 1.5A6 6 0 0012 1.2c-.9 0-1.7.2-2.4.5L8.100.2l-.7.7 1.300 1.300A5.900 5.900 0 006 7h12a5.900 5.900 0 00-2.500-4.800zM10 5H9V4h1zm5 0h-1V4h1z"/></svg>
+            <h3>Android</h3>
+            <p class="meta-descarga">App del lector (.apk)</p>
+            <p class="nota-clara" id="version-apk" hidden></p>
+            <p class="nota-clara">Para el celular del lector. Se instala <strong>una sola vez</strong>; Android pedirá permitir «instalar apps desconocidas».</p>
+            <a class="boton boton-contorno boton-descarga" id="boton-apk" href="#" download><svg class="ico-btn" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>Descargar app (.apk)</a>
+            <div class="huella" id="huella-apk-bloque" hidden>
+              <span class="huella-etiqueta">SHA‑256</span>
+              <code id="huella-apk-valor"></code>
+              <button type="button" class="copiar" data-copiar="huella-apk-valor" aria-label="Copiar huella SHA-256 de la app">Copiar</button>
+            </div>
+          </article>
         </div>
         <div class="aviso-windows">
           <h3>Si Windows muestra «Windows protegió su PC»</h3>

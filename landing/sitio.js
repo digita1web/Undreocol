@@ -41,22 +41,27 @@
   }
   // App del lector (APK): el botón solo aparece si el archivo ya está en la publicación (nunca un enlace roto).
   // Se muestra su huella SHA-256 para que el administrador la compare con la de «Conectar un celular».
+  var mostrarHuella = function (bloque, valor, hash) {
+    if (!hash || !$(bloque)) return
+    $(valor).textContent = hash
+    $(bloque).hidden = false
+  }
   var mostrarApk = function (info) {
     var apk = (info.assets || []).filter(function (a) { return a.name === 'UndreoCol-Lector.apk' })[0]
     if (!apk || !c.descargaApk || !$('bloque-apk')) return
     $('boton-apk').href = c.descargaApk
     var huella = /^sha256:([0-9a-f]{64})$/.exec(apk.digest || '')
-    var partes = []
-    if (apk.size) partes.push(Math.round(apk.size / 1048576 * 10) / 10 + ' MB')
-    if (huella) partes.push('huella SHA‑256 ' + huella[1].slice(0, 16) + '…' + huella[1].slice(-8))
-    $('huella-apk').textContent = partes.join(' · ')
-    if (huella) $('huella-apk').title = 'SHA-256 completa: ' + huella[1]
+    if (apk.size) { $('version-apk').textContent = Math.round(apk.size / 1048576 * 10) / 10 + ' MB'; $('version-apk').hidden = false }
+    mostrarHuella('huella-apk-bloque', 'huella-apk-valor', huella && huella[1])
     $('bloque-apk').hidden = false
   }
   if (c.infoDescarga && textoVersion && window.fetch) {
     pedirJson(c.infoDescarga)
       .then(function (info) {
         mostrarApk(info)
+        var exeAsset = (info.assets || []).filter(function (a) { return a.name === 'UndreoCol-Instalador.exe' })[0]
+        var hExe = /^sha256:([0-9a-f]{64})$/.exec((exeAsset && exeAsset.digest) || '')
+        mostrarHuella('huella-exe', 'huella-exe-valor', hExe && hExe[1])
         return etiquetaDe(info).then(function (etiqueta) {
           if (!etiqueta) return
           var exe = (info.assets || []).filter(function (a) { return a.name === 'UndreoCol-Instalador.exe' })[0]
@@ -70,6 +75,14 @@
       })
       .catch(function () { /* sin versión visible; la descarga sigue funcionando */ })
   }
+  // Botón «Copiar» de las huellas SHA-256
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copiar]'), function (b) {
+    b.addEventListener('click', function () {
+      var texto = $(b.getAttribute('data-copiar')).textContent
+      var listo = function () { b.textContent = 'Copiado'; setTimeout(function () { b.textContent = 'Copiar' }, 1800) }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(listo, function () {})
+    })
+  })
   if (c.avisoLegal) $('enlace-aviso').href = c.avisoLegal
   if (c.licencia) $('enlace-licencia').href = c.licencia
 

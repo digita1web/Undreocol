@@ -118,10 +118,31 @@ p { margin: 0 0 1em; }
 .seccion-destacada { background: linear-gradient(135deg, var(--verde-oscuro), #006a4a 55%, #00805a); color: #e6f7ef; }
 .seccion-destacada h2 { color: #fff; }
 .seccion-destacada a:not(.boton) { color: #fff; }
-.descarga { display: grid; grid-template-columns: 1.2fr 1fr; gap: 48px; align-items: center; }
-.descarga .boton { margin: 10px 0 14px; }
+.descarga { display: grid; grid-template-columns: 1.7fr 1fr; gap: 32px 40px; align-items: stretch; }
+.descarga-intro { grid-column: 1 / -1; max-width: 720px; }
+.tarjetas-descarga { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px; }
+.descarga > * { min-width: 0; }
+.tarjeta-descarga { min-width: 0; display: flex; flex-direction: column; gap: 6px; background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.22); border-radius: var(--radio); padding: 24px; }
+.tarjeta-descarga[hidden] { display: none; }
+.tarjeta-descarga h3 { color: #fff; margin: 0; font-size: 1.3rem; }
+.ico-tarjeta { color: #fff; margin-bottom: 6px; }
+.meta-descarga { margin: 0; font-weight: 700; color: #fff; }
+.tarjeta-descarga .boton-descarga { margin: auto 0 0; padding-top: 14px; padding-bottom: 14px; width: 100%; min-height: 52px; font-size: 1rem; }
+.tarjeta-descarga .nota-clara:first-of-type { margin-top: 0; }
+.tarjeta-descarga .boton-descarga { margin-top: 18px; }
+.boton-claro.boton-descarga { box-shadow: 0 6px 16px rgb(0 0 0 / 0.18); }
+.boton-claro.boton-descarga:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgb(0 0 0 / 0.3); }
+.boton-contorno { background: transparent; color: #fff; border-color: rgb(255 255 255 / 0.55); }
+.boton-contorno:hover { background: rgb(255 255 255 / 0.12); border-color: #fff; transform: translateY(-2px); box-shadow: 0 12px 28px rgb(0 0 0 / 0.25); }
+.ico-btn { flex: none; }
+.huella { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 10px; background: rgb(0 0 0 / 0.2); border-radius: 10px; min-width: 0; }
+.huella[hidden] { display: none; }
+.huella-etiqueta { font-size: .75rem; font-weight: 700; color: #c6eedd; flex: none; }
+.huella code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .72rem; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.copiar { flex: none; font: inherit; font-size: .75rem; font-weight: 700; color: #fff; background: transparent; border: 1px solid rgb(255 255 255 / 0.5); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.copiar:hover { background: rgb(255 255 255 / 0.15); }
 .nota-clara { font-size: .9rem; color: #c6eedd; margin: 0; }
-.aviso-windows { background: rgb(255 255 255 / 0.1); border: 1px solid rgb(255 255 255 / 0.22); border-radius: var(--radio); padding: 24px; }
+.aviso-windows { align-self: stretch; background: rgb(255 255 255 / 0.1); border: 1px solid rgb(255 255 255 / 0.22); border-radius: var(--radio); padding: 24px; }
 .aviso-windows h3 { color: #fff; }
 .aviso-windows p { margin: 0; }
 
@@ -158,6 +179,7 @@ p { margin: 0 0 1em; }
 @media (max-width: 980px) {
   .menu { display: none; }
   .portada-rejilla, .requisitos, .descarga, .contacto { grid-template-columns: 1fr; gap: 40px; }
+  .descarga { gap: 24px; }
   .portada { padding: 40px 0 72px; }
   .portada-visual { min-height: 0; margin-right: 12px; }
   .pantalla-pc { transform: none; }
@@ -169,6 +191,7 @@ p { margin: 0 0 1em; }
   .seccion { padding: 64px 0; }
   .barra-interior .boton { display: none; }
   .acciones .boton { flex: 1 1 100%; }
+  .tarjetas-descarga { grid-template-columns: 1fr; }
   .tarjetas, .pasos, .galeria { grid-template-columns: 1fr; }
   .pantalla-celular { width: 38%; bottom: -28px; right: -6px; }
   .formulario { padding: 22px; }
